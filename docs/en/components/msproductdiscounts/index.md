@@ -102,6 +102,57 @@ modResource.pagetitle,modResource.longtitle,modResource.menutitle,Data.article
 
 Whether to change settings is up to you; with defaults the component will work, but perhaps not as expected.
 
+## Discount debug panel
+
+Since version `2.21.0-rc` you can enable a panel on the storefront that shows how the component
+recalculated the cart discounts. The panel is a collapsible block in the bottom right corner of the
+page. Only the browser that opened a special link sees it; customers do not see the panel, and no
+recalculation log is written for them.
+
+### How to enable
+
+1. Set a long random code in the `mspd_debug_code` system setting. An empty value disables the
+   panel completely.
+2. Open any page of the site with a link like `https://site/?debugpanel=<code>`. The site sets the
+   `mspd_debug` cookie (not readable by page scripts) and redirects to the same address without the
+   parameter. A wrong code does nothing.
+3. The cookie is valid for `mspd_debug_ttl` hours (`24` by default); after that, open the link again.
+
+To disable the panel, clear `mspd_debug_code`. Changing or clearing the code immediately invalidates
+all previously issued cookies.
+
+::: tip
+If you change the setting with a script rather than in the manager, fully clear the MODX cache
+afterwards: clearing only system settings does not refresh context settings, and the panel keeps
+seeing the old value.
+:::
+
+### What the panel shows
+
+* For each cart line — which discounts were checked, which were applied (discount amount and number
+  of units) and why the rest were rejected: product condition, options, the `mspdOnCheckDiscount`
+  event handler, tier, exclusive discount, common amount or quantity conditions, the
+  `mspd_many_behaviour` setting, the "all except this" rule, gift.
+* The price and total of the line.
+* Discounts rejected before products are checked: disabled, not started or expired, wrong day of
+  the week, wrong user group, promo code only, rejected by a site handler.
+* Whether a promo code is applied, what it gave and the sum of its discounts, plus the cart total.
+
+The panel refreshes after every cart change (adding, changing, removing a product, promo code) and
+by the "Recalculate" button. Panel texts are in Russian or English depending on the context language.
+
+::: warning Security
+
+* The link with the code opens the panel to anyone who has it, and the panel reveals the discount
+  set and the rules they are selected by. Do not publish the link, do not leave it in client chats or
+  logs, keep the code long and clear `mspd_debug_code` after debugging.
+* The panel does not output the promo code itself, but shows discount names as they are. If a promo
+  code is written in a discount name (for example, "Discount for code FRIDAY"), it becomes visible
+  in the panel.
+* Keep `mspd_debug_code` empty on a production site and enable the panel only while debugging.
+
+:::
+
 ## Additional markup description
 
 Additional markup is used for correct JavaScript that displays discount info and sends data to server.
