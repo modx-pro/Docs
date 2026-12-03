@@ -27,24 +27,36 @@ In system settings, set `localizator3_default_language` to one of your language 
 
 ## Step 3: Languages and localizations
 
-1. Open the **Localizator3** menu (Localizations page) and create languages:
-   - Localization key (`ru`, `en`)
+1. Open the **Localizator3** menu (Localization page) and create languages:
+   - Key localization (`ru`, `en`)
    - Name
    - HTTP HOST
    - Language key
    - Active
-2. On the TV form, enable «TV available in localizations» for the fields you need.
-3. On a resource, open the **Localization** tab, pick a language, and save the localization. The **Automatic translation** button is enabled only for an already saved record. Then fill fields or run auto-translation.
+2. On the TV form, enable «TV is available in localizations» for the fields you need.
+3. On a resource, open the **Localization** tab, pick a language, and save the localization. The **Automatic translation** button is enabled for an already saved record. Then fill fields or run auto-translation.
+
+The **Localization** tab offers: a compact **translation overview** (active state and the share of filled fields), **duplicate** a localization from another language, and **batch translation** of several languages. Switching language with unsaved changes opens a dialog: save and switch, discard and switch, or stay. A page-unload warning also appears with unsaved changes.
 
 URLs like `site.example/en/`: [System settings](settings#localizations-like-siteexampleen).
 
 ## Step 4: Front-end output
 
-Field `content` goes to `localizator3_content`. In Fenom: `{$_modx->resource.localizator3_content}`. Resource fields are replaced with localized values.
+The `content` field goes to `localizator3_content`. In Fenom: `{$_modx->resource.localizator3_content}`. Resource fields are replaced with localized values.
 
-Output resource lists with **getLocalizedResources**: it localizes resource fields itself.
+Output resource lists with **getLocalizedResources**: it localizes resource fields on its own.
 
-The resolver sets `pdotools_fetch_class` = `ModxPro\PdoTools\FetchLocalizator`. The class is loaded via `bootstrap.php` / Composer PSR-4 and the plugin on `OnMODXInit`. `FetchLocalizator` is for direct `pdoResources` and `pdoMenu` calls: the same fields, localized TVs, and the language prefix in links.
+The resolver sets `pdotools_fetch_class` = `ModxPro\PdoTools\FetchLocalizator`. The class is loaded via `bootstrap.php` / Composer PSR-4 and the plugin on `OnMODXInit`.
+
+`FetchLocalizator` is for direct `pdoResources` and `pdoMenu` calls. It gives the same fields, localized TVs, and the language prefix in links.
+
+```mermaid
+flowchart TD
+  A[getLocalizedResources] --> B[getListingQuery]
+  B --> C[pdoResources or pdoMenu or msProducts]
+  D[pdotools_fetch_class] --> E[FetchLocalizator]
+  E --> C
+```
 
 ::: code-group
 

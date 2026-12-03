@@ -33,11 +33,18 @@ items: [
 - Языки в меню **Localizator3** (страница «Локализации»)
 - Вкладка **Локализация** у ресурса и товара MiniShop3
 - Автоперевод: Yandex, Google, DeepL, LibreTranslate, MyMemory или копирование без перевода
-- Выборка через `getLocalizedResources` поверх pdoResources, pdoMenu, msProducts и ms3Products
+- Выборка через `getLocalizedResources` на базе pdoResources, pdoMenu, msProducts и ms3Products
+- Текущий язык: `getCurrentLanguage` возвращает `key`, `cultureKey`, `name` или `http_host`; при `format=json` возвращает JSON-строку
 - Fenom-модификаторы `locfield`, `locoptioncaption`, `locproductoptionvalue`
 - SEO: `getLocalizedCanonical`, `getLocalizedSitemap`
 - Индексация локализованных полей в mSearch
 - Событие `OnBuildLocalizationTabs` для своих полей формы
+- «Обзор переводов» во вкладке: компактный список языков с активным состоянием и процентом заполненных полей (при пустой локализации — «Нет перевода»)
+- Дублирование локализации из другого языка (`mgr/content/duplicate`); общие TV не копируются
+- Диалог с несохранёнными изменениями при переключении языка (сохранить и переключить / отбросить и переключить / остаться) и предупреждение при закрытии вкладки
+- Пакетный перевод нескольких языков из языка по умолчанию
+- Статус перевода: бейдж «Включено» / «Отключено»; действия в панели — компактные кнопки с иконками и подписями для доступности
+- Подтверждения Localizator3 (включая подтверждение автоматического перевода) используют собственную группу диалогов `localizator3`
 
 ## Системные требования
 
@@ -53,9 +60,11 @@ items: [
 
 Жёсткие требования транспорта: только PHP и MODX.
 
-- Если VueTools нет, резолвер пытается скачать первую запись `vuetools` у провайдера. Уже установленный VueTools ниже 1.1.2-pl резолвер не обновляет.
+- Если VueTools нет, резолвер пытается скачать первую запись `vuetools` у провайдера.
+- Установленный VueTools ниже 1.1.2-pl останавливает установку Localizator3: резолвер возвращает `false` и процесс установки прерывается. Требуется VueTools 1.1.2-pl или новее.
 - Резолвер скачивает первую запись `pdoTools`, если пакета нет или установленная версия старше 2.11.3-pl.
-- Ошибка скачивания VueTools или pdoTools установку Localizator3 не откатывает.
+- Если скачать VueTools не удалось, резолвер возвращает `false` и установка Localizator3 прерывается.
+- Сбой скачивания pdoTools установку не прерывает: резолвер всё равно возвращает `true`.
 
 Вкладка и страница «Локализации» показывают предупреждение, если сервис `vuetools` не поднялся или нет собранного `languages.min.js` / бандла вкладки. Без pdoTools сниппет `getLocalizedResources` не находит `pdoResources`.
 
@@ -95,6 +104,15 @@ items: [
 
 ## Выборка на сайте {#selection}
 
-`getLocalizedResources` переводит поля ресурса сам, без класса `FetchLocalizator`. `FetchLocalizator` нужен прямым вызовам `pdoResources` и `pdoMenu`: те же поля, локализованные TV и префикс языка в ссылке.
+`getLocalizedResources` локализует поля ресурса сам, без класса `FetchLocalizator`. `FetchLocalizator` нужен прямым вызовам `pdoResources` и `pdoMenu`. `FetchLocalizator` отдаёт те же поля, локализованные TV и префикс языка в ссылке.
 
-Резолвер пишет `pdotools_fetch_class` = `ModxPro\PdoTools\FetchLocalizator` (наследник `Fetch`). До `OnMODXInit` MODX подключает `bootstrap.php` пространства имён. Файл грузит Composer PSR-4 (`vendor/autoload.php`). Плагин на `OnMODXInit` делает то же.
+Резолвер пишет `pdotools_fetch_class` = `ModxPro\PdoTools\FetchLocalizator` (наследник `Fetch`). До `OnMODXInit` MODX подключает `bootstrap.php` пространства имён. Файл подключает Composer PSR-4 (`vendor/autoload.php`). Плагин на `OnMODXInit` делает то же самое.
+
+```mermaid
+flowchart TD
+  A[getLocalizedResources] --> B[getListingQuery]
+  B --> C[Объединение where и join]
+  C --> D[pdoResources или pdoMenu или msProducts]
+  E[pdotools_fetch_class] --> F[FetchLocalizator]
+  F --> D
+```

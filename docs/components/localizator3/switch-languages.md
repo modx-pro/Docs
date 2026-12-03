@@ -5,7 +5,7 @@ description: Сниппеты getLanguageList и makeLocalizedUrl, чанки la
 
 # Переключение языков
 
-Сниппет `getLanguageList` отдаёт список языков на витрине. Без сервиса `pdoFetch` сниппет не выполняется.
+Сниппет `getLanguageList` выводит список языков на витрине. Без сервиса `pdoFetch` он не выполняется.
 
 Чанки `languages.tpl` и `languages.dropdown.tpl` входят в пакет.
 
@@ -21,7 +21,7 @@ description: Сниппеты getLanguageList и makeLocalizedUrl, чанки la
 | **outerClass** | `languages` | CSS-класс обёртки |
 | **rowClass** | пусто | Дополнительный CSS-класс пункта. При `showActive` у текущего языка к нему дописывается `activeClass` |
 | **tpl** | `languages.tpl` / `languages.dropdown.tpl` | Чанк. Без `tpl` выбирается по `outputMode` |
-| **pageId** | текущий | ID страницы для ссылки. Ссылка абсолютная (`server_protocol` + `http_host`). У стартовой страницы это корень языка |
+| **pageId** | текущий | ID страницы для ссылки. Ссылка абсолютная: схему определяет `resolveUrlScheme()` сервиса Localizator3 с учётом HTTPS и `X-Forwarded-Proto`, без сервиса — `server_protocol`. У стартовой страницы это корень языка |
 | **sortby** | `rank` | Поле сортировки |
 | **sortdir** | `ASC` | Направление |
 | **where** | активные языки | Условие выборки. Свой `where` подменяет фильтр `active => 1`, а не дополняет его |
