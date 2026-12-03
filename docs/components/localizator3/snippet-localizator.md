@@ -1,17 +1,24 @@
 ---
 title: Сниппет getLocalizedResources
-description: Параметры и примеры getLocalizedResources, getLocalizedField и Fenom-модификаторов
+description: Параметры и примеры getLocalizedResources, getLocalizedField, getCurrentLanguage и Fenom-модификаторов
 ---
 
 # Сниппет getLocalizedResources
 
 Выборка ресурсов с учётом текущей локализации. Запускает другой сниппет (pdoResources, pdoMenu, msProducts, ms3Products и др.) и подключает таблицу локализаций.
 
-Поля `pagetitle`, `longtitle`, `menutitle`, `description`, `introtext`, `content` подмешиваются из `localizator3_content`. Без `localizator3_default_from_resource` пустая ячейка берёт документ. С включённой настройкой и ключом не базовым пустая ячейка остаётся пустой; отсутствующая строка (`id IS NULL`) берёт документ. `menutitle` пустой берёт локализованный `pagetitle`, иначе `menutitle` документа. `seotitle` и `keywords` в SELECT выборки нет.
+Поля `pagetitle`, `longtitle`, `menutitle`, `description`, `introtext`, `content` подмешиваются из `localizator3_content`. `seotitle` и `keywords` в `SELECT` выборки нет.
 
-Прямой `pdoResources` / `pdoMenu` с классом выборки `ModxPro\PdoTools\FetchLocalizator` подмешивает те же поля (если join `localizator` ещё не передан). Обёртка `getLocalizedResources` join кладёт сама. Старый `pdoFetchLocalizator` этого не делает.
+- Без `localizator3_default_from_resource` пустая ячейка берёт значение из документа.
+- С `localizator3_default_from_resource` и ключом, отличным от базового, пустая ячейка остаётся пустой; отсутствующая строка (`id IS NULL`) берёт значение из документа.
+- Пустой `menutitle` берёт локализованный `pagetitle`, иначе — `menutitle` документа.
 
-`uri` в строках выборки без ведущего слэша (`en/page.html`); `link` через `makeUrl` — с ведущим. Для базы `/` префикс языка не ставится. Префикс пишет только `FetchLocalizator`.
+Прямой `pdoResources` или `pdoMenu` с классом выборки `ModxPro\PdoTools\FetchLocalizator` подмешивает те же поля, если join `localizator` ещё не передан. Обёртка `getLocalizedResources` добавляет join сама. Старый `pdoFetchLocalizator` этого не делает.
+
+- `uri` в строках выборки — без ведущего слэша (`en/page.html`).
+- `link` через `makeUrl` — с ведущим слэшем.
+- Для базы `/` префикс языка не ставится.
+- Префикс записывает только `FetchLocalizator`.
 
 ## Параметры
 
@@ -22,7 +29,7 @@ description: Параметры и примеры getLocalizedResources, getLoca
 | **localizator3_key** | текущий | Ключ языка. В SQL подставляется как есть, регистр не выравнивается |
 | **onlyWithLocalization** | Нет | INNER JOIN только к строкам с тем же ключом и `active = 1`. При `localizator3_default_from_resource` и ключе по умолчанию `getListingQuery` не строит join: параметр ничего не фильтрует |
 
-Остальные параметры передаются во внутренний сниппет.
+Параметры `where`, `leftJoin`, `innerJoin` и `select` обёртка объединяет с запросом локализации и передаёт внутреннему сниппету уже готовыми. Остальные параметры передаются во внутренний сниппет без изменений.
 
 ## Примеры
 
@@ -155,9 +162,46 @@ description: Параметры и примеры getLocalizedResources, getLoca
 
 :::
 
-При `localizator3_default_from_resource = true` и ключе `localizator3_default_language` значение берётся из полей ресурса: строка `localizator3_content` не читается, даже с `active` = 1. Для другого ключа в запрос входит `active` = 1; пустая или неактивная локализация отдаёт `default`, не поле/TV документа. Для TV: флажок `localizator3_enabled` нужен, чтобы читать `locTemplateVarResource` (не на базовом языке при `localizator3_default_from_resource`). На базовом языке в том режиме TV документа берётся без флажка. Чужой ключ без флажка, без опубликованной строки или с пустой ячейкой отдаёт `default`. Пустая строка не значение; `0` — значение.
+При `localizator3_default_from_resource = true` и ключе `localizator3_default_language` значение берётся из полей ресурса. Строка `localizator3_content` не читается, даже с `active` = 1.
+
+Для другого ключа:
+
+- в запрос входит `active` = 1;
+- пустая или неактивная локализация отдаёт `default`, не поле или TV документа.
+
+Для TV:
+
+- флажок `localizator3_enabled` нужен, чтобы читать `locTemplateVarResource` (не на базовом языке при `localizator3_default_from_resource`);
+- на базовом языке в этом режиме TV документа берётся без флажка;
+- чужой ключ без флажка, без опубликованной строки или с пустой ячейкой отдаёт `default`;
+- пустая строка — не значение; `0` — значение.
 
 В веб-контексте неопубликованный или удалённый ресурс сразу отдаёт `default` (до чтения локализации). Модификатор `locfield` этот фильтр не повторяет. Аргумент `language` / ключ в `locfield` через `resolveLanguageKey`: `EN` и `en` ищут сохранённый ключ.
+
+## Текущий язык: `getCurrentLanguage`
+
+Сниппет возвращает поле текущего языка: ключ, `cultureKey`, название или `http_host`.
+
+| Название | По умолчанию | Описание |
+| --- | --- | --- |
+| **field** | `key` | `key`, `cultureKey`, `name` или `http_host`. `key` берётся из `localizator3_key` без запроса к базе. Пустой `cultureKey` заменяется на `key`; `name` и `http_host` читаются из записи языка |
+| **format** | пусто | `json` возвращает JSON-строку |
+
+Без `localizator3_key` результат пустой; с `format=json` это `""`. Для `name` и `http_host` без записи языка результат тоже пустой.
+
+::: code-group
+
+```fenom
+{'!getCurrentLanguage' | snippet : ['field' => 'key']}
+{'!getCurrentLanguage' | snippet : ['field' => 'name', 'format' => 'json']}
+```
+
+```modx
+[[!getCurrentLanguage? &field=`key`]]
+[[!getCurrentLanguage? &field=`name` &format=`json`]]
+```
+
+:::
 
 ## Модификатор `locfield`
 
@@ -171,4 +215,8 @@ description: Параметры и примеры getLocalizedResources, getLoca
 
 ## TV в локализациях
 
-На форме TV включите «TV доступно в локализациях». Тогда поле появится на вкладке **Локализация**. В выборке `includeTVs` у `pdoResources` читает локализованное значение по имени TV, если флажок включён и класс выборки `FetchLocalizator`. Без флажка остаётся TV документа. Автоперевод обходит вложенные поля MIGX, только если имя TV есть в `localizator3_translate_fields`. В списке по умолчанию таких имён нет.
+На форме TV включите «TV доступно в локализациях» — поле появится на вкладке **Локализация**.
+
+В выборке `includeTVs` у `pdoResources` читает локализованное значение по имени TV, если флажок включён и класс выборки — `FetchLocalizator`. Без флажка остаётся TV документа.
+
+Автоперевод обходит вложенные поля MIGX, только если имя TV есть в `localizator3_translate_fields`. В списке по умолчанию таких имён нет.

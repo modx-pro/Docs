@@ -1,17 +1,24 @@
 ---
 title: getLocalizedResources snippet
-description: Parameters and examples for getLocalizedResources, getLocalizedField, and Fenom modifiers
+description: Parameters and examples for getLocalizedResources, getLocalizedField, getCurrentLanguage, and Fenom modifiers
 ---
 
 # getLocalizedResources snippet
 
 Selects resources for the current localization and runs another snippet (pdoResources, pdoMenu, msProducts, ms3Products, and others) that joins the localizations table.
 
-Fields `pagetitle`, `longtitle`, `menutitle`, `description`, `introtext`, `content` come from `localizator3_content`. Without `localizator3_default_from_resource`, an empty cell uses the document. With that setting on and a non-base key, an empty cell stays empty; a missing row (`id IS NULL`) uses the document. Empty `menutitle` uses localized `pagetitle`, otherwise the document `menutitle`. `seotitle` and `keywords` are not in the listing SELECT.
+Fields `pagetitle`, `longtitle`, `menutitle`, `description`, `introtext`, `content` come from `localizator3_content`. `seotitle` and `keywords` are not in the listing `SELECT`.
 
-Direct `pdoResources` / `pdoMenu` with fetch class `ModxPro\PdoTools\FetchLocalizator` join the same fields (if a `localizator` join is not already present). The `getLocalizedResources` wrapper adds the join itself. Legacy `pdoFetchLocalizator` does not.
+- Without `localizator3_default_from_resource`, an empty cell uses the document value.
+- With `localizator3_default_from_resource` and a non-base key, an empty cell stays empty; a missing row (`id IS NULL`) uses the document value.
+- An empty `menutitle` uses the localized `pagetitle`, otherwise the document `menutitle`.
 
-Listing `uri` has no leading slash (`en/page.html`); `link` from `makeUrl` has a leading slash. Base `/` gets no language prefix. Only `FetchLocalizator` writes the prefix.
+Direct `pdoResources` or `pdoMenu` with fetch class `ModxPro\PdoTools\FetchLocalizator` join the same fields if a `localizator` join is not already present. The `getLocalizedResources` wrapper adds the join itself. Legacy `pdoFetchLocalizator` does not.
+
+- Listing `uri` has no leading slash (`en/page.html`).
+- `link` from `makeUrl` has a leading slash.
+- Base `/` gets no language prefix.
+- Only `FetchLocalizator` writes the prefix.
 
 ## Parameters
 
@@ -22,7 +29,7 @@ Listing `uri` has no leading slash (`en/page.html`); `link` from `makeUrl` has a
 | **localizator3_key** | current | Language key. Inserted into SQL as-is; case is not normalized |
 | **onlyWithLocalization** | No | INNER JOIN only to rows with the same key and `active = 1`. With `localizator3_default_from_resource` and the default key, `getListingQuery` builds no join: the parameter filters nothing |
 
-Other parameters are passed to the inner snippet.
+The wrapper merges `where`, `leftJoin`, `innerJoin`, and `select` with its localization query and passes the merged values to the inner snippet. Other parameters are passed through unchanged.
 
 ## Examples
 
@@ -155,9 +162,46 @@ The `getLocalizedField` snippet:
 
 :::
 
-With `localizator3_default_from_resource = true` and key `localizator3_default_language`, the value comes from resource fields: the `localizator3_content` row is not read, even when `active` = 1. For another key the query requires `active` = 1. An empty or inactive localization returns `default`, not the document field/TV. For TVs: the `localizator3_enabled` flag is required to read `locTemplateVarResource` (not on the base language when `localizator3_default_from_resource` is on). On the base language in that mode the document TV is used without the flag. Another key without the flag, without a published row, or with an empty cell returns `default`. An empty string is not a value; `0` is.
+With `localizator3_default_from_resource = true` and key `localizator3_default_language`, the value comes from resource fields. The `localizator3_content` row is not read, even when `active` = 1.
+
+For another key:
+
+- the query requires `active` = 1;
+- an empty or inactive localization returns `default`, not the document field or TV.
+
+For TVs:
+
+- the `localizator3_enabled` flag is required to read `locTemplateVarResource` (not on the base language when `localizator3_default_from_resource` is on);
+- on the base language in that mode, the document TV is used without the flag;
+- another key without the flag, without a published row, or with an empty cell returns `default`;
+- an empty string is not a value; `0` is.
 
 In a web context an unpublished or deleted resource returns `default` immediately (before reading localization). The `locfield` modifier does not repeat that filter. The `language` argument / key in `locfield` goes through `resolveLanguageKey`: `EN` and `en` look up the stored key.
+
+## Current language: `getCurrentLanguage`
+
+The snippet returns a field of the current language: key, `cultureKey`, name, or `http_host`.
+
+| Name | Default | Description |
+| --- | --- | --- |
+| **field** | `key` | `key`, `cultureKey`, `name`, or `http_host`. `key` comes from `localizator3_key` without a database query. An empty `cultureKey` falls back to `key`; `name` and `http_host` are read from the language row |
+| **format** | empty | `json` returns a JSON string |
+
+Without `localizator3_key` the result is empty; with `format=json` it is `""`. `name` and `http_host` are also empty when the language row is missing.
+
+::: code-group
+
+```fenom
+{'!getCurrentLanguage' | snippet : ['field' => 'key']}
+{'!getCurrentLanguage' | snippet : ['field' => 'name', 'format' => 'json']}
+```
+
+```modx
+[[!getCurrentLanguage? &field=`key`]]
+[[!getCurrentLanguage? &field=`name` &format=`json`]]
+```
+
+:::
 
 ## locfield modifier
 
@@ -171,4 +215,8 @@ A non-numeric first argument is the field name of the current resource.
 
 ## TVs in localizations
 
-On the TV form enable «TV available in localizations». The field then appears on the **Localization** tab. In listings, `includeTVs` on `pdoResources` reads the localized value by TV name when the flag is on and the fetch class is `FetchLocalizator`. Without the flag the document TV remains. Auto-translation walks nested MIGX fields only if the TV name is listed in `localizator3_translate_fields`. The default list has no TV names.
+On the TV form, enable «TV is available in localizations» — the field then appears on the **Localization** tab.
+
+In listings, `includeTVs` on `pdoResources` reads the localized value by TV name when the flag is on and the fetch class is `FetchLocalizator`. Without the flag, the document TV remains.
+
+Auto-translation walks nested MIGX fields only if the TV name is listed in `localizator3_translate_fields`. The default list has no TV names.

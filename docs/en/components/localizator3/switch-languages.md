@@ -5,7 +5,7 @@ description: getLanguageList and makeLocalizedUrl snippets, languages.tpl chunks
 
 # Language switching
 
-The `getLanguageList` snippet outputs the language list on the front end. Without the `pdoFetch` service the snippet does not run.
+The `getLanguageList` snippet outputs the language list on the front end. Without the `pdoFetch` service, it does not run.
 
 Chunks `languages.tpl` and `languages.dropdown.tpl` ship with the package.
 
@@ -21,7 +21,7 @@ The name `getLocales` from older Localizator (MODX 2) examples is not registered
 | **outerClass** | `languages` | Wrapper CSS class |
 | **rowClass** | empty | Extra CSS class for an item. With `showActive`, `activeClass` is appended for the current language |
 | **tpl** | `languages.tpl` / `languages.dropdown.tpl` | Chunk. Without `tpl`, chosen by `outputMode` |
-| **pageId** | current | Page ID for the link. Absolute URL (`server_protocol` + `http_host`). For the site start page this is the language root |
+| **pageId** | current | Page ID for the link. Absolute URL: the scheme comes from the Localizator3 service `resolveUrlScheme()` (HTTPS and `X-Forwarded-Proto` aware), with `server_protocol` as a fallback when the service is missing. For the site start page this is the language root |
 | **sortby** | `rank` | Sort field |
 | **sortdir** | `ASC` | Sort direction |
 | **where** | active languages | Selection filter. A custom `where` replaces `active => 1`, it does not merge with it |

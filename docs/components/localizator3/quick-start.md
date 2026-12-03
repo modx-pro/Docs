@@ -36,15 +36,27 @@ description: Установка Localizator3, языки, pdoTools и первы
 2. В форме TV включите «TV доступно в локализациях» у нужных полей.
 3. У ресурса откройте вкладку **Локализация**, выберите язык и сохраните локализацию. Кнопка «Автоматический перевод» включается у уже сохранённой записи. Затем заполните поля или запустите автоперевод.
 
-Адреса вида `site.ru/en/`: [Системные настройки](settings#настройка-локализаций-типа-site-ru-en).
+Во вкладке **Локализация** доступны: компактный **обзор переводов** (активное состояние и процент заполненных полей), **дублирование** локализации из другого языка, **пакетный перевод** нескольких языков. При переключении языка, если есть изменения, которые ещё не сохранены, открывается диалог: «Сохранить и переключить», «Отбросить и переключить» или «Остаться». Предупреждение о закрытии вкладки появляется и при таких изменениях.
+
+Адреса вида `site.example/en/`: [Системные настройки](settings#localizations-like-siteexampleen).
 
 ## Шаг 4: Вывод контента на сайте
 
 Поле `content` идёт в `localizator3_content`. В Fenom: `{$_modx->resource.localizator3_content}`. Поля ресурса подменяются локализованными значениями.
 
-Списки ресурсов выводите через **getLocalizedResources**: он переводит поля ресурса сам.
+Списки ресурсов выводите через **getLocalizedResources**: он сам локализует поля ресурса.
 
-Резолвер пишет `pdotools_fetch_class` = `ModxPro\PdoTools\FetchLocalizator`. Класс грузится через `bootstrap.php` / Composer PSR-4 и плагин на `OnMODXInit`. `FetchLocalizator` нужен прямым `pdoResources` и `pdoMenu`: те же поля, локализованные TV и префикс языка в ссылке.
+Резолвер пишет `pdotools_fetch_class` = `ModxPro\PdoTools\FetchLocalizator`. Класс грузится через `bootstrap.php` / Composer PSR-4 и плагин на `OnMODXInit`.
+
+`FetchLocalizator` нужен для прямых вызовов `pdoResources` и `pdoMenu`. Он даёт те же поля, локализованные TV и префикс языка в ссылке.
+
+```mermaid
+flowchart TD
+  A[getLocalizedResources] --> B[getListingQuery]
+  B --> C[pdoResources или pdoMenu или msProducts]
+  D[pdotools_fetch_class] --> E[FetchLocalizator]
+  E --> C
+```
 
 ::: code-group
 
