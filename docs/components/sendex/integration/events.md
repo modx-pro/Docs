@@ -8,7 +8,7 @@ Sendex регистрирует системные события `sxOn*` при
 ## Подключение плагина
 
 1. **Элементы → Плагины → Создать**
-2. Вкладка **Системные события** — отметьте нужные `sxOn*`
+2. Вкладка **Системные события**: отметьте нужные `sxOn*`
 3. Вставьте PHP-код в поле плагина
 4. Сохраните и очистите кэш MODX
 
@@ -50,7 +50,7 @@ sequenceDiagram
     Snippet->>Events: sxOnUnsubscribe
 ```
 
-Повторная подписка, неверный `code` или несовпадение `newsletter_id` — операция игнорируется, события **не срабатывают**.
+Повторная подписка, неверный `code` или несовпадение `newsletter_id`: операция игнорируется, события **не срабатывают**.
 
 ## Подписка и отписка
 
@@ -136,9 +136,9 @@ flowchart TD
 | `sxOnBeforeQueueSend` | `queue`, `message` (массив headers+body, **можно изменить**) |
 | `sxOnQueueSend` | `queue`, `message` |
 | `sxOnQueueSendFailed` | `queue`, `error` (строка) |
-| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`) |
+| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`). При глобальном flush (cron или вся очередь) `newsletter_id = 0` |
 
-На `sxOnBeforeQueueSend` плагин может изменить `$scriptProperties['message']` до отправки. Отмена через `$modx->event->output()` — строка удаляется, повторной постановки **нет**.
+На `sxOnBeforeQueueSend` плагин может изменить сообщение до отправки через `$modx->event->setParam('message', $message)`. Отмена через `$modx->event->output()`: строка удаляется, повторной постановки **нет**.
 
 ## События MODX (плагин Sendex)
 
@@ -148,7 +148,7 @@ flowchart TD
 | `OnUserActivate` | Слияние guest-подписчиков на пользователя по email |
 | `OnUserSave` | То же при сохранении пользователя |
 
-`OnBeforeUserActivate` **не используется** — отменённая активация не должна прикреплять guest-строки.
+`OnBeforeUserActivate` **не используется**: отменённая активация не должна прикреплять guest-строки.
 
 ## Примеры плагинов
 
@@ -234,7 +234,7 @@ if ($attempts > 1) {
 $modx->event->setParam('message', $message);
 ```
 
-### Уведомление при ошибке SMTP
+### Лог ошибок SMTP
 
 ```php
 <?php
@@ -252,7 +252,7 @@ $modx->log(
 
 ## Связанные разделы
 
-- [FAQ](../faq) — типичные проблемы с подпиской и очередью
-- [PHP API](api) — подписка и формирование очереди из кода
-- [Очередь писем](../interface/queue) — claim, retry, cron
-- [Сниппет Sendex](../snippets/sendex) — источники `source`
+- [FAQ](../faq): типичные проблемы с подпиской и очередью
+- [PHP API](api): подписка и формирование очереди из кода
+- [Очередь писем](../interface/queue): claim, retry, cron
+- [Сниппет Sendex](../snippets/sendex): источники `source`

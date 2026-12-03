@@ -30,9 +30,23 @@ More on fields and subscribers: [Subscriptions](interface/subscriptions).
 
 ## Step 3. Letter template
 
-Create a MODX template for the letter body. On send, Sendex passes `newsletter`, `subscriber`, and for logged-in subscribers — `user` and `profile`.
+Create a MODX template for the letter body. On send, Sendex passes `newsletter`, `subscriber`, and for logged-in subscribers also `user` and `profile`.
 
-Unsubscribe link example:
+For the unsubscribe link, use the ready-made `[[+unsubscribe_url]]` placeholder:
+
+::: code-group
+
+```fenom
+<a href="{$unsubscribe_url}">Unsubscribe from this newsletter</a>
+```
+
+```modx
+<a href="[[+unsubscribe_url]]">Unsubscribe from this newsletter</a>
+```
+
+:::
+
+If you build the URL yourself, put your own numeric unsubscribe page ID in place of `123`. Required parameters are `sx_action=unsubscribe` and `code`; `newsletter_id` is optional:
 
 ::: code-group
 
@@ -42,11 +56,11 @@ Unsubscribe link example:
   'newsletter_id' => $newsletter.id,
   'code' => $subscriber.code,
 ]}
-<a href="{'site_start' | option | url : ['scheme' => 'full'] : $args}">Unsubscribe from this newsletter</a>
+<a href="{123 | url : ['scheme' => 'full'] : $args}">Unsubscribe from this newsletter</a>
 ```
 
 ```modx
-<a href="[[~[[++site_start]]?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
+<a href="[[~123?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
   Unsubscribe from this newsletter
 </a>
 ```
@@ -75,7 +89,7 @@ Transport includes template **Sendex** (`template.sendex.tpl`) with all `newslet
 
 ## Step 4. Subscribe form on the site
 
-Call the snippet **uncached** — output depends on login state:
+Call the snippet **uncached**: output depends on login state:
 
 ::: code-group
 
@@ -102,7 +116,7 @@ Replace `1` with your newsletter ID.
 
 ## Step 6. Send the newsletter
 
-1. In the manager: **Subscriptions** → newsletter context menu → **Send to subscribers** — builds the queue and sends immediately
+1. In the manager: **Subscriptions** → newsletter context menu → **Send to subscribers**: builds the queue and sends immediately
 2. Or manually: **Email queue** tab → select newsletter → generate messages → send
 3. For scheduled sending set up cron — see [Email queue](interface/queue#cron)
 

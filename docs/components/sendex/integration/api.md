@@ -4,17 +4,19 @@ description: Программный доступ к рассылкам Sendex и
 ---
 # PHP API
 
-Публичного REST API у Sendex нет. Работа идёт через xPDO-модели и классы `sx*` из контекста MODX (сниппет, плагин, cron).
+Публичного REST API у Sendex нет. Код работает с xPDO-моделями и классами `sx*` в контексте MODX (сниппет, плагин, cron).
 
 ## Инициализация
 
-Cron и connector подключают bootstrap автоматически. В своём коде:
+Cron и connector подключают bootstrap сами. Свой код подключает его так:
 
 ```php
-$corePath = $modx->getOption('sendex_core_path', null, MODX_CORE_PATH . 'components/sendex/');
+$corePath = $modx->getOption('sendex_core_path', null, $modx->getOption('core_path') . 'components/sendex/');
 require_once $corePath . 'bootstrap.php';
 sendexBootstrap($modx);
 ```
+
+`bootstrap.php` также определяет `sendexCorePath($modx)`, `sendexRegisterAutoload($corePath)` и `sendexEnsureProcessorBase($corePath)`: они используются внутри `sendexBootstrap`.
 
 ## sxNewsletter
 
@@ -28,7 +30,10 @@ if (!$newsletter) {
 
 | Метод | Описание |
 | --- | --- |
-| `subscribe($userId, $email, $source)` | Подписка; `$source`: `snippet`, `ajax`, `confirm`, `mgr`, `guest` |
+| `subscribe($userId, $email, $source)` | Подписка; `$source`: `snippet`, `ajax`, `confirm`, `group`, `mgr`, `guest` |
+| `subscribeGuest($email, $userId, $linkTTL, $requireConfirm)` | Подписка гостя: с подтверждением по email или без него (`requireConfirm=false`); возвращает массив `status`, опционально `hash` (при подтверждении) и `message` (при ошибке) |
+| `subscribeGroup($groupId)` | Массовая подписка активных и незаблокированных участников группы MODX (как кнопка в менеджере); `true` или массив ошибок |
+| `checkEmail($email, $userId, $linkTTL)` | Создаёт хеш подтверждения в registry и возвращает его (строка); `true` — уже подписан, `false` — невалидный email или сбой записи. Отправку письма выполняет сниппет |
 | `unSubscribe($code, $source)` | Отписка по `sxSubscriber.code` |
 | `confirmEmail($hash)` | Подтверждение guest после перехода по ссылке |
 | `isSubscribed($userId, $email)` | ID подписчика или `0` |
@@ -61,24 +66,34 @@ $result = $newsletter->sendToSubscribers([
 require_once MODX_CORE_PATH . 'components/sendex/model/sendex/sxqueuesender.class.php';
 
 $stats = sxQueueSender::flush($modx, [
-    'limit'     => (int) $modx->getOption('sendex_queue_limit', null, 100),
-    'logErrors' => true,
-    'criteria'  => ['newsletter_id' => 1], // опционально
+    'limit'      => (int) $modx->getOption('sendex_queue_limit', null, 100),
+    'logErrors'  => true,
+    'stopOnError' => true, // менеджер останавливается на первой ошибке
+    'criteria'   => ['newsletter_id' => 1], // опционально
 ]);
 // ['sent' => int, 'skipped' => int, 'failed' => int, 'firstError' => string|null]
 ```
 
-Одна строка:
+Опции `flush`:
+
+- `criteria`: условие xPDO;
+- `limit`: максимум записей за вызов;
+- `stopOnError`: остановить батч на первой ошибке почты;
+- `logErrors`: логирование ошибок.
+
+Опция `sendFn` — тестовый хук, по умолчанию `sendOne`. Внутренний метод `sxQueueSender::deliverMail($queue)` отправляет сообщение и вызывается из `sendOne`.
+
+Одна запись очереди:
 
 ```php
 $queue = $modx->getObject('sxQueue', 42);
-$result = sxQueueSender::sendOne($queue);
+$result = $queue->send(); // то же, что sxQueueSender::sendOne($this)
+// или напрямую: sxQueueSender::sendOne($queue)
 // true | false (skip) | string (ошибка mail)
 ```
 
 ## Чего нет в API
 
-- Метода `$queue->send()` у `sxQueue` — используйте `sxQueueSender::sendOne()`
 - HTTP-эндпоинта для подписки — только сниппет `Sendex` на сайте
 - Автоматического удаления таблиц при uninstall
 

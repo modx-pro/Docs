@@ -16,7 +16,7 @@ description: Common Sendex questions — subscribe, confirm, queue, cron, MODX 3
 
 1. `sendex_confirm_email` = **Yes** (default)
 2. Check SMTP / MODX `emailsender`
-3. Confirm link expires in **30 minutes** — subscribe again after expiry
+3. Confirm link expires in **30 minutes**. After expiry, subscribe again
 4. Rate limit: `sendex_confirm_rate_limit` > 0 throttles emails per address
 5. Recipient spam folder
 
@@ -25,6 +25,16 @@ description: Common Sendex questions — subscribe, confirm, queue, cron, MODX 3
 1. Target page calls `[[!Sendex]]`
 2. Landing snippet **without** `&widgetKey` (confirm/unsubscribe links omit `sendex_widget_key`)
 3. Hash already used or expired (registry `/sendex/subscribe/`)
+
+### "Request check failed" on subscribe
+
+CSRF protection is on by default: `sendex_csrf_protect = Yes`, and `&csrfProtect` defaults to enabled.
+
+1. In a custom form add a hidden `sendex_csrf` field with the `[[+csrf_token]]` token.
+2. Disable for one form: `&csrfProtect=0`.
+3. Disable site-wide: `sendex_csrf_protect=0`.
+
+The resolver re-enables the setting on every upgrade, so check its value after upgrading. Email unsubscribe links with a `code` parameter do not require the token.
 
 ### Logged-in user still sees subscribe form
 
@@ -41,7 +51,7 @@ No. **Merge** policy: on activation or user save guest rows with the same email 
 
 1. Profile email **exactly matches** guest subscription
 2. Sendex plugin active on `OnUserActivate` and `OnUserSave`
-3. `OnBeforeUserActivate` is **not used** — cancelled activation must not merge
+3. `OnBeforeUserActivate` is **not used** on purpose: cancelled activation must not merge
 
 ## Queue and sending
 
@@ -74,7 +84,7 @@ For large lists build the queue and flush via cron in batches.
 
 ### No access to Sendex in manager
 
-Page requires `view_sendex` **or** `view_document`. Transport does not create `view_sendex` — `view_document` is usually enough.
+Page requires `view_sendex` **or** `view_document`. Transport does not create `view_sendex`; `view_document` is usually enough.
 
 ### No CSV export button
 
@@ -89,11 +99,11 @@ Transport does not create this key. Add manually under **System settings** names
 
 ### Compatibility
 
-Sendex 2.0.0-pl verified on MODX 3.2.0-pl. Models are global `sx*`, not `MODX\Revolution\sx*`. Manager menu: `namespace` + `action`. DB schema via Phinx on install/upgrade.
+Sendex 2.0.2-pl verified on MODX 3.2.0-pl. Models are global `sx*`, not `MODX\Revolution\sx*`. Manager menu: `namespace` + `action`. DB schema via Phinx on install/upgrade.
 
 ### `sxOn*` events not listed
 
-Reinstall Sendex via **Extras → Installer** — transport registers events. `invokeEvent` by name works even without UI registration.
+Reinstall or upgrade Sendex; transport registers events. `invokeEvent` by name works even without UI registration.
 
 ## Related
 

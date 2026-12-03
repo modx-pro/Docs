@@ -16,11 +16,11 @@ Open **Components → Sendex** → **Subscriptions**.
 | --- | --- | --- |
 | **Name** | yes | Name in the manager |
 | **Template** | yes | MODX template for the letter body |
-| **Email subject** | yes | Subject line |
-| **From email** | yes | From address |
-| **Reply-to email** | yes | Reply-To |
-| **Sender name** | yes | Display name |
-| **Enabled** | yes | Whether the newsletter is active |
+| **Email subject** | no | Subject line |
+| **From email** | no | From address |
+| **Reply-to email** | no | Reply-To |
+| **Sender name** | no | Display name |
+| **Enabled** | no | Whether the newsletter is active |
 | **Description** | no | Text in the subscribe form |
 | **Image** | no | Newsletter image URL |
 
@@ -59,7 +59,13 @@ Pick a MODX user from the dropdown. Only users with a profile email are listed.
 
 ### Add a group
 
-On **Subscribers** tab pick a MODX user group. Only **active** users with `Profile.blocked = false` are added. Per-row `sxOnSubscribe` events are **not fired** (bulk operation).
+On the **Subscribers** tab, pick a MODX user group. Only **active** users that meet all conditions are added:
+
+- Profile exists (`modUserProfile`, inner join);
+- `Profile.blocked = false`;
+- email is present and valid.
+
+Users without a Profile are not selected. An empty or invalid email produces an error with the username. The bulk operation fires **neither** `sxOnBeforeSubscribe` **nor** `sxOnSubscribe` for each row.
 
 ::: info
 To log every row on bulk subscribe use a `subscribe()` loop via [PHP API](../integration/api), not the manager group button.

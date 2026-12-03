@@ -5,7 +5,7 @@ title: Sendex
 
 Сниппет выводит форму подписки или отписки и обрабатывает действия пользователя.
 
-Вызывайте **некэшированным** — вывод зависит от авторизации.
+Вызывайте **некэшированным**: вывод зависит от авторизации.
 
 ::: code-group
 
@@ -39,7 +39,7 @@ title: Sendex
 | --- | --- | --- |
 | `&confirmEmail` | `sendex_confirm_email` (`1`) | Гостям нужно подтверждение по email |
 | `&confirmRateLimit` | `sendex_confirm_rate_limit` (`0`) | Интервал между письмами подтверждения (сек) |
-| `&csrfProtect` | `sendex_csrf_protect` (`0`) | CSRF для POST subscribe/unsubscribe |
+| `&csrfProtect` | `sendex_csrf_protect` (`1`) | CSRF для POST subscribe/unsubscribe (кроме отписки по `code` из письма) |
 | `&loadJs` | `1` | Подключить `assets/components/sendex/js/web/sendex.js` |
 | `&widgetKey` | *(пусто)* | Ключ виджета при нескольких формах на странице |
 
@@ -56,6 +56,9 @@ title: Sendex
 | Ключ виджета | `[[+widget_key]]` | `{$widget_key}` |
 | CSRF-токен | `[[+csrf_token]]` | `{$csrf_token}` |
 | Код подписчика | `[[+code]]` | `{$code}` |
+| PRG-флаги | `[[+sx_subscribed]]`, `[[+sx_confirmed]]`, `[[+sx_unsubscribed]]` | `{$sx_subscribed}`, `{$sx_confirmed}`, `{$sx_unsubscribed}` |
+
+PRG-флаги равны `1` после редиректа с соответствующим действием и доступны в чанке формы.
 
 Для авторизованных в чанк также попадают поля `modUser` и Profile (`[[+username]]` / `{$username}`, `[[+email]]` / `{$email}` и др.).
 
@@ -63,7 +66,7 @@ title: Sendex
 
 ### Авторизованный пользователь
 
-Один клик → `subscribe(userId)`. Email берётся из Profile. Если guest-строка с тем же email уже есть — `user_id` прикрепляется к ней.
+Один клик → `subscribe(userId)`. Email берётся из Profile. Если guest-строка с тем же email уже есть, `user_id` прикрепляется к ней.
 
 ### Гость с подтверждением (по умолчанию)
 
@@ -176,7 +179,7 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 
 ### Несколько форм на странице
 
-Каждому вызову задайте уникальный `widgetKey` и передайте его в hidden `sendex_widget_key`. POST обрабатывает только сниппет с совпадающим ключом.
+Каждому вызову задайте уникальный `widgetKey` и передайте его в скрытое поле `sendex_widget_key`. POST обрабатывает только сниппет с совпадающим ключом.
 
 ::: code-group
 
@@ -202,8 +205,23 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 | `subscriber` | `[[+subscriber.email]]`, `[[+subscriber.code]]`, … | `{$subscriber.email}`, `{$subscriber.code}`, … |
 | `user` | `[[+user.id]]`, `[[+user.username]]`, … | `{$user.id}`, `{$user.username}`, … |
 | `profile` | `[[+profile.fullname]]`, `[[+profile.email]]`, … | `{$profile.fullname}`, `{$profile.email}`, … |
+| `unsubscribe_url` | `[[+unsubscribe_url]]` | `{$unsubscribe_url}` |
 
-Ссылка отписки:
+Сниппет передаёт в шаблон готовый абсолютный URL `[[+unsubscribe_url]]` с параметрами `sx_action`, `newsletter_id` и `code`. Страница отписки задаётся настройкой `sendex_unsubscribe_page`, иначе берётся `site_start`.
+
+::: code-group
+
+```fenom
+<a href="{$unsubscribe_url}">Отписаться от рассылки</a>
+```
+
+```modx
+<a href="[[+unsubscribe_url]]">Отписаться от рассылки</a>
+```
+
+:::
+
+Если ссылку строите вручную, подставьте числовой ID своей страницы отписки вместо `123`. Обязательные параметры — `sx_action=unsubscribe` и `code`, `newsletter_id` необязателен:
 
 ::: code-group
 
@@ -213,18 +231,18 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
   'newsletter_id' => $newsletter.id,
   'code' => $subscriber.code,
 ]}
-<a href="{'site_start' | option | url : ['scheme' => 'full'] : $args}">Отписаться</a>
+<a href="{123 | url : ['scheme' => 'full'] : $args}">Отписаться от рассылки</a>
 ```
 
 ```modx
-<a href="[[~[[++site_start]]?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
-  Отписаться
+<a href="[[~123?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
+  Отписаться от рассылки
 </a>
 ```
 
 :::
 
-### Кастомный чанк формы для гостей
+### Свой чанк формы для гостей
 
 ::: code-group
 
@@ -267,85 +285,19 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 | Чанк | Назначение |
 | --- | --- |
 | `tpl.Sendex.subscribe.auth` | Форма для авторизованных |
-| `tpl.Sendex.subscribe.guest` | Форма для гостей (email + hidden fields) |
+| `tpl.Sendex.subscribe.guest` | Форма для гостей (email и скрытые поля) |
 | `tpl.Sendex.unsubscribe` | Форма отписки |
-| `tpl.Sendex.activate` | Тело письма подтверждения (`[[+link]]`, `[[+email_body]]`) |
+| `tpl.Sendex.activate` | Тело письма подтверждения (`[[+link]]`) |
 
-### Форма для авторизованных
+### Механизм форм
 
-::: code-group
+Все три формы обёрнуты в `<div class="sendex-widget" data-sendex-widget data-sendex-newsletter-id="[[+id]]">` и отправляют POST `sx_action=subscribe` или `unsubscribe` с `newsletter_id`, скрытыми `sendex_widget_key` и `sendex_csrf`. В форме отписки есть скрытое поле `code`, в гостевой — поле `email`. Тексты вводной части и кнопок берутся из лексикона: `sendex_subscribe_intro`, `sendex_unsubscribe_intro`, `sendex_btn_subscribe`, `sendex_btn_unsubscribe`, `sendex_email_placeholder`.
 
-```fenom
-<div class="sendex-widget" data-sendex-widget>
-  <p class="sendex-message {$class}" data-sendex-message><b>{$message}</b></p>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="subscribe">
-    <input type="hidden" name="newsletter_id" value="{$id}">
-    <button type="submit">Подписаться</button>
-  </form>
-</div>
-```
-
-```modx
-<div class="sendex-widget" data-sendex-widget>
-  <p class="sendex-message [[+class]]" data-sendex-message><b>[[+message]]</b></p>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="subscribe">
-    <input type="hidden" name="newsletter_id" value="[[+id]]">
-    <button type="submit">Подписаться</button>
-  </form>
-</div>
-```
-
-:::
-
-### Форма отписки
-
-::: code-group
-
-```fenom
-<div class="sendex-widget" data-sendex-widget>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="unsubscribe">
-    <input type="hidden" name="newsletter_id" value="{$id}">
-    <input type="hidden" name="code" value="{$code}">
-    <button type="submit">Отписаться</button>
-  </form>
-</div>
-```
-
-```modx
-<div class="sendex-widget" data-sendex-widget>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="unsubscribe">
-    <input type="hidden" name="newsletter_id" value="[[+id]]">
-    <input type="hidden" name="code" value="[[+code]]">
-    <button type="submit">Отписаться</button>
-  </form>
-</div>
-```
-
-:::
-
-### Письмо подтверждения (tplActivate)
-
-::: code-group
-
-```fenom
-<p>Подтвердите подписку:</p>
-<p><a href="{$link}">{$link}</a></p>
-```
-
-```modx
-<p>Подтвердите подписку:</p>
-<p><a href="[[+link]]">[[+link]]</a></p>
-```
-
-:::
+`tpl.Sendex.activate` выводит заголовок `sendex_subscribe_activate_subject` и ссылку `[[+link]]` с `target="_blank"`.
 
 ### Несколько форм и страница перехода для confirm/unsubscribe
 
-На странице с двумя рассылками — у каждой свой `widgetKey`. Отдельная страница перехода **без** `widgetKey` обрабатывает ссылки из писем:
+На странице с двумя рассылками у каждой свой `widgetKey`. Отдельная страница перехода **без** `widgetKey` обрабатывает ссылки из писем:
 
 ::: code-group
 

@@ -11,10 +11,12 @@ Sendex has no public REST API. Use xPDO models and `sx*` classes from MODX conte
 Cron and the connector load bootstrap automatically. In custom code:
 
 ```php
-$corePath = $modx->getOption('sendex_core_path', null, MODX_CORE_PATH . 'components/sendex/');
+$corePath = $modx->getOption('sendex_core_path', null, $modx->getOption('core_path') . 'components/sendex/');
 require_once $corePath . 'bootstrap.php';
 sendexBootstrap($modx);
 ```
+
+`bootstrap.php` also defines `sendexCorePath($modx)`, `sendexRegisterAutoload($corePath)`, and `sendexEnsureProcessorBase($corePath)` used internally by `sendexBootstrap`.
 
 ## sxNewsletter
 
@@ -28,7 +30,10 @@ if (!$newsletter) {
 
 | Method | Description |
 | --- | --- |
-| `subscribe($userId, $email, $source)` | Subscribe; `$source`: `snippet`, `ajax`, `confirm`, `mgr`, `guest` |
+| `subscribe($userId, $email, $source)` | Subscribe; `$source`: `snippet`, `ajax`, `confirm`, `group`, `mgr`, `guest` |
+| `subscribeGuest($email, $userId, $linkTTL, $requireConfirm)` | Guest subscription with email confirmation or without it (`requireConfirm=false`); returns `status`, optional `hash` (on confirm), and `message` (on error) |
+| `subscribeGroup($groupId)` | Bulk-subscribe active, unblocked members of a MODX user group (same as the manager button); `true` or an array of errors |
+| `checkEmail($email, $userId, $linkTTL)` | Stores a confirmation hash in the registry and returns it (string); `true` if already subscribed, `false` for an invalid email or failed write. The email itself is sent by the snippet |
 | `unSubscribe($code, $source)` | Unsubscribe by `sxSubscriber.code` |
 | `confirmEmail($hash)` | Confirm guest after link click |
 | `isSubscribed($userId, $email)` | Subscriber ID or `0` |
@@ -61,24 +66,34 @@ Low-level queue delivery (cron uses the same class):
 require_once MODX_CORE_PATH . 'components/sendex/model/sendex/sxqueuesender.class.php';
 
 $stats = sxQueueSender::flush($modx, [
-    'limit'     => (int) $modx->getOption('sendex_queue_limit', null, 100),
-    'logErrors' => true,
-    'criteria'  => ['newsletter_id' => 1], // optional
+    'limit'       => (int) $modx->getOption('sendex_queue_limit', null, 100),
+    'logErrors'   => true,
+    'stopOnError' => true, // manager stops on the first error
+    'criteria'    => ['newsletter_id' => 1], // optional
 ]);
 // ['sent' => int, 'skipped' => int, 'failed' => int, 'firstError' => string|null]
 ```
 
-Single row:
+`flush` options:
+
+- `criteria`: xPDO condition;
+- `limit`: maximum rows per call;
+- `stopOnError`: stop the batch on the first mail error;
+- `logErrors`: error logging.
+
+The `sendFn` option is a test hook defaulting to `sendOne`. The internal `sxQueueSender::deliverMail($queue)` sends the message and is called from `sendOne`.
+
+Single queue row:
 
 ```php
 $queue = $modx->getObject('sxQueue', 42);
-$result = sxQueueSender::sendOne($queue);
+$result = $queue->send(); // alias of sxQueueSender::sendOne($this)
+// or directly: sxQueueSender::sendOne($queue)
 // true | false (skip) | string (mail error)
 ```
 
 ## What is not in the API
 
-- `$queue->send()` on `sxQueue` — use `sxQueueSender::sendOne()`
 - HTTP endpoint for subscription — only the `Sendex` snippet on the site
 - Automatic table removal on uninstall
 

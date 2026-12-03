@@ -5,7 +5,7 @@ title: Sendex
 
 The snippet renders a subscribe or unsubscribe form and handles user actions.
 
-Call it **uncached** — output depends on login state.
+Call it **uncached**: output depends on login state.
 
 ::: code-group
 
@@ -39,7 +39,7 @@ These work when passed in the call but **do not appear** in MODX snippet propert
 | --- | --- | --- |
 | `&confirmEmail` | `sendex_confirm_email` (`1`) | Guests must confirm by email |
 | `&confirmRateLimit` | `sendex_confirm_rate_limit` (`0`) | Interval between confirmation emails (sec) |
-| `&csrfProtect` | `sendex_csrf_protect` (`0`) | CSRF for POST subscribe/unsubscribe |
+| `&csrfProtect` | `sendex_csrf_protect` (`1`) | CSRF for POST subscribe/unsubscribe (email `code` unsubscribe is exempt) |
 | `&loadJs` | `1` | Load `assets/components/sendex/js/web/sendex.js` |
 | `&widgetKey` | *(empty)* | Widget key when several forms share one page |
 
@@ -56,6 +56,9 @@ These work when passed in the call but **do not appear** in MODX snippet propert
 | Widget key | `[[+widget_key]]` | `{$widget_key}` |
 | CSRF token | `[[+csrf_token]]` | `{$csrf_token}` |
 | Subscriber code | `[[+code]]` | `{$code}` |
+| PRG flags | `[[+sx_subscribed]]`, `[[+sx_confirmed]]`, `[[+sx_unsubscribed]]` | `{$sx_subscribed}`, `{$sx_confirmed}`, `{$sx_unsubscribed}` |
+
+The PRG flags equal `1` after a redirect following the respective action and are available in the form chunk.
 
 For logged-in users the chunk also receives `modUser` and Profile fields (`[[+username]]` / `{$username}`, `[[+email]]` / `{$email}`, etc.).
 
@@ -63,7 +66,7 @@ For logged-in users the chunk also receives `modUser` and Profile fields (`[[+us
 
 ### Logged-in user
 
-One click → `subscribe(userId)`. Email comes from Profile. If a guest row with the same email exists — `user_id` is attached.
+One click → `subscribe(userId)`. Email comes from Profile. If a guest row with the same email exists, `user_id` is attached.
 
 ### Guest with confirmation (default)
 
@@ -202,8 +205,23 @@ On queue send the newsletter MODX template receives:
 | `subscriber` | `[[+subscriber.email]]`, `[[+subscriber.code]]`, … | `{$subscriber.email}`, `{$subscriber.code}`, … |
 | `user` | `[[+user.id]]`, `[[+user.username]]`, … | `{$user.id}`, `{$user.username}`, … |
 | `profile` | `[[+profile.fullname]]`, `[[+profile.email]]`, … | `{$profile.fullname}`, `{$profile.email}`, … |
+| `unsubscribe_url` | `[[+unsubscribe_url]]` | `{$unsubscribe_url}` |
 
-Unsubscribe link:
+The snippet passes a ready-made absolute `[[+unsubscribe_url]]` with `sx_action`, `newsletter_id`, and `code`. The unsubscribe page comes from `sendex_unsubscribe_page`, otherwise from `site_start`.
+
+::: code-group
+
+```fenom
+<a href="{$unsubscribe_url}">Unsubscribe from this newsletter</a>
+```
+
+```modx
+<a href="[[+unsubscribe_url]]">Unsubscribe from this newsletter</a>
+```
+
+:::
+
+If you build the URL yourself, put your own numeric unsubscribe page ID in place of `123`. Required parameters are `sx_action=unsubscribe` and `code`; `newsletter_id` is optional:
 
 ::: code-group
 
@@ -213,12 +231,12 @@ Unsubscribe link:
   'newsletter_id' => $newsletter.id,
   'code' => $subscriber.code,
 ]}
-<a href="{'site_start' | option | url : ['scheme' => 'full'] : $args}">Unsubscribe</a>
+<a href="{123 | url : ['scheme' => 'full'] : $args}">Unsubscribe from this newsletter</a>
 ```
 
 ```modx
-<a href="[[~[[++site_start]]?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
-  Unsubscribe
+<a href="[[~123?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
+  Unsubscribe from this newsletter
 </a>
 ```
 
@@ -269,83 +287,17 @@ Unsubscribe link:
 | `tpl.Sendex.subscribe.auth` | Form for logged-in users |
 | `tpl.Sendex.subscribe.guest` | Guest form (email + hidden fields) |
 | `tpl.Sendex.unsubscribe` | Unsubscribe form |
-| `tpl.Sendex.activate` | Confirmation email body (`[[+link]]`, `[[+email_body]]`) |
+| `tpl.Sendex.activate` | Confirmation email body (`[[+link]]`) |
 
-### Auth subscribe form
+### Form mechanism
 
-::: code-group
+All three forms are wrapped in `<div class="sendex-widget" data-sendex-widget data-sendex-newsletter-id="[[+id]]">` and POST `sx_action=subscribe` or `unsubscribe` with `newsletter_id`, hidden `sendex_widget_key` and `sendex_csrf`. The unsubscribe form adds a hidden `code` field, the guest form an `email` field. Intro text and button labels come from the lexicon: `sendex_subscribe_intro`, `sendex_unsubscribe_intro`, `sendex_btn_subscribe`, `sendex_btn_unsubscribe`, `sendex_email_placeholder`.
 
-```fenom
-<div class="sendex-widget" data-sendex-widget>
-  <p class="sendex-message {$class}" data-sendex-message><b>{$message}</b></p>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="subscribe">
-    <input type="hidden" name="newsletter_id" value="{$id}">
-    <button type="submit">Subscribe</button>
-  </form>
-</div>
-```
-
-```modx
-<div class="sendex-widget" data-sendex-widget>
-  <p class="sendex-message [[+class]]" data-sendex-message><b>[[+message]]</b></p>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="subscribe">
-    <input type="hidden" name="newsletter_id" value="[[+id]]">
-    <button type="submit">Subscribe</button>
-  </form>
-</div>
-```
-
-:::
-
-### Unsubscribe form
-
-::: code-group
-
-```fenom
-<div class="sendex-widget" data-sendex-widget>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="unsubscribe">
-    <input type="hidden" name="newsletter_id" value="{$id}">
-    <input type="hidden" name="code" value="{$code}">
-    <button type="submit">Unsubscribe</button>
-  </form>
-</div>
-```
-
-```modx
-<div class="sendex-widget" data-sendex-widget>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="unsubscribe">
-    <input type="hidden" name="newsletter_id" value="[[+id]]">
-    <input type="hidden" name="code" value="[[+code]]">
-    <button type="submit">Unsubscribe</button>
-  </form>
-</div>
-```
-
-:::
-
-### Confirmation email (tplActivate)
-
-::: code-group
-
-```fenom
-<p>Confirm your subscription:</p>
-<p><a href="{$link}">{$link}</a></p>
-```
-
-```modx
-<p>Confirm your subscription:</p>
-<p><a href="[[+link]]">[[+link]]</a></p>
-```
-
-:::
+`tpl.Sendex.activate` outputs the `sendex_subscribe_activate_subject` heading and the `[[+link]]` link with `target="_blank"`.
 
 ### Multiple forms and confirm/unsubscribe landing
 
-Two newsletters on one page — each needs its own `widgetKey`. A separate landing page **without** `widgetKey` handles mail links:
+Two newsletters on one page, each with its own `widgetKey`. A separate landing page **without** `widgetKey` handles mail links:
 
 ::: code-group
 
