@@ -16,11 +16,11 @@ Open **Components → Sendex** → **Subscriptions**.
 | --- | --- | --- |
 | **Name** | yes | Name in the manager |
 | **Template** | yes | MODX template for the letter body |
-| **Email subject** | yes | Subject line |
-| **From email** | yes | From address |
-| **Reply-to email** | yes | Reply-To |
-| **Sender name** | yes | Display name |
-| **Enabled** | yes | Whether the newsletter is active |
+| **Email subject** | no | Subject line |
+| **From email** | no | From address |
+| **Reply-to email** | no | Reply-To |
+| **Sender name** | no | Display name |
+| **Enabled** | no | Whether the newsletter is active |
 | **Description** | no | Text in the subscribe form |
 | **Image** | no | Newsletter image URL |
 

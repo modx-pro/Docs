@@ -5,7 +5,7 @@ title: Sendex
 
 The snippet renders a subscribe or unsubscribe form and handles user actions.
 
-Call it **uncached** — output depends on login state.
+Call it **uncached**: output depends on login state.
 
 ::: code-group
 
@@ -39,7 +39,7 @@ These work when passed in the call but **do not appear** in MODX snippet propert
 | --- | --- | --- |
 | `&confirmEmail` | `sendex_confirm_email` (`1`) | Guests must confirm by email |
 | `&confirmRateLimit` | `sendex_confirm_rate_limit` (`0`) | Interval between confirmation emails (sec) |
-| `&csrfProtect` | `sendex_csrf_protect` (`0`) | CSRF for POST subscribe/unsubscribe |
+| `&csrfProtect` | `sendex_csrf_protect` (`1`) | CSRF for POST subscribe/unsubscribe (email `code` unsubscribe is exempt) |
 | `&loadJs` | `1` | Load `assets/components/sendex/js/web/sendex.js` |
 | `&widgetKey` | *(empty)* | Widget key when several forms share one page |
 
@@ -63,7 +63,7 @@ For logged-in users the chunk also receives `modUser` and Profile fields (`[[+us
 
 ### Logged-in user
 
-One click → `subscribe(userId)`. Email comes from Profile. If a guest row with the same email exists — `user_id` is attached.
+One click → `subscribe(userId)`. Email comes from Profile. If a guest row with the same email exists, `user_id` is attached.
 
 ### Guest with confirmation (default)
 
@@ -202,8 +202,23 @@ On queue send the newsletter MODX template receives:
 | `subscriber` | `[[+subscriber.email]]`, `[[+subscriber.code]]`, … | `{$subscriber.email}`, `{$subscriber.code}`, … |
 | `user` | `[[+user.id]]`, `[[+user.username]]`, … | `{$user.id}`, `{$user.username}`, … |
 | `profile` | `[[+profile.fullname]]`, `[[+profile.email]]`, … | `{$profile.fullname}`, `{$profile.email}`, … |
+| `unsubscribe_url` | `[[+unsubscribe_url]]` | `{$unsubscribe_url}` |
 
-Unsubscribe link:
+The snippet passes a ready-made absolute `[[+unsubscribe_url]]` with `sx_action`, `newsletter_id`, and `code`. The unsubscribe page comes from `sendex_unsubscribe_page`, otherwise from `site_start`.
+
+::: code-group
+
+```fenom
+<a href="{$unsubscribe_url}">Unsubscribe from this newsletter</a>
+```
+
+```modx
+<a href="[[+unsubscribe_url]]">Unsubscribe from this newsletter</a>
+```
+
+:::
+
+If you build the URL yourself, put your own numeric unsubscribe page ID in place of `123`. Required parameters are `sx_action=unsubscribe` and `code`; `newsletter_id` is optional:
 
 ::: code-group
 
@@ -213,12 +228,12 @@ Unsubscribe link:
   'newsletter_id' => $newsletter.id,
   'code' => $subscriber.code,
 ]}
-<a href="{'site_start' | option | url : ['scheme' => 'full'] : $args}">Unsubscribe</a>
+<a href="{123 | url : ['scheme' => 'full'] : $args}">Unsubscribe from this newsletter</a>
 ```
 
 ```modx
-<a href="[[~[[++site_start]]?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
-  Unsubscribe
+<a href="[[~123?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
+  Unsubscribe from this newsletter
 </a>
 ```
 
@@ -345,7 +360,7 @@ Unsubscribe link:
 
 ### Multiple forms and confirm/unsubscribe landing
 
-Two newsletters on one page — each needs its own `widgetKey`. A separate landing page **without** `widgetKey` handles mail links:
+Two newsletters on one page, each with its own `widgetKey`. A separate landing page **without** `widgetKey` handles mail links:
 
 ::: code-group
 

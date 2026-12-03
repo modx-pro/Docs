@@ -29,6 +29,9 @@ if (!$newsletter) {
 | Метод | Описание |
 | --- | --- |
 | `subscribe($userId, $email, $source)` | Подписка; `$source`: `snippet`, `ajax`, `confirm`, `mgr`, `guest` |
+| `subscribeGuest($email, $userId, $linkTTL, $requireConfirm)` | Подписка гостя: с подтверждением по email или без него (`requireConfirm=false`); возвращает массив `status` и `message` |
+| `subscribeGroup($groupId)` | Массовая подписка активных и незаблокированных участников группы MODX (как кнопка в менеджере); `true` или массив ошибок |
+| `checkEmail($email, $userId, $linkTTL)` | Отправляет гостю письмо подтверждения; `true` или сообщение об ошибке |
 | `unSubscribe($code, $source)` | Отписка по `sxSubscriber.code` |
 | `confirmEmail($hash)` | Подтверждение guest после перехода по ссылке |
 | `isSubscribed($userId, $email)` | ID подписчика или `0` |

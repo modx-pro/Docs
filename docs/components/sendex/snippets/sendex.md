@@ -5,7 +5,7 @@ title: Sendex
 
 Сниппет выводит форму подписки или отписки и обрабатывает действия пользователя.
 
-Вызывайте **некэшированным** — вывод зависит от авторизации.
+Вызывайте **некэшированным**: вывод зависит от авторизации.
 
 ::: code-group
 
@@ -39,7 +39,7 @@ title: Sendex
 | --- | --- | --- |
 | `&confirmEmail` | `sendex_confirm_email` (`1`) | Гостям нужно подтверждение по email |
 | `&confirmRateLimit` | `sendex_confirm_rate_limit` (`0`) | Интервал между письмами подтверждения (сек) |
-| `&csrfProtect` | `sendex_csrf_protect` (`0`) | CSRF для POST subscribe/unsubscribe |
+| `&csrfProtect` | `sendex_csrf_protect` (`1`) | CSRF для POST subscribe/unsubscribe (кроме отписки по `code` из письма) |
 | `&loadJs` | `1` | Подключить `assets/components/sendex/js/web/sendex.js` |
 | `&widgetKey` | *(пусто)* | Ключ виджета при нескольких формах на странице |
 
@@ -63,7 +63,7 @@ title: Sendex
 
 ### Авторизованный пользователь
 
-Один клик → `subscribe(userId)`. Email берётся из Profile. Если guest-строка с тем же email уже есть — `user_id` прикрепляется к ней.
+Один клик → `subscribe(userId)`. Email берётся из Profile. Если guest-строка с тем же email уже есть, `user_id` прикрепляется к ней.
 
 ### Гость с подтверждением (по умолчанию)
 
@@ -202,8 +202,23 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 | `subscriber` | `[[+subscriber.email]]`, `[[+subscriber.code]]`, … | `{$subscriber.email}`, `{$subscriber.code}`, … |
 | `user` | `[[+user.id]]`, `[[+user.username]]`, … | `{$user.id}`, `{$user.username}`, … |
 | `profile` | `[[+profile.fullname]]`, `[[+profile.email]]`, … | `{$profile.fullname}`, `{$profile.email}`, … |
+| `unsubscribe_url` | `[[+unsubscribe_url]]` | `{$unsubscribe_url}` |
 
-Ссылка отписки:
+Сниппет передаёт в шаблон готовый абсолютный URL `[[+unsubscribe_url]]` с параметрами `sx_action`, `newsletter_id` и `code`. Страница отписки задаётся настройкой `sendex_unsubscribe_page`, иначе берётся `site_start`.
+
+::: code-group
+
+```fenom
+<a href="{$unsubscribe_url}">Отписаться от рассылки</a>
+```
+
+```modx
+<a href="[[+unsubscribe_url]]">Отписаться от рассылки</a>
+```
+
+:::
+
+Если ссылку строите вручную, подставьте числовой ID своей страницы отписки вместо `123`. Обязательные параметры — `sx_action=unsubscribe` и `code`, `newsletter_id` необязателен:
 
 ::: code-group
 
@@ -213,12 +228,12 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
   'newsletter_id' => $newsletter.id,
   'code' => $subscriber.code,
 ]}
-<a href="{'site_start' | option | url : ['scheme' => 'full'] : $args}">Отписаться</a>
+<a href="{123 | url : ['scheme' => 'full'] : $args}">Отписаться от рассылки</a>
 ```
 
 ```modx
-<a href="[[~[[++site_start]]?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
-  Отписаться
+<a href="[[~123?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
+  Отписаться от рассылки
 </a>
 ```
 
@@ -345,7 +360,7 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 
 ### Несколько форм и страница перехода для confirm/unsubscribe
 
-На странице с двумя рассылками — у каждой свой `widgetKey`. Отдельная страница перехода **без** `widgetKey` обрабатывает ссылки из писем:
+На странице с двумя рассылками у каждой свой `widgetKey`. Отдельная страница перехода **без** `widgetKey` обрабатывает ссылки из писем:
 
 ::: code-group
 

@@ -29,6 +29,9 @@ if (!$newsletter) {
 | Method | Description |
 | --- | --- |
 | `subscribe($userId, $email, $source)` | Subscribe; `$source`: `snippet`, `ajax`, `confirm`, `mgr`, `guest` |
+| `subscribeGuest($email, $userId, $linkTTL, $requireConfirm)` | Guest subscription with email confirmation or without it (`requireConfirm=false`); returns `status` and `message` array |
+| `subscribeGroup($groupId)` | Bulk-subscribe active, unblocked members of a MODX user group (same as the manager button); `true` or an array of errors |
+| `checkEmail($email, $userId, $linkTTL)` | Sends the guest a confirmation email; `true` or an error message |
 | `unSubscribe($code, $source)` | Unsubscribe by `sxSubscriber.code` |
 | `confirmEmail($hash)` | Confirm guest after link click |
 | `isSubscribed($userId, $email)` | Subscriber ID or `0` |
