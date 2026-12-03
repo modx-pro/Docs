@@ -3,14 +3,14 @@ title: Checkout
 ---
 # Checkout
 
-The checkout page is the final step of a purchase. MiniShop3 provides a ready-made template and order form chunk with contact details, delivery, and payment selection.
+Last purchase step: contacts, delivery, payment, address. The package ships a page template and form chunk.
 
-[![](https://file.modx.pro/files/5/2/e/52ee1eb19597215187ec2cac0010586as.jpg)](https://file.modx.pro/files/5/2/e/52ee1eb19597215187ec2cac0010586a.png)
+![Checkout](/components/minishop3/screenshots/fe-checkout.png)
 
 ## Page structure
 
 | Component | File | Chunk name in DB | Purpose |
-|-----------|------|------------------|---------|
+| --- | --- | --- | --- |
 | Page template | `elements/templates/order.tpl` | — | Page layout, msOrder call |
 | Form chunk | `elements/chunks/ms3_order.tpl` | `tpl.msOrder` | Checkout form |
 
@@ -26,12 +26,26 @@ The checkout page is the final step of a purchase. MiniShop3 provides a ready-ma
 The msOrder snippet must be called **uncached** (`!msOrder`) because it works with the user session.
 :::
 
+The form is not submitted as a whole. Every field goes to the server in its own request right after it changes and fills the order draft; the «Place order» button sends an empty request, and the order is assembled from the accumulated draft.
+
+```mermaid
+flowchart TB
+  change[Customer changed a field] --> add["orderAPI.add(field, value)"]
+  add --> valid{"Checked against the rules of the chosen delivery"}
+  valid -->|Error| feedback["Text into .invalid-feedback, field not saved"]
+  valid -->|Success| draft[(Order draft)]
+  feedback --> change
+  draft --> change
+  draft --> submit["orderAPI.submit() — no form body"]
+  submit --> redirect["Redirect ?msorder=uuid"]
+```
+
+Two common mistakes: a form without `data-ms3-form="order"` and a field without a `<div>` wrapper never get their values into the draft. On submit the customer then sees an «empty field» error although everything was filled in.
+
 ## Order form
 
-The form contains the following sections:
-
 | Section | Description |
-|---------|-------------|
+| --- | --- |
 | Empty cart | Message and link to the catalog (if the cart is empty) |
 | Contact details | First name, last name, email, phone, comment |
 | Payment methods | Radio buttons with logo and description |
@@ -42,10 +56,10 @@ The form contains the following sections:
 
 ### Placeholders
 
-The form chunk exposes the following data:
+Available in the form chunk:
 
 | Placeholder | Type | Description |
-|-------------|------|-------------|
+| --- | --- | --- |
 | `$isCartEmpty` | bool | Cart is empty |
 | `$form` | array | Form field values (`$form.first_name`, `$form.email`, etc.) |
 | `$order` | array | Order data (`$order.cost`, `$order.delivery_cost`, `$order.cart_cost`) |
@@ -56,91 +70,123 @@ The form chunk exposes the following data:
 
 ### Delivery and payment linkage
 
-Each delivery method contains a `payments` array with IDs of available payment methods. JavaScript automatically filters payment options when delivery changes.
+Each delivery includes a `payments` array with IDs of allowed payment methods. Links are set in the admin on the delivery card (`msDeliveryMember`).
+
+Filtering the payments on delivery change is up to you: the package checks the pair on the server only. An invalid pair returns an error on submit and on finalization in the admin.
+
+## Guest and authenticated customer
+
+| Mode | What happens |
+| --- | --- |
+| Guest | Fills contacts manually. No saved addresses |
+| Authenticated | Form shows an address list. Contacts can come from the profile |
+
+### Auto-registration on checkout
+
+Keys:
+
+- `ms3_customer_auto_register_on_order` (on by default)
+- `ms3_customer_auto_login_on_order` (on by default)
+
+On submit, a guest with a valid email can get an `msCustomer` row and session without a separate registration. Turn the keys off if accounts are created only via the account form.
+
+Separately: `ms3_order_register_user_on_submit` creates a `modUser` on checkout (off by default). That is not the same as `msCustomer`.
+
+Manual login and registration: [Login and registration](/en/components/minishop3/frontend/customer-auth).
 
 ## Validation
 
 ### How field validation works
 
-Required fields and validation rules are **configured per delivery method** in the Manager. For example, you can require a full address for courier delivery but only email for pickup.
+Required fields and rules are set **per delivery method** in the admin. Courier needs an address; pickup often needs only phone and email.
 
-Detailed documentation on setting up validation rules — in [Delivery settings → Order field validation](/en/components/minishop3/interface/settings/deliveries#order-field-validation).
+Rule setup: [Deliveries → Validation](/en/components/minishop3/interface/settings/deliveries#order-field-validation).
 
 ### Validation process
 
-1. When a field value is added (`ms3.order.setField`) — the server validates it against delivery rules
-2. On order submission — the server checks that all required fields are filled
-3. On error — the frontend highlights invalid fields
+1. On delivery change `OrderUI` saves the value to the draft and recalculates the cost.
+2. On `ms3.orderAPI.add(key, value)` the server checks the field against the current delivery rules.
+3. On submit the server checks all required fields.
+4. On a submit error `OrderUI` sets the `data-ms3-error` attribute and the `ms3_field_error` class on the field. When a single field fails to autosave, it also adds `is-invalid` and writes the text into `.invalid-feedback`.
 
-### Error display
+The package does not hide fields on delivery change. `GET /api/v1/order/delivery/validation-rules` and `GET /api/v1/order/delivery/required-fields` do exist in the Web API, but the frontend never calls them. Form behaviour on delivery change is up to you.
 
-Each form field contains an `.invalid-feedback` container. On validation error, JavaScript adds the `is-invalid` class to the field and puts the error text in the container:
+### Saved addresses
 
-```fenom
-<input type="text" name="email" class="form-control"
-       value="{$form.email}">
-<div class="invalid-feedback"></div>
-```
+The `msOrder` snippet loads `order-addresses.js` (not part of `ms3_frontend_assets`). In the chunk — `<select id="saved_address_id">` with `<option data-address='{"city":"..."}'>`: selecting an option fills the form fields automatically.
 
-### Checkbox validation
+Two API paths:
 
-For a required checkbox (for example, agreement to terms), use the `accepted` rule in delivery settings. It checks that the value equals `"yes"`, `"on"`, `"1"`, or `true`.
+| Scenario | Endpoint |
+| --- | --- |
+| Checkout: apply address to draft | `POST /api/v1/order/address/set` |
+| Pick address from list (`CustomerUI` / msCustomer) | `POST /api/v1/customer/changeAddress` |
+
+Clear address fields: `POST /api/v1/order/address/clean`.
+
+### Custom form fields (`_validated`)
+
+A field that neither the order nor the address has a column for (for example a consent checkbox `agreement`) goes into the draft and is stored in `msOrder.properties['_validated']`. On order-create events such fields are available as `customFields`.
+
+On the frontend the checkbox must send `input.checked` (`1` / `0`), not a static `value`. For consent use the `accepted` rule on the delivery.
+
+::: tip A custom field named after an order column will not go through
+The internal columns are closed since 1.14.2-beta1: the server returns an error and the key is not stored in properties. The list is in [fields the frontend may not change](/en/components/minishop3/development/web-api/checkout#protected-fields).
+:::
 
 ## JavaScript API
 
-### ms3.order object
+Public facade is `ms3.orderAPI` (not `ms3.order`). The UI form calls it through `OrderUI`.
 
 ```javascript
 // Submit order
-ms3.order.submit();
+const response = await ms3.orderAPI.submit()
+if (response.success) {
+  window.location.href = response.data.redirect
+}
 
-// Update delivery method
-ms3.order.setDelivery(deliveryId);
+// Delivery / payment method
+await ms3.orderAPI.add('delivery_id', deliveryId)
+await ms3.orderAPI.add('payment_id', paymentId)
 
-// Update payment method
-ms3.order.setPayment(paymentId);
-
-// Update form field
-ms3.order.setField('city', 'Moscow');
+// Address and order fields
+await ms3.orderAPI.add('city', 'Moscow')
+await ms3.orderAPI.add('order_comment', 'Call before delivery')
+// address.comment (address comment): await ms3.orderAPI.add('comment', '…')
 ```
 
-### Events
+### Hooks
+
+There are no `ms3:order:*` DOM events. Use hooks:
 
 ```javascript
-// Before order submission
-document.addEventListener('ms3:order:before-submit', (e) => {
-    console.log('Order data:', e.detail);
-    // Cancel submission: e.preventDefault()
-});
+ms3Hooks.addHook('beforeSubmitOrder', async (data) => {
+  // There is no order data here — the object is empty.
+  // Form fields live in the beforeFormSubmit hook; here you can only cancel
+  data.cancel = true
+})
 
-// After successful checkout
-document.addEventListener('ms3:order:success', (e) => {
-    console.log('Order created:', e.detail.order_id);
-    window.location.href = e.detail.redirect;
-});
+ms3Hooks.addHook('afterSubmitOrder', async ({ response }) => {
+  if (response.success) {
+    console.log('order_id:', response.data.order_id)
+  }
+})
 
-// On checkout error
-document.addEventListener('ms3:order:error', (e) => {
-    console.error('Errors:', e.detail.errors);
-});
-
-// On delivery method change
-document.addEventListener('ms3:order:delivery-changed', (e) => {
-    console.log('Delivery selected:', e.detail.delivery_id);
-});
-
-// On payment method change
-document.addEventListener('ms3:order:payment-changed', (e) => {
-    console.log('Payment selected:', e.detail.payment_id);
-});
+ms3Hooks.addHook('afterAddOrder', async ({ key, value, response }) => {
+  if (key === 'delivery_id') {
+    console.log('Delivery:', value)
+  }
+})
 ```
+
+See [Frontend JS — hooks](/en/components/minishop3/development/frontend-js).
 
 ## Server events
 
 ### Order field events
 
 | Event | When | Parameters |
-|-------|------|------------|
+| --- | --- | --- |
 | `msOnBeforeAddToOrder` | Before adding a field | `key`, `value`, `draft` |
 | `msOnAddToOrder` | After adding a field | `key`, `value`, `draft` |
 | `msOnBeforeRemoveFromOrder` | Before removing a field | `key`, `draft` |
@@ -149,7 +195,7 @@ document.addEventListener('ms3:order:payment-changed', (e) => {
 ### Validation events
 
 | Event | When | Parameters |
-|-------|------|------------|
+| --- | --- | --- |
 | `msOnBeforeValidateOrderValue` | Before value validation | `key`, `value`, `orderData` |
 | `msOnValidateOrderValue` | Validation passed | `key`, `value` |
 | `msOnErrorValidateOrderValue` | Validation error | `key`, `value`, `error` |
@@ -157,10 +203,12 @@ document.addEventListener('ms3:order:payment-changed', (e) => {
 ### Checkout events
 
 | Event | When | Parameters |
-|-------|------|------------|
+| --- | --- | --- |
 | `msOnSubmitOrder` | Before checkout starts | `handler`, `draft`, `orderData`, `data` |
 | `msOnBeforeCreateOrder` | Before order creation | `handler`, `msOrder` |
 | `msOnCreateOrder` | After order creation | `handler`, `msOrder` |
+
+Full parameter lists and plugin examples: [Order events](/en/components/minishop3/development/events/order).
 
 ## Customization
 
@@ -172,11 +220,9 @@ document.addEventListener('ms3:order:payment-changed', (e) => {
 
 ### Adding custom fields
 
-Custom fields (not part of the standard order model) are handled in two steps:
+A field that neither the order nor the address has a column for takes two steps.
 
-**1. Validation** — via [delivery validation rules](/en/components/minishop3/interface/settings/deliveries#order-field-validation).
-
-Add the field in JSON mode in delivery settings:
+**1. Validation.** Add rules in [delivery settings](/en/components/minishop3/interface/settings/deliveries#order-field-validation):
 
 ```json
 {
@@ -186,9 +232,9 @@ Add the field in JSON mode in delivery settings:
 }
 ```
 
-**2. Saving** — via a plugin, if the custom field value must be stored on the order.
+**2. Saving.** Standard fields (`first_name`, `email`, `city`, etc.) write themselves. Put foreign keys (not from `msOrder` / `msOrderAddress`) into order `properties` with a plugin if you need them after checkout:
 
-Standard fields (`first_name`, `email`, `city`, etc.) are saved automatically. Custom fields (not from the `msOrder` / `msOrderAddress` model) must be saved to order `properties` via a plugin:
+<!-- FACT? the section above says such keys go into `properties['_validated']` on their own, and the example reads them from the address `properties` -->
 
 ```php
 switch ($modx->event->name) {
@@ -204,15 +250,11 @@ switch ($modx->event->name) {
 }
 ```
 
-::: tip
-If a custom field is used only for validation (for example, an "I agree to the terms" checkbox), you do not have to save it — the `accepted` rule in delivery settings is enough.
-:::
-
 ### Responsive layout
 
 The form uses Bootstrap 5 Grid:
 
 | Screen | Columns |
-|-------|---------|
+| --- | --- |
 | < 992px | One section per row (100%) |
 | ≥ 992px | Two sections per row (50% + 50%) |

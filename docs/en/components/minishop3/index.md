@@ -1,10 +1,15 @@
 ---
 title: MiniShop3
 description: Modern e-commerce component for MODX 3
+categories: catalog
+popular: true
 logo: https://modstore.pro/assets/extras/minishop3/logo.png
 author: biz87
 repository: https://github.com/modx-pro/MiniShop3
 
+compatibility:
+  - modx3
+  - php81
 items: [
   { text: 'Quick start', link: 'quick-start' },
   { text: 'Differences from miniShop2', link: 'differences-from-ms2' },
@@ -24,9 +29,12 @@ items: [
       { text: 'msOrderTotal', link: 'snippets/msordertotal' },
     ],
   },
+  { text: 'Plugins', link: 'development/events/plugins-guide' },
   {
     text: 'Manager interface',
     items: [
+      { text: 'Orders', link: 'interface/orders' },
+      { text: 'Customers', link: 'interface/customers' },
       { text: 'Category', link: 'interface/category' },
       { text: 'Product', link: 'interface/product' },
       { text: 'Gallery', link: 'interface/gallery' },
@@ -37,6 +45,7 @@ items: [
         items: [
           { text: 'Deliveries', link: 'interface/settings/deliveries' },
           { text: 'Payments', link: 'interface/settings/payments' },
+          { text: 'Order statuses', link: 'interface/settings/statuses' },
           { text: 'Vendors', link: 'interface/settings/vendors' },
           { text: 'Links', link: 'interface/settings/links' },
           { text: 'Options', link: 'interface/settings/options' },
@@ -57,6 +66,19 @@ items: [
     ],
   },
   {
+    text: 'Manager cookbooks',
+    link: 'manager/',
+    items: [
+      { text: 'Overview', link: 'manager/' },
+      { text: 'Custom order field', link: 'manager/examples/order-custom-field' },
+      { text: 'Custom product field', link: 'manager/examples/product-extra-field' },
+      { text: 'Extra fields', link: 'manager/extra-fields/cookbook' },
+      { text: 'Model fields', link: 'manager/model-fields/cookbook' },
+      { text: 'Product fields', link: 'manager/product-fields/cookbook' },
+      { text: 'Grid columns', link: 'manager/grid-config/cookbook' },
+    ],
+  },
+  {
     text: 'Frontend interface',
     items: [
       { text: 'Catalog', link: 'frontend/catalog' },
@@ -67,6 +89,7 @@ items: [
       {
         text: 'Customer account',
         items: [
+          { text: 'Login and registration', link: 'frontend/customer-auth' },
           { text: 'Customer profile', link: 'frontend/customer-profile' },
           { text: 'Shipping addresses', link: 'frontend/customer-addresses' },
           { text: 'Order history', link: 'frontend/customer-orders' },
@@ -93,13 +116,32 @@ items: [
           { text: 'Vendor', link: 'development/events/vendor' },
           { text: 'Notifications', link: 'development/events/notifications' },
           { text: 'Import', link: 'development/events/import' },
+          { text: 'msProducts', link: 'development/events/msproducts' },
           { text: 'Manager', link: 'development/events/manager' },
         ],
       },
-      { text: 'REST API', link: 'development/api' },
+      {
+        text: 'Web API',
+        link: 'development/api',
+        items: [
+          { text: 'Overview', link: 'development/api' },
+          { text: 'Reference', link: 'development/web-api/' },
+          { text: 'Authorization', link: 'development/web-api/auth' },
+          { text: 'Endpoint map', link: 'development/web-api/endpoints' },
+          { text: 'Catalog', link: 'development/web-api/catalog' },
+          { text: 'Cart', link: 'development/web-api/cart' },
+          { text: 'Checkout', link: 'development/web-api/checkout' },
+          { text: 'Customer', link: 'development/web-api/customer' },
+          { text: 'Errors', link: 'development/web-api/errors' },
+          { text: 'CORS and rate limit', link: 'development/web-api/cors' },
+          { text: 'Examples', link: 'development/web-api/examples' },
+        ],
+      },
       { text: 'API Router', link: 'development/routing' },
       { text: 'JavaScript API', link: 'development/javascript' },
       { text: 'Frontend JavaScript', link: 'development/frontend-js' },
+      { text: 'Product tabs', link: 'development/product-tabs-integration' },
+      { text: 'Order tabs', link: 'development/order-tabs-integration' },
       { text: 'Scheduler', link: 'development/scheduler' },
       { text: 'Models and database schema', link: 'development/models' },
       { text: 'Service layer', link: 'development/services' },
@@ -134,7 +176,18 @@ MiniShop3 is designed specifically for MODX Revolution 3.x and takes full advant
 
 ### Improved architecture
 
-- **REST API** — full-featured API for headless integrations
+```mermaid
+flowchart TB
+  store[Frontend snippets / JS]
+  api[api.php Web API /api/v1]
+  mgr[Vue manager]
+  mgrApi[Manager API /api/mgr]
+  core[MS3 services + xPDO]
+  store --> api --> core
+  mgr --> mgrApi --> core
+```
+
+- **Web API** — `api.php` (`/api/v1/*`) for frontend and headless: cart, checkout, account, catalog, delivery/payment. [Documentation](/en/components/minishop3/development/web-api/)
 - **Service Container** — dependencies via MODX DI container
 - **Vue 3 + PrimeVue** — modern Manager UI via [VueTools](/en/components/vuetools/)
 - **Modern frontend** — no jQuery, native JavaScript
@@ -144,13 +197,14 @@ MiniShop3 is designed specifically for MODX Revolution 3.x and takes full advant
 MiniShop3 maintains backward compatibility with miniShop2 at the level of:
 
 - Snippet names (`msProducts`, `msCart`, `msOrder`, etc.)
-- Chunk and placeholder structure
-- Snippet parameters
+- Main snippet parameters
+
+Model fields and placeholders differ: no `receiver`, order comment is `order_comment`, stock is `stock`, cart line key is `product_key`. Details: [Differences from miniShop2](/en/components/minishop3/differences-from-ms2).
 
 ## System requirements
 
 | Requirement | Version |
-|-------------|---------|
+| --- | --- |
 | MODX Revolution | 3.0.0+ |
 | PHP | 8.1+ |
 | MySQL | 5.7+ / MariaDB 10.3+ |
@@ -170,7 +224,7 @@ MiniShop3 uses Vue 3 for the modern Manager interface. The **[VueTools](/en/comp
 MiniShop3 uses the following PHP libraries (included in the package):
 
 | Library | Version | Purpose |
-|---------|---------|---------|
+| --- | --- | --- |
 | [nikic/fast-route](https://github.com/nikic/FastRoute) | ^1.3 | REST API routing |
 | [rakit/validation](https://github.com/rakit/validation) | ^1.4 | Form and API data validation |
 | [intervention/image](https://image.intervention.io/) | ^3.0 | Image processing (resize, watermarks) |
@@ -277,7 +331,7 @@ assets/components/minishop3/
 ├── api.php                 # REST API entry point
 ├── connector.php           # Manager AJAX connector
 ├── js/
-│   ├── mgr/                # Manager JavaScript (ExtJS)
+│   ├── mgr/                # Manager JS (Vue bundles + legacy Ext resource)
 │   └── web/                # Site JavaScript (native JS)
 ├── css/
 │   ├── mgr/                # Manager styles

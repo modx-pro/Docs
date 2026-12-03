@@ -5,17 +5,27 @@ title: msGetOrder
 
 Snippet for displaying order information. Used on the thank-you page or in the customer account.
 
+::: warning The order page must not be cached
+Untick «Cacheable» on the resource in the admin. The snippet outputs one specific order — name, phone, address, contents; on a cacheable page that HTML lands in the cache and reaches the next visitor.
+
+The `!` prefix is not enough for this. In MODX `[[!snippet]]` defers execution to the uncacheable pass, while in Fenom `{'!msGetOrder'|snippet}` the snippet runs where it stands: `!` only disables the element cache inside pdoTools. Keep the prefix, but rely on the resource setting.
+
 ## Parameters
 
 | Parameter | Default | Description |
-|----------|--------------|----------|
+| --- | --- | --- |
 | **id** | | Order ID or UUID (takes precedence over GET) |
 | **tpl** | `tpl.msGetOrder` | Order layout chunk |
 | **includeThumbs** | | Comma-separated product image thumbnails |
 | **includeContent** | `false` | Include product `content` field |
-| **payStatus** | `1` | Statuses for showing payment link (comma-separated) |
+| **includeTVs** | | Comma-separated product TVs (pdoTools, `joinTVsTo` = `msProduct`) |
+| **payStatus** | `1` | CSV of status IDs for which to show `payment_link`. Default `1` = draft; after checkout the order is usually in `ms3_status_new` (often `2`) — set the needed IDs explicitly |
 | **toPlaceholder** | | Save result to placeholder |
-| **showLog** | `false` | Show execution log |
+| **showLog** | `false` | Show the execution log. Visible only to a user signed in to the admin |
+
+The snippet does **not** support `return`: output is chunk HTML or a placeholder via `toPlaceholder`.
+
+Every other parameter passed goes into the pdoFetch product query on top of the snippet defaults — that is how `where`, `leftJoin`, `select` and its other settings work. Both an array and a JSON string are accepted.
 
 ## Order resolution
 
@@ -23,10 +33,18 @@ The snippet resolves the order in this order:
 
 1. Snippet parameter `id` (ID or UUID)
 2. GET parameter `msorder` (e.g. `?msorder=15` or `?msorder=uuid`)
-3. Empty result if order not found
+3. If the order is not found, the text of the `ms3_err_order_nf` lexicon is returned. An empty string means the identifier was not passed or the visitor has no access
+
+A value exactly 36 characters long is treated as a UUID; anything else is cast to a number and looked up by `id`.
+
+::: warning The link from the payment email points at the wrong order
+The built-in payment handler puts the order **number** into `payment_link`: `?msorder=2610/5` (`DefaultPayment`). The snippet does not understand that format — it is not 36 characters long, so it is cast to a number and `2610/5` becomes `2610`. The visitor gets either «order not found» or an unrelated order with that id.
+
+There is no lookup by number in the snippet. If the email link has to work, put the UUID or the ID into it — for example by overriding the email template or the payment handler.
+:::
 
 ::: tip UUID access
-You can pass the order UUID (36 characters) instead of numeric ID. Useful for public links without login.
+Order UUID (36 characters) instead of numeric ID is useful for public links. With UUID, **access control is skipped** — anyone with the link can view the order. In the account area use numeric ID or customer login.
 :::
 
 ## Access check
@@ -34,23 +52,23 @@ You can pass the order UUID (36 characters) instead of numeric ID. Useful for pu
 The order is shown if any of the following is true:
 
 - Order is in user session (`$_SESSION['ms3']['orders']`)
-- Order `user_id` matches current user
+- Order `user_id` matches current MODX user
 - Order `customer_id` matches current customer (by token)
 - User is logged in to manager (mgr context)
-- Access via order UUID
+- Request by UUID (36 characters) — **no owner check**
 
 ## Examples
 
 ### Basic output
 
 ```fenom
-{'msGetOrder' | snippet}
+{'!msGetOrder' | snippet}
 ```
 
 ### With product thumbnails
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'includeThumbs' => 'small'
 ]}
 ```
@@ -58,7 +76,7 @@ The order is shown if any of the following is true:
 ### Specific order by ID
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'id' => 15,
     'includeThumbs' => 'small,medium'
 ]}
@@ -67,7 +85,7 @@ The order is shown if any of the following is true:
 ### Order by UUID
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'id' => 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
 ]}
 ```
@@ -75,7 +93,7 @@ The order is shown if any of the following is true:
 ### To placeholder
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'toPlaceholder' => 'orderHtml'
 ]}
 
@@ -91,7 +109,7 @@ The order is shown if any of the following is true:
 The chunk receives the following objects:
 
 | Placeholder | Type | Description |
-|-------------|-----|----------|
+| --- | --- | --- |
 | `{$order}` | array | Order data |
 | `{$products}` | array | Order products array |
 | `{$address}` | array | Delivery address |
@@ -103,30 +121,32 @@ The chunk receives the following objects:
 ### order object
 
 | Field | Description |
-|------|----------|
+| --- | --- |
 | `{$order.id}` | Order ID |
-| `{$order.num}` | Formatted number (MS-00015) |
+| `{$order.num}` | Order number. Built as a date per `ms3_order_format_num` (default `ym`) plus a separator and a counter — for example `2610/5` |
 | `{$order.uuid}` | Order UUID |
 | `{$order.status_id}` | Status ID |
-| `{$order.status_name}` | Status name |
-| `{$order.status_color}` | Status color |
 | `{$order.cost}` | Total cost |
 | `{$order.cart_cost}` | Cart cost |
 | `{$order.delivery_cost}` | Delivery cost |
 | `{$order.weight}` | Total weight |
 | `{$order.createdon}` | Created date |
 | `{$order.updatedon}` | Updated date |
-| `{$order.comment}` | Order comment |
+| `{$order.order_comment}` | Order comment |
 | `{$order.user_id}` | MODX user ID |
 | `{$order.customer_id}` | Customer ID |
+
+`msGetOrder` returns `$msOrder->toArray()`: there are no `status_name` / `status_color` fields on the object (unlike account `msCustomer`). Take the status name from the Status relation or a separate query.
 
 ### address object
 
 | Field | Description |
-|------|----------|
-| `{$address.receiver}` | Receiver full name |
+| --- | --- |
+| `{$address.first_name}` | First name |
+| `{$address.last_name}` | Last name |
 | `{$address.phone}` | Phone |
 | `{$address.email}` | Email |
+| `{$address.comment}` | Address comment |
 | `{$address.index}` | Postal code |
 | `{$address.country}` | Country |
 | `{$address.region}` | Region/state |
@@ -138,32 +158,43 @@ The chunk receives the following objects:
 ### delivery object
 
 | Field | Description |
-|------|----------|
+| --- | --- |
 | `{$delivery.id}` | Delivery ID |
 | `{$delivery.name}` | Name |
 | `{$delivery.description}` | Description |
-| `{$delivery.price}` | Cost |
+| `{$delivery.price}` | A delivery surcharge, not its cost. It may be a percentage (`10%`), counted off the product cost. Take the final amount from `{$total.delivery_cost_formatted}` |
 | `{$delivery.logo}` | Logo |
 
 ### payment object
 
 | Field | Description |
-|------|----------|
+| --- | --- |
 | `{$payment.id}` | Payment ID |
 | `{$payment.name}` | Name |
 | `{$payment.description}` | Description |
 | `{$payment.logo}` | Logo |
+| `{$payment.price}` | Payment method surcharge |
+
+### shipments array
+
+`{$shipments}` — the order's shipments. An empty array when the shipment service is off or there are none.
+
+Each element carries: `id`, `order_id`, `delivery_id`, `status`, `tracking_number`, `carrier`, `shipped_at`, `delivered_at`.
 
 ### total object
 
 | Field | Description |
-|------|----------|
-| `{$total.cost}` | Total cost (formatted) |
-| `{$total.cart_cost}` | Cart cost (formatted) |
-| `{$total.delivery_cost}` | Delivery cost (formatted) |
-| `{$total.weight}` | Total weight (formatted) |
+| --- | --- |
+| `{$total.cost}` | Total to pay (number) |
+| `{$total.cost_formatted}` | Total with currency |
+| `{$total.cart_cost}` | Cart cost (number) |
+| `{$total.cart_cost_formatted}` | Cart cost with currency |
+| `{$total.delivery_cost}` | Delivery cost (number) |
+| `{$total.delivery_cost_formatted}` | Delivery with currency |
+| `{$total.weight}` / `{$total.cart_weight}` | Total weight (number) |
+| `{$total.weight_formatted}` | Weight with unit |
 | `{$total.cart_count}` | Product count |
-| `{$total.cart_discount}` | Discount amount |
+| `{$total.cart_discount}` | Discount amount (number) |
 
 ### products array
 
@@ -176,7 +207,7 @@ The chunk receives the following objects:
 For each product:
 
 | Field | Description |
-|------|----------|
+| --- | --- |
 | `{$product.id}` | Product resource ID |
 | `{$product.product_id}` | Product ID |
 | `{$product.order_product_id}` | Order line ID |
@@ -184,15 +215,18 @@ For each product:
 | `{$product.pagetitle}` | Resource title |
 | `{$product.article}` | SKU |
 | `{$product.count}` | Quantity |
-| `{$product.price}` | Price (formatted) |
-| `{$product.old_price}` | Old price (formatted) |
-| `{$product.cost}` | Line total (formatted) |
-| `{$product.weight}` | Weight (formatted) |
-| `{$product.discount_price}` | Discount per unit |
-| `{$product.discount_cost}` | Line discount |
-| `{$product.options}` | Product options (array) |
-| `{$product.thumb}` | Thumbnail (if includeThumbs) |
-| `{$product.small}` | Small thumbnail (if includeThumbs) |
+| `{$product.price}` | Unit price (number) |
+| `{$product.old_price}` | Old price (number) |
+| `{$product.cost}` | Line total (number) |
+| `{$product.weight}` | Weight (number) |
+| `{$product.discount_price}` | Discount per unit (number) |
+| `{$product.discount_cost}` | Line discount (number) |
+| `{$product.price_formatted}`, `{$product.cost_formatted}`, `{$product.weight_formatted}`, etc. | Formatted output with currency/unit |
+| `{$product.options}` | Order line options (array) |
+| `{$product.option.color}` | Option value as a separate field (`option.{key}`) |
+| `{$product.thumb}` | The product's own thumbnail. Sizes requested through `includeThumbs` arrive as fields named after the size: with `includeThumbs => 'small'` that is `{$product.small}` |
+| `{$product.product_key}` | Line key: the same product with different options gets different keys |
+| `{$product.original_price}` | The product's current catalogue price — may differ from the price in the order |
 
 ## Default chunk
 
@@ -204,7 +238,7 @@ The default chunk `tpl.msGetOrder` uses Bootstrap 5:
     <div class="card-header bg-primary text-white">
         <div class="d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Order #{$order.num}</h5>
-            <span class="badge bg-light text-dark">{$order.status_name ?: 'New'}</span>
+            <span class="badge bg-light text-dark">{$order.status_id}</span>
         </div>
     </div>
     <div class="card-body">
@@ -300,15 +334,15 @@ The default chunk `tpl.msGetOrder` uses Bootstrap 5:
 </div>
 
 {* Contact details *}
-{if $address.receiver || $address.phone}
+{if $address.first_name || $address.phone}
     <div class="card bg-light">
         <div class="card-body">
             <h6>Contact details</h6>
             <div class="row g-3">
-                {if $address.receiver?}
+                {if $address.first_name?}
                     <div class="col-md-6">
                         <small class="text-muted">Receiver</small>
-                        <div class="fw-semibold">{$address.receiver}</div>
+                        <div class="fw-semibold">{$address.first_name} {$address.last_name}</div>
                     </div>
                 {/if}
                 {if $address.phone?}
@@ -334,10 +368,10 @@ The default chunk `tpl.msGetOrder` uses Bootstrap 5:
                         </div>
                     </div>
                 {/if}
-                {if $order.comment?}
+                {if $order.order_comment?}
                     <div class="col-12">
                         <small class="text-muted">Comment</small>
-                        <div>{$order.comment}</div>
+                        <div>{$order.order_comment}</div>
                     </div>
                 {/if}
             </div>
@@ -350,13 +384,17 @@ The default chunk `tpl.msGetOrder` uses Bootstrap 5:
 
 The payment link `{$payment_link}` is available when:
 
-1. The payment method has a handler class (`class`) set
-2. Order status is in the `payStatus` list (default `1`)
-3. The handler returns a link via `getPaymentLink()`
+1. The payment method has a handler class (`class`) with a method that returns a URL
+2. The order status is in the CSV list of the `payStatus` parameter (default `1`, draft)
+3. The order is not final and not in the «paid» status
+
+::: tip `ms3_payment_link_statuses` is not a system setting
+There is no such key in the package or in the lexicons: it will not show up in the admin. The code reads it through `getOption()` in one place — `PaymentLinkResolver` — so a value can only be set by creating the setting by hand. It does not affect this snippet: here the status list comes from the `payStatus` parameter.
+:::
 
 ```fenom
-{'msGetOrder' | snippet : [
-    'payStatus' => '1,2,3'  {* Show link for statuses 1, 2, 3 *}
+{'!msGetOrder' | snippet : [
+    'payStatus' => '2,3'  {* after submit status is usually ms3_status_new (2) *}
 ]}
 ```
 
@@ -371,7 +409,7 @@ Typical use on the page after checkout:
         <p class="lead">We will contact you shortly.</p>
     </div>
 
-    {'msGetOrder' | snippet : [
+    {'!msGetOrder' | snippet : [
         'includeThumbs' => 'small'
     ]}
 
@@ -380,3 +418,9 @@ Typical use on the page after checkout:
     </div>
 </div>
 ```
+
+Which resource this is, is set by `ms3_order_redirect_thanks_id` — `1` by default. Separately there is `ms3_order_success_page_id` (default `0`, i.e. the site start page): the payment handler uses it for the `payment_link`.
+
+::: tip msOrder and msGetOrder coexist on one page
+With `?msorder` in the address the checkout form snippet returns an empty string. So both calls can live in one template: before checkout the customer sees the form, after the redirect — the order details. There is no need to split them across resources.
+:::

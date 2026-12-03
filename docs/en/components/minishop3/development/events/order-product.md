@@ -3,22 +3,34 @@ title: Order product events
 ---
 # Order product events
 
-Events for managing products inside an order: add, update, remove.
+Adding, updating and removing order line items.
 
 ::: info Context
-These events are fired when working with products via manager processors, not the cart controller. For cart add events see [Cart events](cart).
+Since 1.12 the manager edits lines via the **Manager API** (`OrdersController`: `POST/PUT/DELETE …/orders/{id}/products/…`), not the older processors. Parameters include `msOrder` and `msOrderProduct`.
+
+For frontend cart events see [Cart events](cart).
+:::
+
+::: info A second source of msOnBeforeCreateOrderProduct / msOnCreateOrderProduct
+Besides the Manager API, this pair is also fired from `OrderDraftManager` — when an order is created programmatically without a session (`ProgrammaticOrderService`, the sessionless API for integrations and cron). In that channel the event parameters carry an **extra `origin` key** (`'integration'` by default), which the Manager API call does not have.
+:::
+
+::: warning After-events do not roll back the database
+`msOnCreateOrderProduct`, `msOnUpdateOrderProduct`, `msOnRemoveOrderProduct` run **after** `save()` / `remove()`. If such a plugin returns `output`, the core only logs a warning — the Vue client still gets a success response. Checks that must abort the operation belong in the paired `msOnBefore*`.
 :::
 
 ## msOnBeforeCreateOrderProduct
 
-Fired **before** adding a product to the order (via manager).
+Fired **before** persisting a new line (Manager API).
 
 ### Parameters
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
-| `msOrderProduct` | `msOrderProduct` | Order product object |
-| `mode` | `string` | Mode: `new` |
+| --- | --- | --- |
+| `msOrderProduct` | `msOrderProduct` | New line (not in DB yet) |
+| `object` | `msOrderProduct` | The same line as `msOrderProduct` (MS2-style alias) |
+| `msOrder` | `msOrder` | Parent order |
+| `mode` | `string` | `modSystemEvent::MODE_NEW` (the value `'new'`) |
 
 ### Aborting the operation
 
@@ -29,15 +41,15 @@ switch ($modx->event->name) {
         /** @var \MiniShop3\Model\msOrderProduct $orderProduct */
         $orderProduct = $scriptProperties['msOrderProduct'];
 
-        // Check stock
+        // Check the stock
         $productId = $orderProduct->get('product_id');
         $count = $orderProduct->get('count');
 
         $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
         if ($msProduct) {
-            $remains = $msProduct->get('remains') ?? 0;
-            if ($count > $remains) {
-                $modx->event->output('Insufficient product in stock');
+            $stock = $msProduct->get('stock') ?? 0;
+            if ($count > $stock) {
+                $modx->event->output('Not enough stock');
                 return;
             }
         }
@@ -49,14 +61,16 @@ switch ($modx->event->name) {
 
 ## msOnCreateOrderProduct
 
-Fired **after** adding a product to the order.
+Fired **after** a successful `save()`. A plugin error does not roll back the row.
 
 ### Parameters
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
-| `msOrderProduct` | `msOrderProduct` | Created product object |
-| `mode` | `string` | Mode: `new` |
+| --- | --- | --- |
+| `msOrderProduct` | `msOrderProduct` | Saved line |
+| `object` | `msOrderProduct` | The same line as `msOrderProduct` (MS2-style alias) |
+| `msOrder` | `msOrder` | Order |
+| `mode` | `string` | `modSystemEvent::MODE_NEW` (the value `'new'`) |
 
 ### Example
 
@@ -66,19 +80,19 @@ switch ($modx->event->name) {
     case 'msOnCreateOrderProduct':
         $orderProduct = $scriptProperties['msOrderProduct'];
 
-        // Reserve product
+        // Reserve the product
         $productId = $orderProduct->get('product_id');
         $count = $orderProduct->get('count');
 
         $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
         if ($msProduct) {
-            $remains = $msProduct->get('remains') ?? 0;
-            $msProduct->set('remains', max(0, $remains - $count));
+            $stock = $msProduct->get('stock') ?? 0;
+            $msProduct->set('stock', max(0, $stock - $count));
             $msProduct->save();
         }
 
         $modx->log(modX::LOG_LEVEL_INFO, sprintf(
-            '[OrderProduct] Added product #%d to order, qty: %d',
+            '[OrderProduct] Added product #%d, qty: %d',
             $productId,
             $count
         ));
@@ -90,14 +104,16 @@ switch ($modx->event->name) {
 
 ## msOnBeforeUpdateOrderProduct
 
-Fired **before** updating a product in the order.
+Fired **before** `save()` on an updated line.
 
 ### Parameters
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
-| `msOrderProduct` | `msOrderProduct` | Order product object |
-| `mode` | `string` | Mode: `upd` |
+| --- | --- | --- |
+| `msOrderProduct` | `msOrderProduct` | Line with the new field values (the object is already mutated, the old values are not in the event parameters) |
+| `object` | `msOrderProduct` | The same line as `msOrderProduct` (MS2-style alias) |
+| `msOrder` | `msOrder` | Order |
+| `mode` | `string` | `modSystemEvent::MODE_UPD` (the value `'upd'`) |
 
 ### Aborting the operation
 
@@ -107,21 +123,18 @@ switch ($modx->event->name) {
     case 'msOnBeforeUpdateOrderProduct':
         $orderProduct = $scriptProperties['msOrderProduct'];
 
+        // The object already holds the NEW count. The old value is not among
+        // the event parameters (it is not saved to the database yet).
         $newCount = $orderProduct->get('count');
-        $oldCount = $orderProduct->getPrevious('count');
+        $productId = $orderProduct->get('product_id');
 
-        // If increasing quantity — check stock
-        if ($newCount > $oldCount) {
-            $diff = $newCount - $oldCount;
-            $productId = $orderProduct->get('product_id');
-
-            $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
-            if ($msProduct) {
-                $remains = $msProduct->get('remains') ?? 0;
-                if ($diff > $remains) {
-                    $modx->event->output('Insufficient product to increase quantity');
-                    return;
-                }
+        // Check the stock covers the resulting quantity
+        $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
+        if ($msProduct) {
+            $stock = $msProduct->get('stock') ?? 0;
+            if ($newCount > $stock) {
+                $modx->event->output('Not enough stock for the requested quantity');
+                return;
             }
         }
         break;
@@ -132,14 +145,16 @@ switch ($modx->event->name) {
 
 ## msOnUpdateOrderProduct
 
-Fired **after** updating a product in the order.
+Fired **after** a successful `save()`. A plugin error does not roll back the changes.
 
 ### Parameters
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
-| `msOrderProduct` | `msOrderProduct` | Updated product object |
-| `mode` | `string` | Mode: `upd` |
+| --- | --- | --- |
+| `msOrderProduct` | `msOrderProduct` | Updated line |
+| `object` | `msOrderProduct` | The same line as `msOrderProduct` (MS2-style alias) |
+| `msOrder` | `msOrder` | Order |
+| `mode` | `string` | `modSystemEvent::MODE_UPD` (the value `'upd'`) |
 
 ### Example
 
@@ -149,27 +164,17 @@ switch ($modx->event->name) {
     case 'msOnUpdateOrderProduct':
         $orderProduct = $scriptProperties['msOrderProduct'];
 
-        $newCount = $orderProduct->get('count');
-        $oldCount = $orderProduct->getPrevious('count');
+        // The event does not pass the count from before the change
+        // (there is no snapshot of the old row). Sync the external system
+        // with the CURRENT, already saved, line.
+        $productId = $orderProduct->get('product_id');
+        $count = $orderProduct->get('count');
 
-        if ($newCount != $oldCount) {
-            $diff = $newCount - $oldCount;
-            $productId = $orderProduct->get('product_id');
-
-            $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
-            if ($msProduct) {
-                $remains = $msProduct->get('remains') ?? 0;
-                $msProduct->set('remains', $remains - $diff);
-                $msProduct->save();
-
-                $modx->log(modX::LOG_LEVEL_INFO, sprintf(
-                    '[OrderProduct] Product #%d qty changed: %d → %d',
-                    $productId,
-                    $oldCount,
-                    $newCount
-                ));
-            }
-        }
+        $modx->log(modX::LOG_LEVEL_INFO, sprintf(
+            '[OrderProduct] Product #%d in the order, current quantity: %d',
+            $productId,
+            $count
+        ));
         break;
 }
 ```
@@ -178,13 +183,16 @@ switch ($modx->event->name) {
 
 ## msOnBeforeRemoveOrderProduct
 
-Fired **before** removing a product from the order.
+Fired **before** `remove()`. The API rejects deleting the last line — HTTP 400 before the event.
 
 ### Parameters
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
-| `msOrderProduct` | `msOrderProduct` | Product object to remove |
+| --- | --- | --- |
+| `msOrderProduct` | `msOrderProduct` | Line to remove |
+| `object` | `msOrderProduct` | The same line as `msOrderProduct` (MS2-style alias) |
+| `msOrder` | `msOrder` | Order |
+| `id` | `int` | `msOrderProduct` id |
 
 ### Aborting the operation
 
@@ -193,11 +201,12 @@ Fired **before** removing a product from the order.
 switch ($modx->event->name) {
     case 'msOnBeforeRemoveOrderProduct':
         $orderProduct = $scriptProperties['msOrderProduct'];
-        $order = $orderProduct->getOne('Order');
+        /** @var \MiniShop3\Model\msOrder $order */
+        $order = $scriptProperties['msOrder'];
 
-        // Disallow removing products from paid orders
-        if ($order && $order->get('payment_status') === 'paid') {
-            $modx->event->output('Cannot remove products from paid order');
+        // Refuse removal from an order in a final status (example)
+        if ($order && (int) $order->get('status_id') === 2) {
+            $modx->event->output('Cannot remove lines from a finalized order');
             return;
         }
         break;
@@ -208,13 +217,16 @@ switch ($modx->event->name) {
 
 ## msOnRemoveOrderProduct
 
-Fired **after** removing a product from the order.
+Fired **after** a successful `remove()`. A plugin error does not restore the row.
 
 ### Parameters
 
 | Parameter | Type | Description |
-|-----------|------|-------------|
-| `msOrderProduct` | `msOrderProduct` | Removed product object |
+| --- | --- | --- |
+| `msOrderProduct` | `msOrderProduct` | Removed line (still in xPDO memory) |
+| `object` | `msOrderProduct` | The same line as `msOrderProduct` (MS2-style alias) |
+| `msOrder` | `msOrder` | Order |
+| `id` | `int` | Removed line id |
 
 ### Example
 
@@ -224,19 +236,19 @@ switch ($modx->event->name) {
     case 'msOnRemoveOrderProduct':
         $orderProduct = $scriptProperties['msOrderProduct'];
 
-        // Return product to stock
+        // Return the product to stock
         $productId = $orderProduct->get('product_id');
         $count = $orderProduct->get('count');
 
         $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
         if ($msProduct) {
-            $remains = $msProduct->get('remains') ?? 0;
-            $msProduct->set('remains', $remains + $count);
+            $stock = $msProduct->get('stock') ?? 0;
+            $msProduct->set('stock', $stock + $count);
             $msProduct->save();
         }
 
         $modx->log(modX::LOG_LEVEL_INFO, sprintf(
-            '[OrderProduct] Removed product #%d from order, returned: %d',
+            '[OrderProduct] Removed product #%d from the order, returned: %d',
             $productId,
             $count
         ));
@@ -246,12 +258,12 @@ switch ($modx->event->name) {
 
 ---
 
-## Full example: stock management
+## Full example: stock control
 
 ```php
 <?php
 /**
- * Plugin: Product stock management
+ * Plugin: Order line stock
  * Events: msOnCreateOrderProduct, msOnUpdateOrderProduct, msOnRemoveOrderProduct
  */
 
@@ -263,11 +275,15 @@ switch ($modx->event->name) {
         break;
 
     case 'msOnUpdateOrderProduct':
+        // The event does not pass the count from before the change, so an
+        // incremental stock calculation is impossible here. Only create and
+        // remove change the reserve directly.
         $orderProduct = $scriptProperties['msOrderProduct'];
-        $diff = $orderProduct->get('count') - ($orderProduct->getPrevious('count') ?? 0);
-        if ($diff != 0) {
-            updateStock($modx, $orderProduct->get('product_id'), -$diff);
-        }
+        $modx->log(modX::LOG_LEVEL_INFO, sprintf(
+            '[Stock] Order line changed, product #%d, current quantity: %d',
+            $orderProduct->get('product_id'),
+            $orderProduct->get('count')
+        ));
         break;
 
     case 'msOnRemoveOrderProduct':
@@ -282,18 +298,18 @@ switch ($modx->event->name) {
 function updateStock($modx, $productId, $delta) {
     $msProduct = $modx->getObject(\MiniShop3\Model\msProduct::class, $productId);
     if ($msProduct) {
-        $remains = $msProduct->get('remains') ?? 0;
-        $newRemains = max(0, $remains + $delta);
-        $msProduct->set('remains', $newRemains);
+        $stock = $msProduct->get('stock') ?? 0;
+        $newStock = max(0, $stock + $delta);
+        $msProduct->set('stock', $newStock);
         $msProduct->save();
 
         $modx->log(modX::LOG_LEVEL_INFO, sprintf(
             '[Stock] Product #%d: %d %s %d = %d',
             $productId,
-            $remains,
+            $stock,
             $delta >= 0 ? '+' : '-',
             abs($delta),
-            $newRemains
+            $newStock
         ));
     }
 }

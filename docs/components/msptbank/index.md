@@ -1,10 +1,16 @@
 ---
 title: mspTBank
 description: "Приём оплаты через T-Bank для MiniShop3: redirect, webhook, чеки 54-ФЗ, одно- и двухстадийная схема, возвраты"
-author: ibochkarev
+author: Ibochkarev
+logo: https://modstore.pro/assets/extras/msptbank/logo.png
+modstore: https://modstore.pro/packages/payment-system/msptbank
 dependencies: miniShop3
-categories: minishop3
+categories: payment
 
+compatibility:
+  - modx3
+  - php82
+  - minishop3
 items: [
   { text: 'Быстрый старт', link: 'quick-start' },
   { text: 'Системные настройки', link: 'settings' },
@@ -32,6 +38,7 @@ items: [
 - **Тестовый контур**: `msptbank_test_mode` переключает API на `rest-api-test.tinkoff.ru/v2`.
 - **Отладка**: `msptbank_debug` пишет запросы/ответы в лог MODX без пароля терминала.
 
+<!-- MEDIA: Включённый отладочный режим в админке MODX (system settings) | админка MODX, настройка `msptbank_debug` -->
 Для чеков нужна онлайн-касса в терминале T-Bank и Email или Phone в заказе. Если контактов нет, компонент пишет warning и отправляет платёж без `Receipt`, чтобы не блокировать покупателя.
 
 ## Системные требования

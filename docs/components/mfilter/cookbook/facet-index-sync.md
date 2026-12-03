@@ -1,174 +1,137 @@
 # Синхронизация индекса фасетов
 
-Денормализованный индекс фасетов (`mfl_facet_index_text`/`num`) — это копия данных из `msProductData`/`msProductOption`/`modTemplateVarResource`. Если данные товаров поменялись, а индекс не обновился — фильтры покажут устаревшие значения и неверные счётчики.
+Индекс фасетов — копия значений фильтров из таблиц товаров, опций и TV. Если данные изменились, а индекс нет, фильтры покажут устаревшие значения и неверные числа товаров.
 
-В большинстве сценариев синхронизация происходит автоматически. Эта страница — про то, как именно, и что делать в нестандартных случаях.
+## Задача
 
-## Сценарии и покрытие
+Понять, когда индекс обновляется сам, и обновить его вручную там, где автоматики не хватает: свой импортёр, прямые запросы к базе.
 
-| Что произошло | Что обновляет индекс | Когда |
-|---------------|----------------------|-------|
-| Товар сохранён через админку MODX | Плагин mFilter (OnDocFormSave) | Сразу |
-| Товар удалён через админку MODX | Плагин mFilter (OnResourceDelete) | Сразу |
-| Импорт через MS3 ImportCSV | Плагин mFilter (msOnAfterImport) | После завершения CSV-импорта |
-| Программное `$resource->save()` (без процессора) | Scheduler-задача `mfl_sync_facet_index` | В течение 5 минут (если editedon обновлён) |
-| Прямой SQL `UPDATE ... SET ..., editedon=NOW()` | Scheduler-задача `mfl_sync_facet_index` | В течение 5 минут |
-| Прямой SQL `UPDATE` без `editedon=NOW()` | Только ручной запуск | По требованию |
-| Прямой SQL `DELETE FROM modx_site_content` | Только ручной запуск | По требованию |
+## Что обновляет индекс само
 
-## Автоматическая синхронизация
+| Что произошло | Чем обновляется | Когда |
+|---|---|---|
+| Товар сохранён или удалён в админке MODX или MiniShop3 | Плагин mFilter | Сразу |
+| Процессор `resource/create`, `resource/update` или процессор товара MiniShop3 — в том числе через `runProcessor()` | Плагин mFilter | Сразу |
+| Публикация и снятие с публикации из контекстного меню | Задача Scheduler `mfl_sync_facet_index` | В течение 5 минут |
+| Прямой запрос к базе с `editedon` | Та же задача | В течение 5 минут |
+| Импорт MiniShop3 из CSV | Плагин mFilter по событию `msOnAfterImport` | Полной пересборкой: со Scheduler — при ближайшем запуске, без него — сразу, импорт ждёт её окончания |
+| `$resource->save()`, `setTVValue()`, прямой запрос без `editedon` | Ничем — вызовите `buildForProducts()` | — |
+| Товар опубликован по дате | Ничем — сохраните товар заново или пересоберите индекс | — |
+| Товар восстановлен из корзины | Ничем — сохраните товар заново или вызовите `buildForProducts()` | — |
 
-### Через события MODX (плагин mFilter)
+Задача сравнивает `editedon` товаров с временем прошлого запуска, а удалённые товары находит по `deletedon` и убирает из индекса. Поэтому важно не само изменение, а отметка времени: правка, которая её не обновила, для задачи не существует.
 
-При сохранении/удалении ресурса через админку или процессор плагин mFilter сам вызывает `FacetIndexBuilder::buildForProducts()` для затронутого товара. Стоимость — 5–20 мс на товар, незаметно для UX.
+Подробности задач — [Scheduler-задачи](../interface/scheduler).
 
-Покрывает:
-- Сохранение товара через стандартную форму ресурса MODX
-- Сохранение товара через MS3-админку (msProduct наследуется от modResource)
-- Изменение TV через админку
-- Удаление товара (включая отправку в корзину)
+## Свой импортёр: обновить точечно
 
-Не покрывает:
-- Прямой `$resource->save()` без процессора — событие `OnDocFormSave` не срабатывает
-- Любые операции в обход MODX
-
-### Через recurring-задачу (mfl_sync_facet_index)
-
-Если установлен Scheduler, регистрируется задача `mfl_sync_facet_index` с интервалом **+5 минут**. Каждый запуск:
-
-1. Берёт `last_sync_at` из `mfl_cache`
-2. Находит товары с `editedon > last_sync_at` в `msProductData` и `modResource`
-3. Пересобирает индекс для этих товаров батчами по 5000 ID
-4. Удаляет из индекса soft-deleted товары
-5. Записывает новый `last_sync_at`
-
-Покрывает любые правки, которые **обновляют `editedon`** — что делает большинство импортёров (1С, ms3 csv, кастомные скрипты на $modx API). На простаивающем сайте задача отрабатывает за миллисекунды, лога не пишет.
-
-Подробнее: [Scheduler-задачи → mfl_sync_facet_index](/components/mfilter/interface/scheduler#mfl-sync-facet-index).
-
-### Через msOnAfterImport (MS3 ImportCSV)
-
-После завершения штатного CSV-импорта MS3 событие `msOnAfterImport` триггерит **полную пересборку** индекса (через Scheduler если установлен, иначе синхронно). Списка обновлённых ID событие не передаёт, поэтому делается `buildAll`.
-
-Подходит для импортов 1k–100k строк. Для регулярного импорта 100k+ лучше явно вызывать `buildForProducts($ids)` из своего обработчика — см. ниже.
-
-## Ручная синхронизация в кастомных импортёрах
-
-Если вы пишете свой импортёр и знаете, какие именно ID товаров затрагиваете — пересоберите индекс точечно. Это **на порядок быстрее**, чем `buildAll()` на больших каталогах.
-
-### После batch-импорта одной пачкой
+Если импортёр знает, какие товары он изменил, пересоберите индекс только для них — это гораздо быстрее полной пересборки:
 
 ```php
+/** @var \MFilter\MFilter $mfilter */
 $mfilter = $modx->services->get('mfilter');
 $builder = $mfilter->getFacetIndexBuilder();
 
 $updatedIds = [];
 
-foreach ($csvRows as $row) {
-    /** @var \MODX\Revolution\modResource $resource */
+foreach ($rows as $row) {
     $resource = $modx->getObject(\MODX\Revolution\modResource::class, $row['id']);
-    if (!$resource) continue;
+    if (!$resource) {
+        continue;
+    }
 
     $resource->set('pagetitle', $row['name']);
-    $resource->setTVValue('has_pack', $row['pack']);
     $resource->save();
 
     $updatedIds[] = $resource->get('id');
 }
 
-// Один вызов после всего импорта — индекс обновится одним батчем
-if (!empty($updatedIds)) {
+// Один вызов после всего импорта
+if ($updatedIds) {
     $stats = $builder->buildForProducts($updatedIds);
-    $modx->log(modX::LOG_LEVEL_ERROR, "[Importer] Facet index updated: {$stats['products']} products in {$stats['duration_ms']}ms");
+    $modx->log(modX::LOG_LEVEL_ERROR, "[Импорт] Индекс фасетов: {$stats['products']} товаров за {$stats['duration_ms']} мс");
 }
 ```
 
-### Если ID неизвестны (или их слишком много)
+`buildForProducts()` возвращает `products`, `text_rows`, `num_rows` и `duration_ms`:
 
-Запустите полную пересборку. На каталоге 30k это 5–10 секунд, на 200k — до 2 минут. Лучше — через Scheduler в фоне:
+```
+Array
+(
+    [products] => 2
+    [text_rows] => 2
+    [num_rows] => 2
+    [duration_ms] => 182
+)
+```
+
+Если какой-то фильтр записать не удалось, остальные всё равно индексируются, а его ключ попадает в `failed_keys`. Причина — в журнале ошибок.
+
+Если у импортёра есть своё событие окончания, тот же вызов можно повесить плагином на него — идентификаторы товаров плагин возьмёт из параметров события.
+
+TV лежат ещё и в отдельном индексе. Если импортёр меняет TV, обновите и его: `$mfilter->getTvIndexer()->indexResource($id)`.
+
+### Кэш страниц после импорта
+
+`buildForProducts()` сам сбрасывает кэш значений и счётчиков у страниц каталога, в дерево которых попадают товары. Не трогает он:
+
+- список товаров страницы;
+- категорию, из которой товар перенесли, — её он не знает;
+- посадочные страницы и страницу поиска — их список товаров задаёт не своё дерево.
+
+Если импорт добавляет товары или переносит их между категориями, сбросьте кэш затронутых категорий целиком, вместе со списком товаров, — иначе прогретые страницы покажут прежний список:
 
 ```php
-// Через Scheduler (рекомендуется)
-$scheduler = $modx->services->get('scheduler');
-$task = $scheduler->getTask('mfilter', 'mfl_rebuild_facet_index');
-if ($task) {
-    $task->schedule('+0 seconds');
+foreach ($categoryIds as $categoryId) {
+    $mfilter->invalidatePageCache($categoryId);
 }
+```
 
-// Или синхронно (для маленьких каталогов / CLI скриптов)
+Так же сбрасывайте посадочные страницы и страницу поиска.
+
+Полная пересборка сбрасывает значения и числа у всех страниц, но не списки товаров — после переноса товаров `invalidatePageCache()` нужен и с ней. См. [Кэширование](../cache#avtomaticheskaya-invalidaciya).
+
+## Когда идентификаторы неизвестны
+
+Тогда остаётся полная пересборка. Она тяжелее точечной, поэтому на больших каталогах запускайте её в фоне. Из кода:
+
+```php
+// В фоне, задачей Scheduler
+$mfilter->scheduleTaskOnce('mfl_rebuild_facet_index');
+
+// Сразу, в своём CLI-скрипте
 $mfilter->getFacetIndexBuilder()->buildAll();
 ```
 
-## Свой плагин на событие завершения импорта
+Без Scheduler `scheduleTaskOnce()` ничего не ставит и возвращает `false` — тогда вызывайте `buildAll()`.
 
-Если у вашего импортёра есть собственное событие конца — повесьте на него плагин с инкрементальной пересборкой:
+Из админки — кнопки «Пересобрать сейчас» и «Через Scheduler» на вкладке [Обслуживание](../interface/maintenance).
+
+Две пересборки одновременно не выполняются. Если другая уже идёт, `buildAll()` возвращает `['locked' => true]` и ничего не делает. Проверьте этот признак, иначе скрипт решит, что индекс обновлён:
 
 ```php
-<?php
-/**
- * MyImportFacetSync — обновляет индекс mFilter после завершения нашего импорта.
- *
- * Events: myImporterAfterRun
- *
- * @var modX $modx
- * @var array $scriptProperties
- */
-
-if ($modx->event->name !== 'myImporterAfterRun') {
-    return;
-}
-
-if (!$modx->services->has('mfilter')) {
-    return;
-}
-
-// $scriptProperties['updated_ids'] — массив id, который ваш импортёр передаёт в событие
-$updatedIds = $scriptProperties['updated_ids'] ?? [];
-
-if (empty($updatedIds)) {
-    return;
-}
-
-try {
-    /** @var \MFilter\MFilter $mfilter */
-    $mfilter = $modx->services->get('mfilter');
-    $stats = $mfilter->getFacetIndexBuilder()->buildForProducts($updatedIds);
-
-    $modx->log(
-        modX::LOG_LEVEL_ERROR,
-        "[MyImportFacetSync] Refreshed facet index for {$stats['products']} products "
-        . "({$stats['text_rows']} text + {$stats['num_rows']} num rows in {$stats['duration_ms']}ms)"
-    );
-} catch (\Exception $e) {
-    $modx->log(modX::LOG_LEVEL_ERROR, '[MyImportFacetSync] Error: ' . $e->getMessage());
+$stats = $mfilter->getFacetIndexBuilder()->buildAll();
+if (!empty($stats['locked'])) {
+    // Индекс занят: повторить позже или поставить задачу Scheduler
 }
 ```
 
-Зарегистрируйте плагин на ваше событие через стандартный механизм MODX (через UI или builder).
+Тот же признак возвращают `syncByEditedon()`, `indexAll()` у индексатора TV и `generateForAllConfigs()` у менеджера алиасов.
 
-## Для прямого SQL в обход MODX
+## Прямые запросы к базе
 
-Если ваш импортёр пишет напрямую через `INSERT/UPDATE` без `editedon=NOW()` — задача `mfl_sync_facet_index` **не увидит** изменений. Варианты:
+Задача синхронизации видит только изменения с новым `editedon`. Если импортёр пишет в базу напрямую, есть три пути:
 
-1. **Лучший** — выставлять `editedon=UNIX_TIMESTAMP()` в своих UPDATE'ах. Тогда sync подхватит за 5 минут.
-2. **Запускать rebuild явно** в конце своего CLI-скрипта:
+1. Обновлять `editedon` в своих запросах — тогда задача подхватит изменения за 5 минут. Колонка хранит время UNIX: пишите `editedon = UNIX_TIMESTAMP()`, а не `NOW()`.
+2. Вызывать `buildForProducts()` или `buildAll()` в конце своего скрипта.
+3. Сделать `mfl_rebuild_facet_index` повторяющейся задачей — например, раз в неделю ночью, как страховку. Повторы начинаются только после первого запуска: запустите задачу кнопкой «Через Scheduler» на вкладке «Обслуживание». Обновление mFilter снимает повторение — после обновления включите его снова.
 
-```bash
-# CLI runner, идущий в комплекте со Scheduler
-php /path/to/scheduler-runner.php mfilter mfl_rebuild_facet_index
-```
+## Если индекс отстаёт
 
-3. **Включить sanity-rebuild по расписанию** — задать `mfl_rebuild_facet_index` recurring (через UI Scheduler), например, раз в неделю в ночь. На случай, если что-то всё равно расходится.
+| Что проверить | Где |
+|---|---|
+| Время последней пересборки и число строк | Вкладка «Обслуживание», блок «Индекс фасетов» |
+| Работает ли задача синхронизации | `mfl_cache`, ключ `facet_index.last_sync_at`. Время стоит на месте — Scheduler не запускается или синхронизация упирается в фильтр, который не записывается: в журнале — `Sync kept its last position` |
+| Ошибки пересборки | Журнал ошибок MODX, строки с `[mFilter] Facet index` и `[FacetIndexBuilder]` |
 
-## Контроль и диагностика
-
-- **Время последней пересборки и количество строк** — на вкладке **Обслуживание** в карточке «Индекс фасетов»
-- **`last_sync_at`** — в `mfl_cache` под ключом `facet_index.last_sync_at`. Если она «зависла» — значит, recurring sync не запускается (проверьте Scheduler cron)
-- **Логи** — задачи пишут в лог MODX с префиксом `[mFilter] Facet index ...`
-
-## См. также
-
-- [Обслуживание → Индекс фасетов](/components/mfilter/interface/maintenance)
-- [Scheduler-задачи](/components/mfilter/interface/scheduler)
-- [События](/components/mfilter/development/events)
-- [FacetIndexBuilder API](/components/mfilter/development/services#facetindexbuilder)
+Товар, у которого при записи не обновился `editedon`, задача не увидит, сколько бы раз ни отработала. Для него — `buildForProducts()` или полная пересборка.

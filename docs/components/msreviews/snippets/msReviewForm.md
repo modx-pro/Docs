@@ -9,7 +9,7 @@ description: Форма отправки отзыва на карточке то
 
 ## Назначение
 
-Сбор UGC на странице товара: новый отзыв, verified-токен из письма, загрузка фото. После отправки показывает экран успеха (см. скриншот ниже).
+Новый отзыв на карточке: verified-токен из письма, медиа, структурированные поля. После отправки — экран успеха.
 
 ## Где вызывать
 
@@ -22,8 +22,9 @@ description: Форма отправки отзыва на карточке то
 ## Зависимости
 
 - **MiniShop3**, **msReviews**
+- **pdoTools 3.0+** — отрисовка чанков на Fenom
 - **msReviewsLexiconScript** — переводы для `review-form.js`
-- Настройки: `msreviews_media_enabled`, `msreviews_moderation_enabled`
+- Настройки: `msreviews_media_enabled`
 - Капча: плагин на `msrOnCaptchaVerify` — [События](../events)
 
 ## Параметры
@@ -35,11 +36,13 @@ description: Форма отправки отзыва на карточке то
 | `formClass` | *(пусто)* | Доп. CSS-классы на `.msreviews-form-wrap` |
 | `showHeading` | `1` | Заголовок внутри формы. `0` — один внешний `<h2>` на странице |
 | `formHeading` | *(лексикон)* | Свой заголовок. Пусто — `msreviews_form_section_title` |
-| `showMedia` | *(из настройки)* | Поле загрузки фото. Учитывает `msreviews_media_enabled` |
+| `showMedia` | *(из настройки)* | Загрузка фото (`msreviews_media_enabled`) |
 | `showStructuredFields` | `1` | Плюсы, минусы, сценарий, вариант, «рекомендую» |
 | `showDimensionRatings` | `0` | Оценки по критериям (качество, доставка…). Включите явно |
-| `captchaHtml` | *(пусто)* | HTML виджета капчи → плейсхолдер `[[+captcha_html]]` в чанке |
+| `captchaHtml` | *(пусто)* | HTML виджета капчи. Штатный чанк подставляет `{$captcha_html}` |
 | `connectorUrl` | auto | URL connector |
+| `registerCss` | `1` | Подключать `reviews.css` этим вызовом |
+| `registerJs` | `1` | Подключать JS витрины этим вызовом |
 
 ## Базовый вызов
 
@@ -57,7 +60,7 @@ description: Форма отправки отзыва на карточке то
 
 ## Внешний заголовок секции
 
-Паттерн: заголовок в разметке темы, в форме `showHeading=0`:
+Заголовок в разметке темы, в форме `showHeading=0`:
 
 ::: code-group
 

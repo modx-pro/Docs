@@ -16,9 +16,8 @@ title: События товаров (каталог)
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `msProductData` | `msProductData` | Объект данных товара |
-| `data` | `array` | Дополнительные данные товара |
+| --- | --- | --- |
+| `data` | `array` | Данные товара — по умолчанию `toArray()` объекта `msProductData` (core-поля: `price`, `article`, `weight`, `stock`, `vendor_id`, `tags`, `color`, `size` и т.д.), либо расширенный row, если вызывающий код передал свой `$data` (например, `ms3_products.php` передаёт весь row листинга, включая свои поля) |
 | `price` | `float` | Текущая цена |
 
 ### Модификация данных (с поддержкой цепочки)
@@ -55,16 +54,16 @@ switch ($modx->event->name) {
     case 'msOnGetProductPrice':
         $price = $modx->eventData['msOnGetProductPrice']['price']
             ?? $scriptProperties['price'];
-        $productData = $scriptProperties['msProductData'];
+        $data = $scriptProperties['data'];
 
         // VIP-скидка
         if ($modx->user->isMember('VIP')) {
             $price = $price * 0.8; // -20%
         }
 
-        // Оптовая цена для оптовиков
+        // Оптовая цена для оптовиков (если добавлен extra field wholesale_price)
         if ($modx->user->isMember('Wholesale')) {
-            $wholesalePrice = $productData->get('wholesale_price');
+            $wholesalePrice = $data['wholesale_price'] ?? 0;
             if ($wholesalePrice > 0) {
                 $price = $wholesalePrice;
             }
@@ -89,9 +88,9 @@ switch ($modx->event->name) {
         // Получаем курс из кэша или API
         $rate = $modx->cacheManager->get('usd_rate') ?? 90;
 
-        // Товар в долларах — конвертируем
-        $productData = $scriptProperties['msProductData'];
-        if ($productData->get('currency') === 'USD') {
+        // Товар в долларах — конвертируем (если добавлен extra field currency)
+        $data = $scriptProperties['data'];
+        if (($data['currency'] ?? null) === 'USD') {
             $price = $price * $rate;
         }
 
@@ -111,9 +110,8 @@ switch ($modx->event->name) {
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `msProductData` | `msProductData` | Объект данных товара |
-| `data` | `array` | Дополнительные данные товара |
+| --- | --- | --- |
+| `data` | `array` | Данные товара — по умолчанию `toArray()` объекта `msProductData`, либо расширенный row, если вызывающий код передал свой `$data` |
 | `weight` | `float` | Текущий вес |
 
 ### Модификация данных
@@ -145,12 +143,12 @@ switch ($modx->event->name) {
     case 'msOnGetProductWeight':
         $weight = $modx->eventData['msOnGetProductWeight']['weight']
             ?? $scriptProperties['weight'];
-        $productData = $scriptProperties['msProductData'];
+        $data = $scriptProperties['data'];
 
-        // Получаем габариты
-        $length = $productData->get('length') ?? 0;
-        $width = $productData->get('width') ?? 0;
-        $height = $productData->get('height') ?? 0;
+        // Получаем габариты (если добавлены extra fields length/width/height)
+        $length = $data['length'] ?? 0;
+        $width = $data['width'] ?? 0;
+        $height = $data['height'] ?? 0;
 
         // Объёмный вес (делитель 5000 — стандарт для курьерских служб)
         if ($length > 0 && $width > 0 && $height > 0) {
@@ -173,12 +171,19 @@ switch ($modx->event->name) {
 
 Вызывается при получении полей товара. Позволяет добавить или модифицировать любые поля.
 
+::: danger В публичный Web API добавленные поля не попадают
+Сразу после события `ProductCatalogService` прогоняет результат через `whitelistPublicPayload()` и оставляет только ключи из двух статических списков — `RESOURCE_FIELDS` и `DATA_FIELDS` (двенадцать имён: `article`, `price`, `old_price`, `stock`, `weight`, `image`, `thumb`, `vendor_id`, `made_in`, `new`, `popular`, `favorite`).
+
+Поэтому всё, что плагин дописал в `data`, видно в Fenom-сниппетах и чанках, но из ответов `GET /api/v1/products` и `GET /api/v1/products/{id}` вырезается. На сайте с серверным рендерингом пример работает, на headless-витрине — молча нет.
+
+Этот allowlist статический: колонки, созданные утилитой [«Свои поля»](/components/minishop3/interface/utilities/extra-fields), он тоже не пропускает. Чтобы отдать своё поле наружу, нужен свой эндпоинт или свой контроллер каталога.
+:::
+
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `msProductData` | `msProductData` | Объект данных товара |
-| `data` | `array` | Массив полей товара |
+| --- | --- | --- |
+| `data` | `array` | Данные товара — по умолчанию `toArray()` объекта `msProductData`, либо расширенный row, если вызывающий код передал свой `$data` |
 
 ### Модификация данных
 
@@ -198,11 +203,11 @@ switch ($modx->event->name) {
         }
 
         // Добавить статус наличия
-        $remains = $data['remains'] ?? 0;
-        if ($remains <= 0) {
+        $stock = $data['stock'] ?? 0;
+        if ($stock <= 0) {
             $data['availability'] = 'out_of_stock';
             $data['availability_text'] = 'Нет в наличии';
-        } elseif ($remains < 5) {
+        } elseif ($stock < 5) {
             $data['availability'] = 'low_stock';
             $data['availability_text'] = 'Заканчивается';
         } else {
@@ -219,13 +224,16 @@ switch ($modx->event->name) {
 
 ### Добавление связанных данных
 
+::: info Модель отзывов в примере — ваша
+Класса `msProductReview` в MiniShop3 нет: в примере он стоит вместо вашей модели отзывов или любого другого источника связанных данных. Подставьте реальный класс своего дополнения.
+:::
+
 ```php
 <?php
 switch ($modx->event->name) {
     case 'msOnGetProductFields':
         $data = $modx->eventData['msOnGetProductFields']['data']
             ?? $scriptProperties['data'];
-        $productData = $scriptProperties['msProductData'];
 
         // Добавить количество отзывов
         $reviewCount = $modx->getCount('msProductReview', [
@@ -330,6 +338,40 @@ switch ($modx->event->name) {
         $modx->eventData['msOnGetProductFields']['data'] = $data;
         $values = &$modx->event->returnedValues;
         $values['data'] = $data;
+        break;
+}
+```
+
+## msOnGetPublicSeo
+
+Вызывается из `PublicSeoService` после сборки SEO и overlay TV-карты (`ms3_public_seo_tv_map`), до финального whitelist. Товар и категория. На list/tree по умолчанию `include_seo=0`, на get — `1`.
+
+### Параметры
+
+| Параметр | Тип | Описание |
+| --- | --- | --- |
+| `seo` | `array` | Текущий whitelist SEO |
+| `payload` | `array` | Строка каталога (товар/категория) |
+| `og_type` | `string` | `product` или `website` (категория) |
+
+### Модификация
+
+Плагин возвращает patch в `$modx->event->returnedValues['seo']`. Неизвестные ключи отрезает whitelist. `og.title` / `og.description` копируют `title` / `description`, если явно не заданы в patch `seo.og`.
+
+```php
+<?php
+switch ($modx->event->name) {
+    case 'msOnGetPublicSeo':
+        $seo = $scriptProperties['seo'];
+        $payload = $scriptProperties['payload'];
+        $ogType = $scriptProperties['og_type'];
+
+        if ($ogType === 'product' && !empty($payload['vendor'])) {
+            $seo['description'] = trim(($seo['description'] ?? '') . ' — ' . $payload['vendor']);
+        }
+
+        $values = &$modx->event->returnedValues;
+        $values['seo'] = $seo;
         break;
 }
 ```

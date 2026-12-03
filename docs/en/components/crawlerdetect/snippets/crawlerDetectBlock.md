@@ -3,29 +3,31 @@ title: crawlerDetectBlock
 ---
 # PreHook crawlerDetectBlock
 
-FormIt preHook: blocks form submission if the request is from a bot (by User-Agent). The form is not validated or processed further; the user sees the message from settings.
+PreHook FormIt блокирует отправку, если библиотека определяет запрос как бот. Без явного UA проверяет заголовки JayBizzle, не только `User-Agent`.
 
-**Usage:** add `crawlerDetectBlock` to FormIt’s **preHooks** parameter.
+Добавьте хук в `&preHooks` FormIt. Прямой вызов `[[!crawlerDetectBlock]]` возвращает `"1"` / `"0"`, как `isCrawler`.
 
-If you already have other preHooks, list them comma-separated: `crawlerDetectBlock,otherHook`.
+Если сервис недоступен, хук возвращает `true` и форма отправляется.
 
-## How it works
+Другие preHooks перечислите через запятую: `crawlerDetectBlock,другойХук`.
 
-1. User submits the form.
-2. FormIt runs preHook `crawlerDetectBlock` **before** validation and send.
-3. If User-Agent is a bot → form is not processed; message from `crawlerdetect_block_message` is shown.
-4. If human → form is processed as usual.
+## Как это работает
 
-## Block message
+1. Пользователь отправляет форму.
+2. FormIt вызывает preHook `crawlerDetectBlock` **до** валидации и отправки.
+3. Если бот, хук возвращает `false`, пишет `fi.validation_error_message` и `$hook->addError('crawlerdetect', …)`.
+4. Если человек, хук возвращает `true`.
 
-Text is set in **System settings** → `crawlerdetect_block_message`. Default: "Failed to submit form. Please try again later."
+## Сообщение при блокировке
 
-Output in the form template via FormIt placeholder:
+Задайте текст в **Системных настройках** → `crawlerdetect_block_message`. По умолчанию: «Не удалось отправить форму. Попробуйте позже.»
+
+В шаблоне формы выведите плейсхолдер FormIt:
 
 - **MODX:** `[[+fi.validation_error_message]]`
 - **Fenom:** `{$modx->getPlaceholder('fi.validation_error_message')}`
 
-## Examples
+## Примеры
 
 ::: code-group
 
@@ -43,15 +45,13 @@ Output in the form template via FormIt placeholder:
   'preHooks' => 'crawlerDetectBlock',
   'hooks' => 'email,redirect'
 ])}
-{if $modx->getPlaceholder('fi.validation_error_message')}
-  <div class="error">{$modx->getPlaceholder('fi.validation_error_message')}</div>
-{/if}
+{$modx->getPlaceholder('fi.validation_error_message')}
 <form method="post">...</form>
 ```
 
 :::
 
-### Multiple preHooks (e.g. with CAPTCHA)
+### Несколько preHooks (например, с CAPTCHA)
 
 ::: code-group
 
@@ -65,10 +65,10 @@ Output in the form template via FormIt placeholder:
 
 :::
 
-CrawlerDetect runs first and blocks bots before CAPTCHA.
+CrawlerDetect стоит первым в списке и отсечёт ботов до CAPTCHA.
 
-## Compatibility
+## Совместимость
 
-- **FetchIt** — if FetchIt posts to a page with FormIt, add `crawlerDetectBlock` to FormIt preHooks on that page. When a bot is blocked FetchIt gets an error response and shows the message from CrawlerDetect settings.
-- **SendIt** — FormIt parameters are in presets (file from `si_path_to_presets`). Add `'preHooks' => 'crawlerDetectBlock'` to the preset. When a bot is blocked SendIt returns an error and shows the message from CrawlerDetect settings. See [Integration → SendIt](../integration#ajax-form-sendit).
-- **AjaxForm** — if AjaxForm calls FormIt on the server, add `crawlerDetectBlock` to FormIt preHooks — protection will work.
+- **FetchIt.** Если FetchIt отправляет данные на страницу с FormIt, добавьте `crawlerDetectBlock` в preHooks FormIt на этой странице. При блокировке ботом FetchIt получит ответ с ошибкой и покажет сообщение из настроек CrawlerDetect.
+- **SendIt.** Параметры FormIt задаются в пресетах (файл из настройки `si_path_to_presets`). Добавьте в пресет `'preHooks' => 'crawlerDetectBlock'`. При блокировке ботом SendIt вернёт ошибку и покажет сообщение из настроек CrawlerDetect. Подробнее: [Интеграция → SendIt](../integration#ajax-форма-sendit).
+- **AjaxForm.** Если AjaxForm вызывает FormIt на сервере, добавьте `crawlerDetectBlock` в preHooks FormIt.

@@ -1,9 +1,16 @@
 ---
 title: ms3Pulse
 description: Sales dashboard and analytics for MiniShop3 — metrics, charts, export and scheduled reports
-logo: https://modstore.pro/assets/extras/ms3pulse/logo.jpg
-author: ibochkarev
+categories: other
+author: Ibochkarev
+logo: https://modstore.pro/assets/extras/ms3pulse/logo.png
+modstore: https://modstore.pro/packages/other/ms3pulse
 
+compatibility:
+  - modx3
+  - php81
+  - minishop3
+  - vue3
 items: [
   { text: 'Quick start', link: 'quick-start' },
   { text: 'System settings', link: 'settings' },
@@ -11,20 +18,20 @@ items: [
     text: 'Interface',
     link: 'interface',
     items: [
-      { text: 'Dashboard', link: 'dashboard' },
-      { text: 'Chart builder', link: 'builder' },
-      { text: 'Tops and flops', link: 'topflops' },
-      { text: 'Settings', link: 'settings' },
+      { text: 'Dashboard', link: 'interface/dashboard' },
+      { text: 'Chart builder', link: 'interface/builder' },
+      { text: 'Tops and flops', link: 'interface/topflops' },
+      { text: 'Settings', link: 'interface/settings' },
     ],
   },
   {
     text: 'Metrics and charts',
     link: 'metrics-and-charts',
     items: [
-      { text: 'Metrics and indicators', link: 'metrics' },
-      { text: 'Filters and period', link: 'filters' },
-      { text: 'Chart types', link: 'chart-types' },
-      { text: 'Data sources', link: 'data-sources' },
+      { text: 'Metrics and indicators', link: 'metrics-and-charts/metrics' },
+      { text: 'Filters and period', link: 'metrics-and-charts/filters' },
+      { text: 'Chart types', link: 'metrics-and-charts/chart-types' },
+      { text: 'Data sources', link: 'metrics-and-charts/data-sources' },
     ],
   },
   { text: 'Export', link: 'export' },

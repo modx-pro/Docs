@@ -3,19 +3,30 @@ title: msGetOrder
 ---
 # msGetOrder
 
-Сниппет для вывода информации о заказе. Используется на странице «Спасибо за заказ» или в личном кабинете.
+Сниппет выводит информацию о заказе: страница «Спасибо за заказ» или личный кабинет.
+
+::: warning Страница заказа не должна кэшироваться
+Снимите у ресурса галочку «Кэшировать» в админке. Сниппет выводит данные конкретного заказа — имя, телефон, адрес, состав; если страница кэшируемая, этот HTML сохранится в кэше и достанется следующему посетителю.
+
+Префикса `!` в вызове для этого недостаточно. В MODX `[[!snippet]]` откладывает исполнение до некэшируемого прохода, а в Fenom `{'!msGetOrder'|snippet}` сниппет выполняется там же, где встретился: `!` лишь отключает кэш самого элемента в pdoTools. Ставить его стоит, но полагаться — только на настройку ресурса.
+:::
 
 ## Параметры
 
 | Параметр | По умолчанию | Описание |
-|----------|--------------|----------|
-| **id** | | ID или UUID заказа (приоритетнее GET) |
+| --- | --- | --- |
+| **id** | | ID или UUID заказа (в приоритете над GET-параметром) |
 | **tpl** | `tpl.msGetOrder` | Чанк оформления заказа |
 | **includeThumbs** | | Превью изображений товаров через запятую |
 | **includeContent** | `false` | Включить поле content товаров |
-| **payStatus** | `1` | Статусы для показа ссылки оплаты (через запятую) |
+| **includeTVs** | | TV товаров через запятую (pdoTools, `joinTVsTo` = `msProduct`) |
+| **payStatus** | `1` | CSV ID статусов, для которых показывать `payment_link`. По умолчанию `1` (черновик): после оформления заказ обычно в `ms3_status_new` (часто `2`), поэтому укажите нужные ID явно |
 | **toPlaceholder** | | Сохранить результат в плейсхолдер |
-| **showLog** | `false` | Показать лог выполнения |
+| **showLog** | `false` | Показать журнал выполнения. Виден только пользователю, вошедшему в админку |
+
+Сниппет **не** поддерживает `return`: на выходе HTML чанка или плейсхолдер через `toPlaceholder`.
+
+Остальные переданные параметры уходят в запрос товаров pdoFetch поверх умолчаний сниппета — так работают `where`, `leftJoin`, `select` и прочие его настройки. Принимается и массив, и строка JSON.
 
 ## Определение заказа
 
@@ -23,34 +34,42 @@ title: msGetOrder
 
 1. Параметр сниппета `id` (ID или UUID)
 2. GET-параметр `msorder` (например, `?msorder=15` или `?msorder=uuid`)
-3. Пустой результат, если заказ не найден
+3. Если заказ не найден, вернётся текст лексиконы `ms3_err_order_nf`. Пустая строка означает, что идентификатор не передан или у посетителя нет прав доступа
+
+Значение длиной ровно 36 символов считается UUID, всё остальное приводится к числу и ищется по `id`.
+
+::: warning Ссылка из письма об оплате ведёт не на тот заказ
+Штатный обработчик оплаты кладёт в `payment_link` ссылку с **номером** заказа: `?msorder=2610/5` (`DefaultPayment`). Сниппет такой формат не понимает — он не длиной 36 символов, поэтому приводится к числу: от `2610/5` остаётся `2610`. Посетитель увидит либо «заказ не найден», либо посторонний заказ с таким id.
+
+Поиска по номеру в сниппете нет. Если ссылку из письма нужно обрабатывать, подставляйте в неё UUID или ID заказа — например, переопределив шаблон письма или обработчик оплаты.
+:::
 
 ::: tip UUID доступ
-Можно передать UUID заказа (36 символов) вместо числового ID. Это полезно для публичных ссылок без авторизации.
+UUID заказа (36 символов) вместо числового ID удобен для публичных ссылок. При обращении по UUID проверка прав **не выполняется** — заказ виден любому, у кого есть ссылка. Для личного кабинета используйте числовой ID или авторизацию покупателя.
 :::
 
 ## Проверка доступа
 
-Заказ будет показан если выполняется любое из условий:
+Сниппет выведет заказ, если выполнено любое из условий:
 
 - Заказ находится в сессии пользователя (`$_SESSION['ms3']['orders']`)
-- `user_id` заказа совпадает с текущим пользователем
-- `customer_id` заказа совпадает с текущим customer (по токену)
-- Пользователь авторизован в админке (mgr context)
-- Доступ по UUID заказа
+- `user_id` заказа совпадает с текущим пользователем MODX
+- `customer_id` заказа совпадает со значением `customer` текущего покупателя (по токену)
+- Пользователь авторизован в контексте `mgr`
+- Запрос по UUID (36 символов): **без проверки владельца**
 
 ## Примеры
 
 ### Базовый вывод
 
 ```fenom
-{'msGetOrder' | snippet}
+{'!msGetOrder' | snippet}
 ```
 
 ### С превью товаров
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'includeThumbs' => 'small'
 ]}
 ```
@@ -58,7 +77,7 @@ title: msGetOrder
 ### Конкретный заказ по ID
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'id' => 15,
     'includeThumbs' => 'small,medium'
 ]}
@@ -67,7 +86,7 @@ title: msGetOrder
 ### Заказ по UUID
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'id' => 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'
 ]}
 ```
@@ -75,7 +94,7 @@ title: msGetOrder
 ### В плейсхолдер
 
 ```fenom
-{'msGetOrder' | snippet : [
+{'!msGetOrder' | snippet : [
     'toPlaceholder' => 'orderHtml'
 ]}
 
@@ -88,10 +107,8 @@ title: msGetOrder
 
 ## Структура данных в чанке
 
-В чанк передаются следующие объекты:
-
 | Плейсхолдер | Тип | Описание |
-|-------------|-----|----------|
+| --- | --- | --- |
 | `{$order}` | array | Данные заказа |
 | `{$products}` | array | Массив товаров заказа |
 | `{$address}` | array | Адрес доставки |
@@ -103,30 +120,34 @@ title: msGetOrder
 ### Объект order
 
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `{$order.id}` | ID заказа |
-| `{$order.num}` | Форматированный номер (MS-00015) |
+| `{$order.num}` | Номер заказа. Формируется как дата по `ms3_order_format_num` (по умолчанию `ym`) плюс разделитель и счётчик — например, `2610/5` |
 | `{$order.uuid}` | UUID заказа |
 | `{$order.status_id}` | ID статуса |
-| `{$order.status_name}` | Название статуса |
-| `{$order.status_color}` | Цвет статуса |
 | `{$order.cost}` | Общая стоимость |
 | `{$order.cart_cost}` | Стоимость товаров |
 | `{$order.delivery_cost}` | Стоимость доставки |
 | `{$order.weight}` | Общий вес |
 | `{$order.createdon}` | Дата создания |
 | `{$order.updatedon}` | Дата обновления |
-| `{$order.comment}` | Комментарий к заказу |
+| `{$order.order_comment}` | Комментарий к заказу |
 | `{$order.user_id}` | ID пользователя MODX |
 | `{$order.customer_id}` | ID покупателя |
+
+`msGetOrder` отдаёт `$msOrder->toArray()`: полей `status_name` и `status_color` в объекте нет, в отличие от `msCustomer`. Название статуса берите из связи Status или отдельным запросом.
+
+Кроме перечисленных, в объекте есть `delivery_id`, `payment_id`, `context` и `properties` — таблица показывает только то, что обычно выводят на странице.
 
 ### Объект address
 
 | Поле | Описание |
-|------|----------|
-| `{$address.receiver}` | ФИО получателя |
+| --- | --- |
+| `{$address.first_name}` | Имя |
+| `{$address.last_name}` | Фамилия |
 | `{$address.phone}` | Телефон |
 | `{$address.email}` | Email |
+| `{$address.comment}` | Комментарий к адресу |
 | `{$address.index}` | Почтовый индекс |
 | `{$address.country}` | Страна |
 | `{$address.region}` | Регион/область |
@@ -135,35 +156,48 @@ title: msGetOrder
 | `{$address.building}` | Дом |
 | `{$address.room}` | Квартира/офис |
 
+Есть и остальные колонки адреса: `metro`, `entrance`, `floor`, `text_address` (адрес одной строкой), `properties`, а также служебные `order_id`, `createdon`, `updatedon`.
+
 ### Объект delivery
 
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `{$delivery.id}` | ID доставки |
 | `{$delivery.name}` | Название |
 | `{$delivery.description}` | Описание |
-| `{$delivery.price}` | Стоимость |
+| `{$delivery.price}` | Надбавка за доставку, а не её стоимость. Может быть процентом (`10%`) — тогда считается от стоимости товаров. Итоговую сумму берите из `{$total.delivery_cost_formatted}` |
 | `{$delivery.logo}` | Логотип |
 
 ### Объект payment
 
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `{$payment.id}` | ID оплаты |
 | `{$payment.name}` | Название |
 | `{$payment.description}` | Описание |
+| `{$payment.price}` | Наценка (число или процент) |
 | `{$payment.logo}` | Логотип |
+
+### Массив shipments
+
+`{$shipments}` — отгрузки заказа. Пустой массив, если служба отгрузок не настроена или отгрузок нет.
+
+У каждого элемента: `id`, `order_id`, `delivery_id`, `status`, `tracking_number`, `carrier`, `shipped_at`, `delivered_at`.
 
 ### Объект total
 
 | Поле | Описание |
-|------|----------|
-| `{$total.cost}` | Общая стоимость (форматировано) |
-| `{$total.cart_cost}` | Стоимость товаров (форматировано) |
-| `{$total.delivery_cost}` | Стоимость доставки (форматировано) |
-| `{$total.weight}` | Общий вес (форматировано) |
+| --- | --- |
+| `{$total.cost}` | Итого к оплате (число) |
+| `{$total.cost_formatted}` | Итого с валютой |
+| `{$total.cart_cost}` | Стоимость товаров (число) |
+| `{$total.cart_cost_formatted}` | Стоимость товаров с валютой |
+| `{$total.delivery_cost}` | Стоимость доставки (число) |
+| `{$total.delivery_cost_formatted}` | Доставка с валютой |
+| `{$total.weight}` / `{$total.cart_weight}` | Общий вес (число) |
+| `{$total.weight_formatted}` / `{$total.cart_weight_formatted}` | Вес с единицей |
 | `{$total.cart_count}` | Количество товаров |
-| `{$total.cart_discount}` | Сумма скидки |
+| `{$total.cart_discount}` | Сумма скидки (число) |
 
 ### Массив products
 
@@ -173,10 +207,8 @@ title: msGetOrder
 {/foreach}
 ```
 
-Для каждого товара:
-
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `{$product.id}` | ID ресурса товара |
 | `{$product.product_id}` | ID товара |
 | `{$product.order_product_id}` | ID записи в заказе |
@@ -184,19 +216,22 @@ title: msGetOrder
 | `{$product.pagetitle}` | Заголовок ресурса |
 | `{$product.article}` | Артикул |
 | `{$product.count}` | Количество |
-| `{$product.price}` | Цена (форматировано) |
-| `{$product.old_price}` | Старая цена (форматировано) |
-| `{$product.cost}` | Сумма (форматировано) |
-| `{$product.weight}` | Вес (форматировано) |
-| `{$product.discount_price}` | Скидка на единицу |
-| `{$product.discount_cost}` | Скидка на позицию |
-| `{$product.options}` | Опции товара (массив) |
-| `{$product.thumb}` | Превью (если includeThumbs) |
-| `{$product.small}` | Превью small (если includeThumbs) |
+| `{$product.price}` | Цена за единицу (число) |
+| `{$product.old_price}` | Старая цена (число) |
+| `{$product.cost}` | Сумма по строке (число) |
+| `{$product.weight}` | Вес (число) |
+| `{$product.discount_price}` | Скидка на единицу (число) |
+| `{$product.discount_cost}` | Скидка на позицию (число) |
+| `{$product.price_formatted}`, `{$product.cost_formatted}`, `{$product.weight_formatted}` и др. | Форматированный вывод с валютой/единицей |
+| `{$product.options}` | Опции позиции заказа (массив) |
+| `{$product.option.color}` | Значение опции как отдельное поле (`option.{ключ}`) |
+| `{$product.product_key}` | Ключ позиции: у одного товара с разными опциями ключи разные |
+| `{$product.original_price}` | Текущая цена товара в каталоге — может отличаться от цены в заказе |
+| `{$product.thumb}` | Превью товара из его данных. Размеры, запрошенные через `includeThumbs`, приходят полями по имени размера: при `includeThumbs => 'small'` это `{$product.small}` |
 
 ## Чанк по умолчанию
 
-Стандартный чанк `tpl.msGetOrder` использует Bootstrap 5:
+Ниже рекомендуемая разметка карточки заказа на Bootstrap 5. Точной копией поставляемого чанка `tpl.msGetOrder` она не является:
 
 ```fenom
 {* tpl.msGetOrder *}
@@ -204,7 +239,7 @@ title: msGetOrder
     <div class="card-header bg-primary text-white">
         <div class="d-flex justify-content-between align-items-center">
             <h5 class="mb-0">Заказ №{$order.num}</h5>
-            <span class="badge bg-light text-dark">{$order.status_name ?: 'Новый'}</span>
+            <span class="badge bg-light text-dark">{$order.status_id}</span>
         </div>
     </div>
     <div class="card-body">
@@ -300,15 +335,15 @@ title: msGetOrder
 </div>
 
 {* Контактные данные *}
-{if $address.receiver || $address.phone}
+{if $address.first_name || $address.phone}
     <div class="card bg-light">
         <div class="card-body">
             <h6>Контактные данные</h6>
             <div class="row g-3">
-                {if $address.receiver?}
+                {if $address.first_name?}
                     <div class="col-md-6">
                         <small class="text-muted">Получатель</small>
-                        <div class="fw-semibold">{$address.receiver}</div>
+                        <div class="fw-semibold">{$address.first_name} {$address.last_name}</div>
                     </div>
                 {/if}
                 {if $address.phone?}
@@ -334,10 +369,10 @@ title: msGetOrder
                         </div>
                     </div>
                 {/if}
-                {if $order.comment?}
+                {if $order.order_comment?}
                     <div class="col-12">
                         <small class="text-muted">Комментарий</small>
-                        <div>{$order.comment}</div>
+                        <div>{$order.order_comment}</div>
                     </div>
                 {/if}
             </div>
@@ -348,35 +383,34 @@ title: msGetOrder
 
 ## Ссылка на оплату
 
-Ссылка на оплату `{$payment_link}` появляется если:
+Ссылка на оплату `{$payment_link}` появляется, если:
 
-1. У способа оплаты указан класс обработчика (`class`)
-2. Статус заказа входит в список `payStatus` (по умолчанию `1`)
-3. Обработчик возвращает ссылку через метод `getPaymentLink()`
+1. У способа оплаты указан класс обработчика (`class`) с методом, возвращающим URL
+2. Статус заказа входит в CSV-список `payStatus` (по умолчанию `1`, черновик)
+3. Заказ не финальный и не в статусе «оплачен»
+
+::: tip `ms3_payment_link_statuses` — не системная настройка
+Такого ключа нет ни в поставке, ни в лексиконах: в админке он не появится. Код читает его через `getOption()` в одном месте — `PaymentLinkResolver`, — поэтому значение можно задать только вручную, создав настройку самому. На этот сниппет оно не влияет: здесь список статусов задаётся параметром `payStatus`.
+:::
 
 ```fenom
-{'msGetOrder' | snippet : [
-    'payStatus' => '1,2,3'  {* Показывать ссылку для статусов 1, 2, 3 *}
+{'!msGetOrder' | snippet : [
+    'payStatus' => '2,3'  {* обычно после submit статус = ms3_status_new (2) *}
 ]}
 ```
 
 ## Страница благодарности
 
-Типичное использование на странице после оформления заказа:
+Заказ определяется по GET-параметру `?msorder=...`, который подставляет редирект после оформления. Там лежит UUID заказа. Оформление страницы — ваше:
 
 ```fenom
-<div class="container py-5">
-    <div class="text-center mb-5">
-        <h1>Спасибо за заказ!</h1>
-        <p class="lead">Мы свяжемся с вами в ближайшее время.</p>
-    </div>
-
-    {'msGetOrder' | snippet : [
-        'includeThumbs' => 'small'
-    ]}
-
-    <div class="text-center mt-4">
-        <a href="/" class="btn btn-primary">На главную</a>
-    </div>
-</div>
+{'!msGetOrder' | snippet : [
+    'includeThumbs' => 'small'
+]}
 ```
+
+Какая это страница, задаёт настройка `ms3_order_redirect_thanks_id` — по умолчанию `1`. Отдельно есть `ms3_order_success_page_id` (по умолчанию `0`, то есть стартовая страница сайта): её использует обработчик оплаты для ссылки `payment_link`.
+
+::: tip msOrder и msGetOrder уживаются на одной странице
+При наличии `?msorder` в адресе сниппет формы заказа возвращает пустую строку. Поэтому оба вызова можно держать в одном шаблоне: до оформления покупатель видит форму, после редиректа — данные заказа. Разводить их по разным ресурсам не нужно.
+:::

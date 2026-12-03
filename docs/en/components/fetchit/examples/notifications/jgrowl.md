@@ -1,44 +1,62 @@
+---
+title: jGrowl
+description: jGrowl notifications for FetchIt responses on a site with jQuery
+---
+
 # jGrowl
 
-We cannot skip [jGrowl](https://github.com/stanlemon/jGrowl), which was a dependency of **AjaxForm**. This section describes how to integrate this plugin.
+[jGrowl](https://github.com/stanlemon/jGrowl) — a notification plugin for jQuery. It came with AjaxForm, so it is handy when [moving from AjaxForm](/en/components/fetchit/migration-from-ajaxform), to keep the notifications looking as before.
 
-- For **jGrowl** to work you need to include **jQuery** first, then the plugin script and styles. Also define styles for different notification types.
+::: tip
+jGrowl makes sense only if the site already has jQuery. For a new site the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications) or a library with no dependencies are enough.
+:::
+
+## Loading
+
+jQuery is loaded before jGrowl:
 
 ```html
-<!-- jQuery -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
-<!-- jGrowl -->
-<script src="https://cdn.jsdelivr.net/npm/jgrowl@1/jquery.jgrowl.min.js" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jgrowl@1/jquery.jgrowl.min.css">
+<script src="https://cdn.jsdelivr.net/npm/jquery@3/dist/jquery.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jgrowl@1/jquery.jgrowl.min.js" defer></script>
 ```
 
-- Then set [`FetchIt.Message`](/en/components/fetchit/frontend/class#fetchitmessage) as follows:
+jGrowl has no colours of its own for a success and an error — set them with themes:
 
-```js
-document.addEventListener('DOMContentLoaded', () => {
-  FetchIt.Message = {
-    success(message) {
-      $.jGrowl(message, { theme: 'success' });
-    },
-    error(message) {
-      $.jGrowl(message, { theme: 'error' });
-    },
-  }
-});
-```
+```css
+.jGrowl-notification.fetchit-success {
+  background-color: #15803d;
+}
 
-- Or in your own script file with the `defer` attribute; then you do not need the `DOMContentLoaded` handler and have direct access to the FetchIt class:
-
-```js
-FetchIt.Message = {
-  success(message) {
-    $.jGrowl(message, { theme: 'success' });
-  },
-  error(message) {
-    $.jGrowl(message, { theme: 'error' });
-  },
+.jGrowl-notification.fetchit-error {
+  background-color: #b91c1c;
 }
 ```
 
-Done! We do not recommend using this library in your project if you do not already have jQuery. Adding jQuery just for one notification plugin is unnecessary and resource-heavy.
+## FetchIt.Message
+
+```js
+document.addEventListener('DOMContentLoaded', () => {
+  $.jGrowl.defaults.position = 'top-right'
+  $.jGrowl.defaults.closerTemplate = '<div>Close all</div>'
+
+  const show = (type, message) => {
+    const text = FetchIt.sanitizeHTML(message).trim()
+    if (!text) {
+      return
+    }
+
+    $.jGrowl(text, {
+      theme: `fetchit-${type}`,
+      life: type === 'error' ? 8000 : 5000,
+    })
+  }
+
+  FetchIt.Message = {
+    success: (message) => show('success', message),
+    error: (message) => show('error', message),
+  }
+})
+```
+
+Why the text goes through `sanitizeHTML` and what the empty-string check is for is explained in the [general section](/en/components/fetchit/examples/notifications/#third-party-libraries).

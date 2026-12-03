@@ -1,45 +1,43 @@
+---
+title: AlertifyJS
+description: Уведомления AlertifyJS для ответов FetchIt
+---
+
 # AlertifyJS
 
-В данном разделе мы покажем как подключить фреймворк [AlertifyJS](https://alertifyjs.com/) для показа сообщений.
+[AlertifyJS](https://alertifyjs.com/) — диалоги и уведомления без зависимостей, с темами оформления.
 
-- Сперва вам необходимо подключить скрипт и стили фреймворка, для примера воспользуемся CDN.
+## Подключение
 
 ```html
-<!-- JavaScript -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1/build/css/alertify.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1/build/css/themes/default.min.css">
 <script src="https://cdn.jsdelivr.net/npm/alertifyjs@1/build/alertify.min.js" defer></script>
-
-<!-- CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1/build/css/alertify.min.css"/>
-<!-- Default theme -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/alertifyjs@1/build/css/themes/default.min.css"/>
 ```
 
-- И определить свойство [`FetchIt.Message`](/components/fetchit/frontend/class#fetchitmessage) следующим образом:
+Вместо `default.min.css` можно взять тему `bootstrap.min.css` или `semantic.min.css` — под оформление сайта.
+
+## FetchIt.Message
 
 ```js
 document.addEventListener('DOMContentLoaded', () => {
-  FetchIt.Message = {
-    success(message) {
-      alertify.success(message);
-    },
-    error(message) {
-      alertify.error(message);
-    },
+  alertify.set('notifier', 'position', 'top-right')
+  alertify.set('notifier', 'delay', 5)
+
+  const show = (type, message) => {
+    const text = FetchIt.sanitizeHTML(message).trim()
+    if (text) {
+      alertify.notify(text, type)
+    }
   }
-});
+
+  FetchIt.Message = {
+    success: (message) => show('success', message),
+    error: (message) => show('error', message),
+  }
+})
 ```
 
-- Либо в своём файловом скрипте с атрибутом подключения `defer`, тогда вам не нужно накладывать обработчик на событие `DOMContentLoaded` и получить прямой доступ к классу FetchIt:
+`delay` задаётся в секундах.
 
-```js
-FetchIt.Message = {
-  success(message) {
-    alertify.success(message);
-  },
-  error(message) {
-    alertify.error(message);
-  },
-}
-```
-
-Готово! Вот такими нехитрыми действиями, мы подключили фреймворк **AlertifyJS**.
+Почему текст проходит через `sanitizeHTML` и зачем проверка на пустую строку — в [общем разделе](/components/fetchit/examples/notifications/#storonnie-biblioteki).

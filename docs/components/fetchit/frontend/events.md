@@ -1,62 +1,91 @@
+---
+title: События
+description: "fetchit:before, after, success, error, reset: detail, отмена и порядок"
+---
+
 # События
 
-Экземпляр класса генерирует события, которые могут быть полезны разработчикам. С их помощью вы сможете реализовать разные задачи и сценарии.
+События приходят на `document` и не всплывают: слушайте их на `document`, а не на форме или `window`.
 
-Больше примеров вы сможете найти в разделах:
+В `event.detail` лежат форма (`form`), её данные (`formData`) и экземпляр FetchIt (`fetchit`), а начиная с `fetchit:after` — ещё и ответ сервера (`response`). У `fetchit:reset` только `form` и `fetchit`.
 
-- [Примеры разметок форм](/components/fetchit/examples/form/)
-- [Примеры всплывающих сообщений](/components/fetchit/examples/notifications/)
-- [Примеры модальных окон](/components/fetchit/examples/modals/)
-- [Примеры дополнительной валидации](/components/fetchit/examples/validation/)
+Типы `detail` для TypeScript: [`fetchit.d.ts`](/components/fetchit/frontend/typescript). Примеры в разделах [форм](/components/fetchit/examples/form/), [уведомлений](/components/fetchit/examples/notifications/), [модальных окон](/components/fetchit/examples/modals/), [валидации](/components/fetchit/examples/validation/).
+
+| Событие | Когда | Отмена (`event.preventDefault()`) |
+| --- | --- | --- |
+| `fetchit:before` | перед отправкой, в `formData` можно дописать поля | форма не отправляется |
+| `fetchit:after` | пришёл ответ FetchIt | ответ не обрабатывается: ни ошибок полей, ни сообщения, ни `fetchit:success` и `fetchit:error`, ни очистки |
+| `fetchit:success` | форма принята; сообщение формы и уведомление уже показаны | поля не очищаются |
+| `fetchit:error` | форма отклонена или не отправилась | ошибки полей и сообщение формы не выводятся |
+| `fetchit:reset` | форму сбрасывают: кнопкой, `form.reset()` или после успеха; значения полей ещё прежние | нельзя |
+
+Порядок на submit: `Message.before` → `fetchit:before` → запрос → `Message.after` → `fetchit:after` → при ошибке `Message.error` + `fetchit:error` + `setError` / `setFormMessage('validation')` → при успехе `setFormMessage('success')` + `Message.success` + `fetchit:success` → `grecaptcha.reset()`, если виджет на странице есть → при `clearFieldsOnSuccess` сброс формы.
+
+Хуки `FetchIt.Message` вызываются перед событием того же момента, поэтому отмена события их не отменяет.
 
 ## fetchit:before
 
-- Аргументы: `(form <HTMLFormElement>, formData <FormData>, fetchit <FetchIt>)`
-
-Самое раннее событие, которое вызывается до отправки формы. Удобен в случаях, если вам нужно добавить поле и/или валидации данных на стороне клиента. При желании может прервать отправку формы.
+Добавить поля или остановить отправку:
 
 ```js
 document.addEventListener('fetchit:before', (e) => {
-  const { form, formData } = e.detail;
+  const { formData, fetchit } = e.detail
 
-  formData.set('newField', 'Значение нового поля'); // Добавляем новое поле
+  formData.set('utm_source', 'landing')
 
-  if (formData.get('name')?.length < 3) {
-    e.preventDefault(); // Отменяем отправку формы
+  if ((formData.get('name') || '').length < 3) {
+    fetchit.setError('name', 'Слишком короткое имя')
+    e.preventDefault()
   }
 })
 ```
 
 ## fetchit:after
 
-- Аргументы: `(form <HTMLFormElement>, formData <FormData>, response <object>, fetchit <FetchIt>)`
-
-Событие вызывается после отправки формы и получения ответа от сервера. Нужно для исключительных случаев, когда вам необходимо реализовать функционал вне зависимости от статуса ответа.
+Любой ответ FetchIt:
 
 ```js
 document.addEventListener('fetchit:after', (e) => {
-  const { response } = e.detail;
-
-  console.log(response.success); // true|false
-  console.log(response.message); // Сообщение от сервера
-  console.log(response.data); // Данные от сервера
+  const { response } = e.detail
+  console.log(response.success, response.message, response.data)
 })
 ```
 
+`message` и `data` есть всегда, даже если обрабатывающий сниппет их не прислал: пустая строка и пустой объект.
+
 ## fetchit:success
 
-- Аргументы: `(form <HTMLFormElement>, formData <FormData>, response <object>, fetchit <FetchIt>)`
+Успешная отправка. Удобно закрыть модальное окно или отправить метрику:
 
-Данное событие будет вызвано, если в ответе сервера поле `success` будет `true` и соответственно необходим для выполнения кода при успешной отправке формы.
+```js
+document.addEventListener('fetchit:success', (e) => {
+  const { form, response } = e.detail
+  if (form.id === 'callback') {
+    ym(12345678, 'reachGoal', 'form_' + form.id)
+  }
+})
+```
+
+Отмена события оставляет поля заполненными.
 
 ## fetchit:error
 
-- Аргументы: `(form <HTMLFormElement>, formData <FormData>, response <object>, fetchit <FetchIt>)`
+Ошибка валидации, отказ [защиты](/components/fetchit/protection), ошибка логики сниппета — или запрос, который не дошёл. В `response.data` лежит карта «поле → сообщение».
 
-Данное событие будет вызвано, если в ответе сервера поле `success` будет `false` и нужно для обработки ошибок.
+```js
+document.addEventListener('fetchit:error', (e) => {
+  const { response, error } = e.detail
+
+  if (response === null) {
+    // Ответа FetchIt нет: сеть, чужой ответ, капча без ответа
+    console.error(error)
+    return
+  }
+
+  console.warn(response.data)
+})
+```
 
 ## fetchit:reset
 
-- Аргументы: `(form <HTMLFormElement>, fetchit <FetchIt>)`
-
-Данное событие будет вызвано, при сброса формы. Может быть полезен в случаях когда необходимо скрыть кастомные сообщения или ошибки.
+Сброс формы: кнопка reset, `form.reset()` или очистка после успеха. Значения полей в этот момент ещё прежние, так что их можно прочитать. Скрыть свой UI поверх стандартной очистки — тоже здесь.

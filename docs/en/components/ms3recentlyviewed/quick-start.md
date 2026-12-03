@@ -3,27 +3,26 @@ title: Quick start
 ---
 # Quick start
 
-Step-by-step setup of the “Recently viewed” block on a MiniShop3 site.
-
 ## Requirements
 
 | Requirement | Version |
 |-------------|---------|
 | MODX Revolution | 3.0.3+ |
 | PHP | 8.1+ |
-| MiniShop3 | installed |
+| MiniShop3 | 1.0.0+ |
 | pdoTools | 3.0.0+ |
-| Fenom | required for snippets and chunks |
+| VueTools | 1.2.0+ for the manager (Import Map `vue` + `vuetools/theme`). If the keys are missing, the modules are removed and the alert `ms3rv_vuetools_required` is shown |
+| Fenom | used by chunks via pdoTools; no hard `class_exists(Fenom)` check |
 
 ## Step 1: Installation
 
 1. Go to **Extras → Installer**
 2. Find **ms3RecentlyViewed** in the list of available packages
-3. Click **Download** then **Install**
+3. Click **Download** then **Install**. Manager UI needs **VueTools ≥ 1.2.0** even though it is not in package `requires`.
 
 ## Step 2: Lexicon, styles and script
 
-In the template (or shared head/footer), load **first** the lexicon, then CSS and JS.
+In the template (or shared head/footer), load the lexicon **first**, then CSS and JS.
 
 ::: code-group
 
@@ -41,11 +40,11 @@ In the template (or shared head/footer), load **first** the lexicon, then CSS an
 
 :::
 
-Without ms3rvLexiconScript the script falls back to Russian strings; for a multilingual site the lexicon is required.
+Without `ms3rvLexiconScript` an empty list uses the Russian phrase “Вы ещё ничего не смотрели”. Storage stays `localStorage` and the JS limit falls back to 20. Cookie mode and a custom `max_items` need the snippet on every page.
 
 ## Step 3: Product page — pass ID for tracking
 
-The list is filled **automatically** when a product page is opened. Pass the current resource ID in one of these ways.
+On the MiniShop3 product template (`ms3_template_product_default`) the plugin **ms3recentlyviewedSync** sets `window.ms3rvCurrentProductId`. On a custom product template set the ID yourself.
 
 **Attribute on `<body>` (recommended):**
 
@@ -61,7 +60,7 @@ The list is filled **automatically** when a product page is opened. Pass the cur
 
 :::
 
-**JS variable (before viewed.js):**
+**JS variable (before `viewed.js`):**
 
 ::: code-group
 
@@ -81,13 +80,13 @@ The list is filled **automatically** when a product page is opened. Pass the cur
 
 | Scenario | When to use |
 |----------|-------------|
-| **JS `render()`** | Default: **`localStorage`**, shared template. The server on a normal GET **cannot** read localStorage — without JS the list is empty. |
-| **Snippet with `fromDB`** | Logged-in user in the **web** context and DB sync on — IDs come from the server table. |
-| **Snippet with `ids` + cookie** | You need **server** HTML for guests: set **`ms3recentlyviewed.storage_type` = `cookie`**, plugin **ms3recentlyviewedViewedIdsPlaceholder** sets placeholder **`viewedIds`**, pass `ids` from **`[[+viewedIds]]`** or `{$_modx->getPlaceholder('viewedIds')}` in Fenom. The name **`viewedIds` is reserved** — do not override it. |
+| **JS `render()`** | Default: **`localStorage`**, shared template. A normal GET cannot read `localStorage`. Without JS the list is empty. |
+| **Snippet with `fromDB`** | User authenticated in the **current** context. `sync_enabled` controls writes, not this read. |
+| **Snippet with `ids` + cookie** | Server HTML for guests. Set **`ms3recentlyviewed.storage_type`** = `cookie`. Plugin **ms3recentlyviewedViewedIdsPlaceholder** sets placeholder **`viewedIds`**. Pass `ids` from **`[[+viewedIds]]`** or `{$_modx->getPlaceholder('viewedIds')}` in Fenom. The name **`viewedIds` is reserved**. Do not override it. |
 
 ### Client-side (JS)
 
-Container and render call (same for Fenom and MODX):
+Same for Fenom and MODX:
 
 ```html
 <div id="ms3-recently-viewed" class="ms3rv__list"></div>
@@ -100,13 +99,15 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 ```
 
-The script will request the list from the connector and output HTML. When there are no items the block is hidden.
+If the browser has no IDs, the container gets a paragraph with lexicon `ms3recentlyviewed_empty`. The container stays on the page. Only the ancestor `#ms3-recently-viewed-section` is hidden. `emptyTpl` is sent to the connector when IDs already exist.
 
-**Current package conveniences:** class **`row`** may be **added automatically** to **`.ms3rv__list`** (Bootstrap); if **`#ms3-recently-viewed`** and **`#ms3-similar`** exist, the script may **auto-call render** on `DOMContentLoaded`. Still load `viewed.css` in the template; if missing, JS may inject styles.
+A snippet with no IDs wraps `emptyTpl` in a `div` with `data-ms3rv-hydrate="viewed"`. On `DOMContentLoaded`, `viewed.js` fills the list from the browser.
+
+Class **`row`** may be added to **`.ms3rv__list`** (Bootstrap). If **`#ms3-recently-viewed`** or **`[data-ms3rv-hydrate="viewed"]`** is in the DOM, the script calls `render` itself. Load `viewed.css` in the template. If the link is missing, JS injects the stylesheet.
 
 ### Server output: cookie and `viewedIds` placeholder
 
-With **`storage_type` = `cookie`**, the plugin fills the placeholder; server-side “Recently viewed” list:
+With **`storage_type` = `cookie`**, the plugin fills the placeholder:
 
 ::: code-group
 
@@ -130,7 +131,7 @@ With **`storage_type` = `cookie`**, the plugin fills the placeholder; server-sid
 
 ### Server output: from DB only (`fromDB`)
 
-For **logged-in** users (**web** context, sync on) you can omit `ids`:
+For a user authenticated in the current context you can omit `ids`:
 
 ::: code-group
 
@@ -148,17 +149,17 @@ For **logged-in** users (**web** context, sync on) you can omit `ids`:
 
 ## Step 5: Viewed count (optional)
 
-Where you want to show the number of viewed items (icon, header):
+In an icon or header:
 
 ```html
 <span data-viewed-count style="display: none;">0</span>
 ```
 
-The value is set on load (1–99 or “99+”); when 0 the element is hidden.
+The value is set on load (1–99 or “99+”). When 0 the element is hidden.
 
 ## Step 6: “Similar to viewed” block (optional)
 
-Below recently viewed you can output products from the same categories. Server output — snippet **ms3recentlyviewedSimilar** with parameter `ids` (list of viewed IDs). For AJAX-rendered list pass the same `ids` to the connector with `action=similar`.
+Server output: snippet **ms3recentlyviewedSimilar** with `ids` (viewed IDs). For an AJAX-rendered list pass the same `ids` to the connector with `action=similar`.
 
 ::: code-group
 
@@ -182,11 +183,11 @@ Below recently viewed you can output products from the same categories. Server o
 
 :::
 
-With **localStorage** only, “Similar” is easier via **JS** `renderSimilar()` or passing `ids` from the front; placeholder **`viewedIds`** is **empty** when `storage_type` = `localStorage`. See: [Snippet ms3recentlyviewedSimilar](snippets/ms3recentlyviewedSimilar), [Frontend setup](frontend).
+With **`localStorage`** the **`viewedIds`** placeholder is empty. For similar products call `renderSimilar()` or pass `ids` from the page. JS defaults to 8 products, always drops the current product and does not send `depth`. The server then keeps depth 2. An empty list hides the container (`display: none`). See [Snippet ms3recentlyviewedSimilar](snippets/ms3recentlyviewedSimilar), [Frontend setup](frontend).
 
 ## Next steps
 
 - [System settings](settings) — limit, storage type, DB sync
-- [Snippets](snippets/) — parameters for ms3recentlyviewed, ms3recentlyviewedSimilar, ms3rvLexiconScript
+- [Snippets](snippets/) — parameters for `ms3recentlyviewed`, `ms3recentlyviewedSimilar`, `ms3rvLexiconScript`
 - [Manager interface](interface/) — dashboard and view history
-- [Frontend setup](frontend) — custom chunks and styles
+- [Frontend setup](frontend) — chunks and styles

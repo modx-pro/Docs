@@ -1,6 +1,10 @@
 # Расширение компонента
 
-mSearch индексирует не только ресурсы MODX, но и любые xPDO-объекты — комментарии, товары, пользователей, чужие модели. Каждый тип объекта обслуживается своим **адаптером**, реализующим `ContentAdapterInterface`.
+Архитектура mSearch построена на **адаптерах**: каждый тип объекта обслуживается своим адаптером, реализующим `ContentAdapterInterface`. Интерфейс рассчитан на любые xPDO-объекты — комментарии, товары, пользователей, чужие модели.
+
+::: warning В текущей версии индексируются только ресурсы
+`Indexer::indexResource()` загружает каждый объект как `modResource` по его ID, а через него работают и `$msearch->index()`, и пакетная индексация. Поэтому на деле в индекс попадают только `modResource` и его наследники (например, товары miniShop3). Адаптер для модели, которая не является ресурсом (как в примере с комментариями Tickets ниже), регистрируется, но её объекты корректно не индексируются: индексатор ищет ресурс с тем же ID.
+:::
 
 ## Архитектура
 
@@ -21,15 +25,7 @@ mSearch индексирует не только ресурсы MODX, но и л
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Каждый адаптер:
-
-- Декларирует, какие классы объектов поддерживает (`supports()`).
-- Возвращает идентификатор типа для маршрутизации шаблонов (`getType()`).
-- Указывает поля для индексации и их веса (`getIndexableFields()`).
-- Извлекает текст из полей объекта (`extractContent()`).
-- Выдаёт объекты для пакетной индексации (`getObjects()`, `getTotal()`).
-- Формирует плейсхолдеры для рендера в подсказках и результатах (`getDisplayData()`).
-- Возвращает имена дефолтных чанков (`getDefaultSuggestTpl()`, `getDefaultResultTpl()`).
+Обязанности адаптера описаны в интерфейсе `ContentAdapterInterface` — каждый метод снабжён комментарием.
 
 ## Интерфейс ContentAdapterInterface
 
@@ -81,7 +77,7 @@ interface ContentAdapterInterface
      *
      * Возвращает [id => array_of_placeholders]. Адаптер сам подсвечивает
      * нужные поля при непустом $query, дополняет данные computed-полями
-     * (url, type, idx).
+     * (url, type, class_key, context_key).
      *
      * $options может содержать `element` (имя внешнего сниппета-загрузчика)
      * и `elementProperties` — адаптер сам решает, использовать их или нет.
@@ -102,9 +98,9 @@ interface ContentAdapterInterface
 
 ## Базовый класс AbstractAdapter
 
-Для удобства наследуйтесь от `AbstractAdapter` — он реализует разумные дефолты и предоставляет полезные helper-методы.
+Наследуйтесь от `AbstractAdapter`: он реализует значения по умолчанию и даёт вспомогательные методы.
 
-### Дефолтные реализации
+### Реализации по умолчанию
 
 | Метод | Поведение по умолчанию |
 |-------|------------------------|
@@ -114,7 +110,19 @@ interface ContentAdapterInterface
 | `getDefaultSuggestTpl()` | `'mSearch.suggest.row'` |
 | `getDefaultResultTpl()` | `'mSearch.row'` |
 
-### Helper-методы
+### Обязательные к реализации методы
+
+`AbstractAdapter` не реализует эти методы — их обязан дать наследник:
+
+- `supports(string $className): bool`
+- `getIndexableFields(): array`
+- `extractContent(object $object, string $field): string`
+- `getObjects(array $criteria, int $limit, int $offset): iterable`
+- `getTotal(array $criteria = []): int`
+
+Остальные методы интерфейса имеют рабочие реализации по умолчанию (см. таблицу выше) и переопределяются по необходимости.
+
+### Вспомогательные методы
 
 | Метод | Назначение |
 |-------|------------|
@@ -122,9 +130,12 @@ interface ContentAdapterInterface
 | `parseFieldWeights(string $fields)` | Парсит строку формата `field1:3,field2:1` в `[field => weight]` |
 | `extractTvContent(object $object, string $tvName)` | Извлекает значение TV — поддерживает скаляры и JSON (MIGX) |
 | `flattenArray(array $array)` | Превращает многомерный массив в строку из его строковых leaf-значений |
-| `loadIntros(int[] $ids)` | Батч-загрузка `mse_intro` по списку ID |
+| `loadIntros(int[] $ids)` | Пакетная загрузка `mse_intro` по списку ID |
 | `loadViaElement(string $element, int[] $ids, array $extraProps = [])` | Вызов внешнего сниппета (`runSnippet`) с проверкой существования и валидацией JSON-ответа. Ключи `resources` и `return` всегда переопределяются |
 | `highlight(string $text, string $query, array $options = [])` | Обёртка над `MSearch::highlight()` — возвращает HTML-safe строку (escape + `<mark>`) |
+| `parseTvFields(string $includeTVs, string $tvPrefix = '')` | Разбирает список TV через запятую в имена плейсхолдеров (с префиксом), схлопывает дубли |
+| `highlightableTvFields(array $tvFields, array $extraReserved = [], string $processTVs = '', string $prepareTVs = '', string $tvPrefix = '')` | Отбирает TV, которые можно подсвечивать: исключает зарезервированные поля и те, что отрендерены через `processTVs`/`prepareTVs` |
+| `highlightTvFields(array $data, array $row, array $tvFields, string $query)` | Подсвечивает значения перечисленных TV в `$data` по сырым значениям из `$row`, возвращает изменённую копию |
 
 ### Конструктор
 
@@ -160,9 +171,13 @@ if (class_exists(\MyApp\Model\Article::class)) {
 
 Подробное описание всех событий — см. [Плагин и события](/components/msearch/plugin-and-events).
 
-## Пример: адаптер для комментариев Tickets
+## Пример: адаптер для комментариев Tickets {#tickets-comments-adapter}
 
 Допустим, у вас есть модель `Tickets\Model\TicketComment` и вы хотите индексировать тексты комментариев.
+
+::: warning В текущей версии не индексируется
+`TicketComment` — не ресурс, поэтому с текущим `Indexer` (см. примечание в начале страницы) комментарии в индекс не попадут. Пример показывает контракт адаптера: `getDisplayData()`, чанк подсказки и регистрация работают так, как описано.
+:::
 
 ### Шаг 1. Класс адаптера
 
@@ -265,7 +280,7 @@ class TicketCommentAdapter extends AbstractAdapter
                 'id' => (int) $id,
                 'type' => $this->getType(),
                 'url' => $ticketUrl . '#comment-' . $id,
-                'text' => $this->highlight((string) $row['text'], $query, ['ellipsisLength' => 150]),
+                'text' => $this->highlight((string) $row['text'], $query),
                 'name' => $this->highlight((string) $row['name'], $query),
                 'name_raw' => (string) $row['name'],
                 'createdon' => $row['createdon'],
@@ -338,9 +353,13 @@ switch ($modx->event->name) {
 }
 ```
 
+::: warning
+`$msearch->index()` и `$msearch->removeFromIndex()` принимают ID **ресурса**. В текущей версии вызов с ID комментария проиндексирует или удалит ресурс с тем же ID, а не комментарий.
+:::
+
 ### Шаг 4. Чанк подсказки
 
-Дефолтное имя из адаптера — `mSearch.suggest.comment`. Создайте чанк в админке:
+Имя по умолчанию из адаптера — `mSearch.suggest.comment`. Создайте чанк в админке:
 
 ```fenom
 <a href="{$url}" class="mse-suggest-item mse-suggest-item--comment">
@@ -392,7 +411,7 @@ class MyProductAdapter extends MsProductAdapter
 
 ## Интеграция через внешний сниппет (element)
 
-В сниппете `mSearchForm` можно указать `&element=msProducts` — в этом случае адаптер вместо собственного SQL загружает данные через указанный сниппет. Это даёт доступ ко всем событиям сниппета (например, плагинам скидок miniShop3) и кастомному форматированию.
+В сниппете `mSearchForm` можно указать `&element=msProducts` — в этом случае адаптер вместо собственного SQL загружает данные через указанный сниппет. Это даёт доступ ко всем событиям сниппета (например, плагинам скидок miniShop3) и собственному форматированию.
 
 В адаптере поддержка element-интеграции реализуется через helper `loadViaElement()`:
 
@@ -418,6 +437,8 @@ public function getDisplayData(array $ids, string $query = '', array $options = 
 
 Адаптер сам решает, поддерживает ли он указанный `element` — если нет, можно игнорировать `$options['element']` и всегда идти нативным путём.
 
+Методы `loadNatively()` и `enrich()` в примере — не методы `AbstractAdapter`, а собственные методы адаптера, которые пишет его автор (как в `MsProductAdapter`). Базовый класс даёт только `loadViaElement()`, `loadIntros()` и остальные вспомогательные методы из таблицы выше.
+
 ::: warning Безопасность
 `$element` приходит из конфигурации сниппета `mSearchForm`, хранящейся в кэше MODX. Никогда не передавайте в `loadViaElement()` значение, пришедшее напрямую от клиента — `runSnippet()` исполнит указанный сниппет, и в случае произвольного имени это становится RCE.
 :::
@@ -431,8 +452,8 @@ public function getDisplayData(array $ids, string $query = '', array $options = 
 /** @var \MSearch\MSearch $msearch */
 $msearch = $modx->services->get('msearch');
 
-// Один объект
-$msearch->index($objectId);
+// Один ресурс
+$msearch->index($resourceId);
 
 // Пакетная индексация
 $result = $msearch->indexBatch([
@@ -442,7 +463,7 @@ $result = $msearch->indexBatch([
 // ['indexed' => 95, 'offset' => 100, 'total' => 500, 'done' => false]
 
 // Удаление из индекса
-$msearch->removeFromIndex($objectId);
+$msearch->removeFromIndex($resourceId);
 
 // Полная очистка
 $msearch->clearIndex();
@@ -459,6 +480,7 @@ $results = $msearch->search('купить смартфон', [
     'limit' => 20,
     'offset' => 0,
     'contexts' => ['web'],
+    // 'class_keys' => ['MiniShop3\Model\msProduct'], // фильтр по классам (опционально)
 ]);
 
 $results->getTotal();        // общее количество
@@ -494,9 +516,10 @@ $msearch = $modx->services->get('msearch');
 $highlighted = $msearch->highlight($text, $query, [
     'tagOpen' => '<mark>',
     'tagClose' => '</mark>',
-    'ellipsisLength' => 200,
 ]);
 ```
+
+`highlight()` подсвечивает весь текст без обрезки. Теги по умолчанию — `<mark class="mse-highlight">` и `</mark>`. Опции `ellipsisLength` и `ellipsis` принимаются, но на `highlight()` не влияют.
 
 ::: tip HTML-safe by default
 С версии 1.3.0 `Highlighter` экранирует входной текст через `htmlspecialchars` **до** оборачивания совпадений в `<mark>`. Результат можно безопасно вставлять в DOM через `innerHTML` или выводить в чанк без дополнительного `|escape`.
@@ -522,15 +545,26 @@ ResourceAdapter    (priority 0)    ← фолбэк для всего modResourc
 - В одних таблицах сосуществуют ресурсы, товары, комментарии и любые другие модели.
 - При поиске `Searcher` возвращает `ResultSet`, в котором каждому ID сопоставлен `class_key`.
 - `SearchController` группирует результаты по `class_key` и для каждой группы вызывает свой адаптер с собственным `getDisplayData()` и шаблоном строки.
-- Маршрутизация чанков подсказок прозрачна для пользователя сниппета — товары рисуются `mSearch.suggest.product`, обычные ресурсы — `mSearch.suggest.row`.
+- Маршрутизация чанков подсказок прозрачна для пользователя сниппета (см. «Соглашения по неймингу чанков» ниже).
+
+```mermaid
+flowchart TB
+  RS["ResultSet: ID + class_key"] --> GRP["SearchController: группировка по class_key"]
+  GRP --> A1["modResource → ResourceAdapter"]
+  GRP --> A2["msProduct → MsProductAdapter"]
+  A1 --> GD["getDisplayData()"]
+  A2 --> GD
+  GD --> TPL["Отрисовка чанка адаптера"]
+  TPL --> OUT["Общий список ответа"]
+```
 
 ## Соглашения по неймингу чанков
 
-Дефолтные имена встроенных адаптеров:
+Имена по умолчанию для встроенных адаптеров:
 
 | Адаптер | Suggest | Result |
 |---------|---------|--------|
 | `ResourceAdapter` | `mSearch.suggest.row` | `mSearch.row` |
 | `MsProductAdapter` | `mSearch.suggest.row` | `mSearch.row` |
 
-В версии 1.3.0 все встроенные адаптеры используют **один общий** чанк `mSearch.suggest.row`, который ветвится по плейсхолдеру `{$type}` (`product` / `resource`). Свой адаптер может задать собственное имя через `getDefaultSuggestTpl()` — например `mSearch.suggest.comment` для комментариев.
+В версии 1.3.0 все встроенные адаптеры используют **один общий** чанк `mSearch.suggest.row` — он ветвится по плейсхолдеру `{$type}` (`product` / `resource`). Свой адаптер может задать собственное имя через `getDefaultSuggestTpl()` — например `mSearch.suggest.comment` для комментариев.

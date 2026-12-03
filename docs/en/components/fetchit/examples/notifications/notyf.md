@@ -1,47 +1,60 @@
+---
+title: Notyf
+description: Notyf toasts for FetchIt responses through FetchIt.Message
+---
+
 # Notyf
 
-Another minimal notification library in pure JavaScript with many advantages. Let's integrate [Notyf](https://carlosroso.com/notyf/).
+[Notyf](https://carlosroso.com/notyf/) — lightweight toasts with no dependencies: about 3 KB, with animation and support for screen readers.
 
-- First include the library script and styles; for example via CDN.
+::: warning
+Before FetchIt 4 the library shipped with the package and was turned on with the `fetchit.frontend.default.notifier` setting. That setting now shows the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications), and Notyf is loaded by hand like any other third-party library.
+:::
+
+## Loading
 
 ```html
-<!-- JavaScript -->
-<script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js" defer></script>
-
-<!-- CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css">
+<script src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js" defer></script>
 ```
 
-- Create an instance of the notification class and set [`FetchIt.Message`](/en/components/fetchit/frontend/class#fetchitmessage) as follows:
+## FetchIt.Message
 
 ```js
 document.addEventListener('DOMContentLoaded', () => {
-  const notyf = new Notyf();
+  const notyf = new Notyf({
+    duration: 5000,
+    dismissible: true,
+    position: { x: 'right', y: 'top' },
+  })
+
+  const show = (type, message) => {
+    const text = FetchIt.sanitizeHTML(message).trim()
+    if (text) {
+      notyf.open({ type, message: text })
+    }
+  }
 
   FetchIt.Message = {
-    success(message) {
-      notyf.success(message);
-    },
-    error(message) {
-      notyf.error(message);
-    },
+    success: (message) => show('success', message),
+    error: (message) => show('error', message),
   }
-});
+})
 ```
 
-- Or in your own script file with the `defer` attribute; then you do not need the `DOMContentLoaded` handler and have direct access to the FetchIt class:
+Why the text goes through `sanitizeHTML` and what the empty-string check is for is explained in the [general section](/en/components/fetchit/examples/notifications/#third-party-libraries).
+
+## Your own colours
+
+The `success` and `error` types can be recoloured, or you can add a type of your own:
 
 ```js
-const notyf = new Notyf();
-
-FetchIt.Message = {
-  success(message) {
-    notyf.success(message);
-  },
-  error(message) {
-    notyf.error(message);
-  },
-}
+const notyf = new Notyf({
+  types: [
+    { type: 'success', background: '#16a34a' },
+    { type: 'error', background: '#dc2626', duration: 8000 },
+  ],
+})
 ```
 
-Done! With these steps we integrate **Notyf**.
+Here the error stays longer: it is usually read more carefully.

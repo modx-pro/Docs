@@ -3,31 +3,32 @@ title: Системные настройки
 ---
 # Системные настройки
 
-Все настройки имеют префикс `ms3favorites.` и находятся в пространстве имён **ms3favorites**.
+Префикс всех ключей: `ms3favorites.`. Пространство имён: **ms3favorites**.
 
-**Где изменить:** **Настройки → Системные настройки** — фильтр по пространству имён `ms3favorites`.
+**Где изменить:** **Настройки → Системные настройки**, фильтр по пространству имён `ms3favorites`.
 
 ## Таблица настроек
 
 | Настройка | Описание | По умолчанию | Рекомендации |
 |-----------|----------|--------------|--------------|
-| `ms3favorites.max_items` | Максимум товаров в блоке «Избранное» (`localStorage`/`cookie` и вывод) | `20` | Обычно 20–50, максимум 100. Учитывается в JS, если задан `ms3fConfig` (плагин или `ms3fLexiconScript`). |
-| `ms3favorites.storage_type` | Тип хранилища списка избранного | `localStorage` | `localStorage` — данные в браузере до очистки. `cookie` — общий домен для поддоменов, срок 30 дней. Учитывается в JS через `ms3fConfig`. |
+| `ms3favorites.max_items` | Максимум позиций в списке (`localStorage`/`cookie` и серверный вывод) | `20` | Потолок 100. Читают JS, коннектор без `limit`, а также `ms3Favorites` и `ms3FavoritesPage`, если в вызове пустые `limit` и `pageLimit`. Явный параметр вызова важнее настройки. |
+| `ms3favorites.storage_type` | Тип хранилища списка избранного | `localStorage` | `localStorage` хранит данные в браузере до очистки. `cookie` ставится на текущий хост: `path=/`, `SameSite=Lax`, 30 дней. В обоих режимах JS пишет cookie `ms3_favorites`, если JSON короче 4000 байт, чтобы серверные сниппеты видели гостевые ID. Заметки в эту cookie не попадают. |
 | `ms3favorites.guest_db_enabled` | Сохранять список гостя в БД | `true` | Включить для серверного счётчика, корректных **счётчиков табов** на `/wishlist/` и синхронизации гостя. Идентификация по `session_id`. |
-| `ms3favorites.guest_ttl_days` | Срок хранения записей гостей (дней) | `30` | 0 — не удалять. Учитывается при автоочистке (cron). |
-| `ms3favorites.share_ttl_days` | Срок действия ссылки шаринга (дней) | `90` | 0 — без срока. |
-| `ms3favorites.max_lists` | Максимум списков на пользователя | `10` | Лимит именованных списков (`default`, `gifts`, `plans` и др.). Максимум — 20. |
-| `ms3favorites.comments_enabled` | Включить заметки к элементам | `true` | Показывать textarea для заметок в карточках. При отключении `update_comment` отклоняется. |
+| `ms3favorites.guest_ttl_days` | Срок хранения записей гостей (дней) | `30` | 0: не удалять. Учитывается при автоочистке (cron). |
+| `ms3favorites.share_ttl_days` | Срок действия ссылки шаринга (дней) | `90` | 0: без срока. Ссылка показывает текущий список. Снимка на момент создания нет. |
+| `ms3favorites.share_guests_enabled` | Шаринг списка для гостей | `false` | Вместе с `guest_db_enabled` гость с `session_id` может вызвать `create_share`. Выключено: ссылку создаёт только авторизованный пользователь. |
+| `ms3favorites.max_lists` | Максимум списков на пользователя | `10` | Именованные списки (`default`, `gifts`, `plans` и др.). Число выше 20 режется до 20 и в `favorites.js`, и при sync. |
+| `ms3favorites.comments_enabled` | Включить заметки к элементам | `true` | Показывать textarea для заметок в карточках. Если выключено, `update_comment` отклоняется. Максимальная длина заметки — 500 символов (`MS3F_COMMENT_MAX_LENGTH`). |
 | `ms3favorites.check_resource_availability` | Проверять доступность ресурса перед добавлением | `false` | При включении добавляются только опубликованные и неудалённые ресурсы (`sync`, `copy_share`). |
-| `ms3favorites.list_page` | URL страницы списка (для `ms3FavoritesLists`) | `wishlist/` | Относительный путь для формирования ссылок в списках. |
+| `ms3favorites.list_page` | URL страницы списка (для `ms3FavoritesLists`) | `wishlist/` | Относительный путь для ссылок в списках. Кнопка «Поделиться» настройку не использует: ссылка всегда `/wishlist/share?token=…`. |
 
 ## Область frontend
 
-Настройки подключения CSS/JS и inline-конфига на фронте (плагин **ms3fFrontend**, событие `OnLoadWebDocument`):
+CSS/JS и inline-конфиг на фронте (плагин **ms3fFrontend**, событие `OnLoadWebDocument`):
 
 | Настройка | Описание | По умолчанию | Рекомендации |
 |-----------|----------|--------------|--------------|
-| `ms3favorites.frontend_assets` | JSON-массив путей с плейсхолдерами `[[+cssUrl]]`, `[[+jsUrl]]`, `[[+assetsUrl]]` | `favorites.min.css`, `favorites.min.js` | CSS — в `<head>`, JS — в конце страницы с `defer`, к URL добавляется `?v=filemtime`. Пустой массив `[]` — ничего не подключать. |
+| `ms3favorites.frontend_assets` | JSON-массив путей с плейсхолдерами `[[+cssUrl]]`, `[[+jsUrl]]`, `[[+assetsUrl]]` | `favorites.min.css`, `favorites.min.js` | CSS в `<head>`, JS в конце страницы с `defer`. К URL добавляется `?v=` с датой изменения файла в формате `dmYHi`. Пустой массив `[]`: ничего не подключать. |
 | `ms3favorites.register_global_config` | Вывод inline `window.ms3fLexicon` и `window.ms3fConfig` перед `favorites.js` | `true` | Аналог `ms3_register_global_config` в MiniShop3. При **Нет** подключайте `[[!ms3fLexiconScript]]` в шаблоне. |
 
 Значение **frontend_assets** по умолчанию:
@@ -39,7 +40,7 @@ title: Системные настройки
 ]
 ```
 
-Примеры кастомизации — неминифицированные файлы или отключение автоподключения:
+Свои файлы (неминифицированные) или отключение автоподключения:
 
 ```json
 [
@@ -54,23 +55,15 @@ title: Системные настройки
 
 ## Область в менеджере MODX
 
-В транспортном пакете ключи разделены на области **default** и **frontend**. Логически настройки можно сгруппировать так:
+В транспортном пакете ключи разделены на области **default** и **frontend**. Группы по смыслу:
 
 | Группа | Ключи |
 |--------|--------|
 | Лимиты и хранение | `max_items`, `storage_type`, `max_lists` |
 | Гости и БД | `guest_db_enabled`, `guest_ttl_days` |
-| Шаринг | `share_ttl_days` |
+| Шаринг | `share_ttl_days`, `share_guests_enabled` |
 | Поведение | `comments_enabled`, `check_resource_availability`, `list_page` |
 | Фронтенд | `frontend_assets`, `register_global_config` |
-
-## Рекомендации
-
-- **max_items:** обычно 20–50. Учитывается в JS, если задан `ms3fConfig` (плагин или `ms3fLexiconScript`).
-- **storage_type:** `cookie` — если нужен общий список для поддоменов (срок cookie 30 дней).
-- **guest_db_enabled:** включить для серверного счётчика и **счётчиков табов** на `/wishlist/` у гостей (и синхронизации в БД).
-- **guest_ttl_days:** для регулярной очистки добавьте в cron вызов `cli/cleanup_guests.php`.
-- **share_ttl_days:** `0` — ссылка без срока действия, иначе срок задаётся в днях.
 
 ## Очистка гостевых записей (cron)
 

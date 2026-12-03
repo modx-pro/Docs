@@ -1,43 +1,53 @@
+---
+title: Toastify JS
+description: Toastify JS toasts for FetchIt responses
+---
+
 # Toastify JS
 
-[Toastify JS](https://apvarun.github.io/toastify-js/) is a lightweight library for browser notifications. This example shows how to integrate it.
+[Toastify JS](https://apvarun.github.io/toastify-js/) — simple toasts with no dependencies. The colours are set right in the call.
 
-- First include the library script and styles; for example via CDN:
+## Loading
 
 ```html
-<!-- JavaScript -->
-<script src="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.js" defer></script>
-
-<!-- CSS -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.css">
+<script src="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.js" defer></script>
 ```
 
-- Then set [`FetchIt.Message`](/en/components/fetchit/frontend/class#fetchitmessage) as follows:
+## FetchIt.Message
 
 ```js
 document.addEventListener('DOMContentLoaded', () => {
-  FetchIt.Message = {
-    success(message) {
-      Toastify({ text: message, className: 'success', gravity: 'top' }).showToast();
-    },
-    error(message) {
-      Toastify({ text: message, className: 'error', gravity: 'top' }).showToast();
-    },
+  const colors = {
+    success: 'linear-gradient(135deg, #16a34a, #22c55e)',
+    error: 'linear-gradient(135deg, #b91c1c, #ef4444)',
   }
-});
+
+  const show = (type, message) => {
+    const text = FetchIt.sanitizeHTML(message).trim()
+    if (!text) {
+      return
+    }
+
+    Toastify({
+      text,
+      duration: type === 'error' ? 8000 : 5000,
+      close: true,
+      gravity: 'top',
+      position: 'right',
+      stopOnFocus: true,
+      style: { background: colors[type] },
+      ariaLive: type === 'error' ? 'assertive' : 'polite',
+    }).showToast()
+  }
+
+  FetchIt.Message = {
+    success: (message) => show('success', message),
+    error: (message) => show('error', message),
+  }
+})
 ```
 
-- Or in your own script file with the `defer` attribute; then you do not need the `DOMContentLoaded` handler and have direct access to the FetchIt class:
+Without `style` a success and an error look the same: Toastify has no built-in types.
 
-```js
-FetchIt.Message = {
-  success(message) {
-    Toastify({ text: message, className: 'success', gravity: 'top' }).showToast();
-  },
-  error(message) {
-    Toastify({ text: message, className: 'error', gravity: 'top' }).showToast();
-  },
-}
-```
-
-Done! With these steps we integrate **Toastify JS**.
+Why the text goes through `sanitizeHTML` and what the empty-string check is for is explained in the [general section](/en/components/fetchit/examples/notifications/#third-party-libraries).

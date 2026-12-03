@@ -3,13 +3,19 @@ title: ms3rvLexiconScript
 ---
 # Сниппет ms3rvLexiconScript
 
-Добавляет на страницу скрипт с лексиконом и конфигом для фронтенда. В `window.ms3rvLexicon` и `window.ms3rvConfig` подставляются язык сайта и значение настройки **max_items**.
+Ставит `window.ms3rvLexicon` и `window.ms3rvConfig`.
 
-Подключать **до** скрипта viewed.js, чтобы JS использовал правильные строки и лимит.
+Подключать **до** `viewed.js`, чтобы JS взял строки и лимит из сниппета.
 
 ## Параметры
 
-Сниппет не имеет обязательных параметров; использует текущий контекст и системную настройку `ms3recentlyviewed.max_items`.
+Опциональный **`cultureKey`**: язык лексикона. Пусто — `cultureKey` контекста, затем сайта, затем `en`.
+
+Ключи `ms3rvConfig`: `maxItems`, `storageType`, `cultureKey`, `isAuthenticated`, `userId`.
+
+В `window.ms3rvLexicon` попадает только `empty` (`ms3recentlyviewed_empty`). Подпись карточки `ms3recentlyviewed_item_title` в этот JSON не входит. Сниппеты списка кладут её в плейсхолдер `ms3rv_item_title`.
+
+Сниппет не читает чанк `tplMs3rvLexiconScript`. Разметку он собирает сам: скрытые `#ms3rv-lexicon-data` и `#ms3rv-config-data`, затем короткий script.
 
 ## Использование
 
@@ -25,6 +31,4 @@ title: ms3rvLexiconScript
 
 :::
 
-Если не подключать, viewed.js будет использовать запасные русские фразы. Для мультиязычного сайта вывод лексикона обязателен.
-
-Ключи лексикона (namespace ms3recentlyviewed): например, `ms3recentlyviewed_empty`, `ms3recentlyviewed_item_title` и др.
+Если не подключать, пустой список берёт «Вы ещё ничего не смотрели», хранилище остаётся `localStorage`, лимит в JS равен 20.

@@ -1,26 +1,32 @@
 ---
-title: System settings
+title: Системные настройки
 ---
-# System settings
+# Системные настройки
 
-Settings use the prefix `crawlerdetect.` and are in the **crawlerdetect** namespace.
+Ключи: `crawlerdetect_*`. Пространство имён **crawlerdetect**. Точка в `crawlerdetect.` есть только у плейсхолдера `placeholderPrefix`. У системных настроек её нет.
 
-**Where to change:** **System → System settings** — filter by namespace `crawlerdetect`.
+Путь: **Система → Системные настройки**, фильтр по пространству имён `crawlerdetect`.
 
-## Settings table
+## Таблица настроек
 
-| Setting | Description | Default |
-|---------|-------------|---------|
-| `crawlerdetect_block_message` | Message when form is blocked (bot) | "Failed to submit form. Please try again later." |
-| `crawlerdetect_log_blocked` | Log blocked submissions to MODX system log | Yes |
+| Настройка | Описание | По умолчанию |
+|-----------|----------|--------------|
+| `crawlerdetect_block_message` | Текст при блокировке формы ботом | "Could not submit the form. Please try later." |
+| `crawlerdetect_log_blocked` | Логировать заблокированные отправки в системный журнал MODX | Да |
 
-The block message is output via FormIt placeholder `[[+fi.validation_error_message]]` (MODX) or `{$modx->getPlaceholder('fi.validation_error_message')}` (Fenom). Ensure your form template outputs this placeholder.
+Сообщение пишется в `[[+fi.validation_error_message]]` и в ошибку FormIt с ключом `crawlerdetect` (`$hook->addError`).
 
-## isCrawler snippet properties
+::: info
+Значение по умолчанию: на английском. Администраторы переопределяют его русским текстом через системную настройку.
+:::
 
-| Property | Description | Default |
-|----------|-------------|---------|
-| **userAgent** | User-Agent string to check (if empty — from current request) | — |
-| **placeholderPrefix** | Placeholder prefix for detected bot name | `crawlerdetect.` |
+Если ключа `crawlerdetect_log_blocked` нет в БД, хук пишет лог (запасной вариант `true`, как в transport). В журнал: только `HTTP_USER_AGENT`, не больше 200 символов. Склейки заголовков нет.
 
-Placeholder `crawlerdetect.matches` (or with your prefix) is set to the bot name when detected (useful for debugging).
+## Свойства сниппета isCrawler
+
+| Свойство | Описание | По умолчанию |
+|----------|----------|--------------|
+| **userAgent** | Строка для проверки. Пусто: заголовки JayBizzle (`HTTP_USER_AGENT`, `HTTP_FROM`, `HTTP_SEC_CH_UA` и др.) | нет |
+| **placeholderPrefix** | Префикс плейсхолдера для имени обнаруженного бота | `crawlerdetect.` |
+
+Имя бота: `crawlerdetect.matches` (или ваш префикс). Нужен для отладки.

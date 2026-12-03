@@ -1,39 +1,60 @@
+---
+title: Notiflix.Notify
+description: Notiflix.Notify toasts for FetchIt responses
+---
+
 # Notiflix.Notify
 
-This section shows how to integrate the [Notiflix](https://notiflix.github.io/) library (pure JavaScript) and its [Notify](https://notiflix.github.io/notify) tool.
+[Notiflix](https://notiflix.github.io/) — a set of UI modules in plain JS. Toasts need the [Notify](https://notiflix.github.io/notify) module, which adds its styles by itself.
 
-- For variety we import the script and styles from CDN and set [`FetchIt.Message`](/en/components/fetchit/frontend/class#fetchitmessage) as follows:
+## Loading and FetchIt.Message
+
+The library is loaded as an ES module. Modules run deferred, like `defer`, so `FetchIt` is already available in them and `DOMContentLoaded` is not needed:
 
 ```html
 <script type="module">
-  import Notiflix from 'https://cdn.jsdelivr.net/npm/notiflix@3/+esm';
+  import Notiflix from 'https://cdn.jsdelivr.net/npm/notiflix@3/+esm'
 
-  document.addEventListener('DOMContentLoaded', () => {
-    FetchIt.Message = {
-      success(message) {
-        Notiflix.Notify.success(message);
-      },
-      error(message) {
-        Notiflix.Notify.failure(message);
-      },
+  Notiflix.Notify.init({
+    position: 'right-top',
+    timeout: 5000,
+    clickToClose: true,
+    pauseOnHover: true,
+  })
+
+  const show = (message, display) => {
+    const text = FetchIt.sanitizeHTML(message).trim()
+    if (text) {
+      display(text)
     }
-  });
+  }
+
+  FetchIt.Message = {
+    success: (message) => show(message, (text) => Notiflix.Notify.success(text)),
+    error: (message) => show(message, (text) => Notiflix.Notify.failure(text)),
+  }
 </script>
 ```
 
-- Or in your own script file with the `defer` attribute; then you do not need the `DOMContentLoaded` handler and have direct access to the FetchIt class:
+The module has to come after the FetchIt script in the HTML. The plugin puts that script in `<head>`, so it is enough to place the module lower, before `</body>` for example.
+
+Why the text goes through `sanitizeHTML` and what the empty-string check is for is explained in the [general section](/en/components/fetchit/examples/notifications/#third-party-libraries).
+
+## Loading indicator
+
+Notiflix also has the [Loading](https://notiflix.github.io/loading) module — a dimmed page with a spinner while the form is being sent. Show it on [`fetchit:before`](/en/components/fetchit/frontend/events#fetchitbefore) and remove it on `fetchit:success` and `fetchit:error`:
 
 ```js
-import Notiflix from 'https://cdn.jsdelivr.net/npm/notiflix@3/+esm';
+// In the same module, after the import
+document.addEventListener('fetchit:before', (e) => {
+  if (!e.defaultPrevented) {
+    Notiflix.Loading.circle()
+  }
+})
 
-FetchIt.Message = {
-  success(message) {
-    Notiflix.Notify.success(message);
-  },
-  error(message) {
-    Notiflix.Notify.failure(message);
-  },
+for (const name of ['fetchit:success', 'fetchit:error']) {
+  document.addEventListener(name, () => Notiflix.Loading.remove())
 }
 ```
 
-Done! With these steps we integrate **Notiflix.Notify**.
+`Notiflix` from the `import` is visible only inside the module, so the code goes there too. Load the module after client-side validation: if validation cancels the submission, `e.defaultPrevented` is already `true`. More on this in the [submit indicator](/en/components/fetchit/examples/scenarios/loading) example.

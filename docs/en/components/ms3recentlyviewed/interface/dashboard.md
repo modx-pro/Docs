@@ -3,19 +3,31 @@ title: Dashboard
 ---
 # Dashboard
 
-The **Dashboard** tab under **Extras → ms3RecentlyViewed** shows summary metrics for product views. Tab content scrolls when needed.
+The **Dashboard** tab in the **Recently Viewed** menu.
 
 ## KPI cards
 
-- **Total views** — total records in history. Tooltip: for today, week, month (visually distinct: today — primary, week — green, month — gray). Spacing between period blocks.
-- **Unique products** — number of unique products that were viewed.
-- **Unique users** — number of unique visitors (user_id or session_id).
-- **Average per user** — average views per visitor.
+Labels on screen:
 
-Card titles are emphasized for readability.
+- **Total views** — row count in `ms3recentlyviewed_items`
+- **Unique products** — `COUNT(DISTINCT product_id)`
+- **Unique users** — logged-in users by `user_id`, guests by `session_id` when that column exists
+- **Avg per user** — total views divided by the unique user count
+
+A period row sits under the grid. These are separate counters, not a card tooltip.
+
+- **today** — `DATE(viewed_at) = CURDATE()`
+- **this week** — the last 7 days (`INTERVAL 7 DAY`)
+- **this month** — the last 30 days (`INTERVAL 30 DAY`)
 
 ## Top viewed products (Top 10)
 
-Table of the 10 most viewed products: rank (#), ID, title, view count. Sortable by all columns including #; rank updates when order changes. No pagination. **Refresh** button reloads data.
+Ten products with the most rows in `ms3recentlyviewed_items`. The query keeps only IDs that exist in `ms3_products`.
 
-Data is taken from `ms3recentlyviewed_items` (when archiving is enabled — from summary table `ms3recentlyviewed_monthly`).
+- Columns: rank (#), ID, title, view count
+- Sortable by all columns including #
+- Rank updates when order changes
+- No pagination
+- A refresh icon with the tooltip **Refresh dashboard** reloads the data
+
+KPI, top and history read `ms3recentlyviewed_items`. Archive appends a summary to `ms3recentlyviewed_monthly` and does not drop detail rows. TTL (`ttl_days`) removes old `items`, not the archive.

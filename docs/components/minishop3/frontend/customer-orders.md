@@ -3,12 +3,14 @@ title: История заказов
 ---
 # История заказов
 
+![ЛК: история заказов](/components/minishop3/screenshots/fe-customer-orders.png)
+
 Страница истории заказов покупателя. Отображает список всех заказов с фильтрацией по статусу и пагинацией, а также детальную информацию о конкретном заказе.
 
 ## Структура страницы
 
 | Компонент | Файл | Назначение |
-|-----------|------|------------|
+| --- | --- | --- |
 | Базовый layout | `tpl.msCustomer.base` | Общая обёртка с sidebar |
 | Боковая панель | `tpl.msCustomer.sidebar` | Навигация ЛК |
 | Список заказов | `tpl.msCustomer.orders` | Таблица заказов |
@@ -27,7 +29,7 @@ title: История заказов
 ### Параметры
 
 | Параметр | По умолчанию | Описание |
-|----------|--------------|----------|
+| --- | --- | --- |
 | **service** | | Тип сервиса (`orders`) |
 | **tpl** | `tpl.msCustomer.orders` | Чанк списка заказов |
 | **orderTpl** | `tpl.msCustomer.order.row` | Чанк строки заказа |
@@ -39,7 +41,7 @@ title: История заказов
 ## Режимы работы
 
 | URL | Режим | Описание |
-|-----|-------|----------|
+| --- | --- | --- |
 | `/cabinet/orders/` | Список | Таблица заказов |
 | `/cabinet/orders/?order=550e8400-...` | Детали | Информация о заказе по UUID |
 | `/cabinet/orders/?status=2` | Фильтр | Заказы со статусом 2 |
@@ -76,19 +78,28 @@ title: История заказов
 {/if}
 ```
 
+### Хуки отмены
+
+| Хук | Когда | Данные |
+| --- | --- | --- |
+| `beforeCancelOrder` | После подтверждения в диалоге, перед вызовом API. Установите `hookData.cancel = true`, чтобы отменить действие | `{ orderId }` |
+| `afterCancelOrder` | После ответа API, до показа результата | `{ orderId, response }` |
+
+Полный список JS-хуков — в разделе [Frontend JS — хуки](/components/minishop3/development/frontend-js).
+
 ### Системные настройки
 
 | Настройка | По умолчанию | Описание |
-|-----------|--------------|----------|
+| --- | --- | --- |
 | `ms3_customer_cancel_allowed_statuses` | `2,3` | ID статусов, при которых разрешена отмена |
-| `ms3_status_canceled` | `0` | ID статуса, в который переводится отменённый заказ |
+| `ms3_status_canceled` | `5` | ID статуса, в который переводится отменённый заказ |
 
 ## Плейсхолдеры списка заказов
 
 ### В чанке tpl.msCustomer.orders
 
 | Плейсхолдер | Тип | Описание |
-|-------------|-----|----------|
+| --- | --- | --- |
 | `{$orders}` | string | Отрендеренные строки заказов (HTML) |
 | `{$orders_count}` | int | Заказов на странице |
 | `{$total}` | int | Всего заказов |
@@ -96,14 +107,16 @@ title: История заказов
 | `{$pagination}` | array | Данные пагинации |
 | `{$customer}` | array | Данные покупателя |
 | `{$api_url}` | string | URL API для JS-операций |
+| `{$assets_url}` | string | URL папки компонента для JS/CSS |
+| `{$page_url}` | string | URL страницы списка заказов |
 
 ### В чанке tpl.msCustomer.order.row
 
 | Плейсхолдер | Тип | Описание |
-|-------------|-----|----------|
+| --- | --- | --- |
 | `{$id}` | int | ID заказа |
 | `{$uuid}` | string | UUID заказа (для URL) |
-| `{$num}` | string | Номер заказа (MS-00015) |
+| `{$num}` | string | Номер заказа: дата по `ms3_order_format_num` плюс разделитель и счётчик, например `2610/5` |
 | `{$createdon_formatted}` | string | Дата создания |
 | `{$cost_formatted}` | string | Сумма заказа |
 | `{$status_id}` | int | ID статуса |
@@ -179,7 +192,7 @@ title: История заказов
                 <ul class="pagination justify-content-center">
                     {if $pagination.has_prev}
                     <li class="page-item">
-                        <a class="page-link" href="?offset={$pagination.prev_offset}">
+                        <a class="page-link" href="{$pagination.prev_url}">
                             {'ms3_customer_orders_prev' | lexicon}
                         </a>
                     </li>
@@ -187,7 +200,7 @@ title: История заказов
 
                     {foreach $pagination.pages as $page}
                     <li class="page-item {if $page.active}active{/if}">
-                        <a class="page-link" href="?offset={$page.offset}">
+                        <a class="page-link" href="{$page.url}">
                             {$page.num}
                         </a>
                     </li>
@@ -195,7 +208,7 @@ title: История заказов
 
                     {if $pagination.has_next}
                     <li class="page-item">
-                        <a class="page-link" href="?offset={$pagination.next_offset}">
+                        <a class="page-link" href="{$pagination.next_url}">
                             {'ms3_customer_orders_next' | lexicon}
                         </a>
                     </li>
@@ -266,14 +279,14 @@ title: История заказов
 ### В чанке tpl.msCustomer.order.details
 
 | Плейсхолдер | Тип | Описание |
-|-------------|-----|----------|
+| --- | --- | --- |
 | `{$order}` | array | Данные заказа |
 | `{$order.id}` | int | ID заказа |
 | `{$order.num}` | string | Номер заказа |
 | `{$order.status_name}` | string | Название статуса |
 | `{$order.status_color}` | string | Цвет статуса |
 | `{$order.createdon_formatted}` | string | Дата создания |
-| `{$order.comment}` | string | Комментарий к заказу |
+| `{$order.order_comment}` | string | Комментарий к заказу |
 | `{$order.can_cancel}` | bool | Можно ли отменить заказ |
 | `{$products}` | array | Товары заказа |
 | `{$delivery}` | array | Способ доставки |
@@ -281,11 +294,12 @@ title: История заказов
 | `{$address}` | array | Адрес доставки |
 | `{$total}` | array | Итоги заказа |
 | `{$customer}` | array | Данные покупателя |
+| `{$assets_url}` | string | URL папки компонента для JS/CSS |
 
 ### Товар в заказе ({$products})
 
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `{$product.product_id}` | ID товара |
 | `{$product.pagetitle}` | Название |
 | `{$product.article}` | Артикул |
@@ -299,7 +313,7 @@ title: История заказов
 ### Итоги ({$total})
 
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `{$total.cost}` | Итого к оплате |
 | `{$total.cart_cost}` | Стоимость товаров |
 | `{$total.delivery_cost}` | Стоимость доставки |
@@ -497,13 +511,13 @@ title: История заказов
     </div>
 
     {* Комментарий *}
-    {if $order.comment}
+    {if $order.order_comment}
     <div class="card shadow-sm mb-4">
         <div class="card-header bg-light">
             <h6 class="mb-0">{'ms3_frontend_comment' | lexicon}</h6>
         </div>
         <div class="card-body">
-            <p class="mb-0">{$order.comment}</p>
+            <p class="mb-0">{$order.order_comment}</p>
         </div>
     </div>
     {/if}
@@ -519,15 +533,17 @@ title: История заказов
     'current_page' => 1,     // Текущая страница
     'limit' => 20,           // На странице
     'offset' => 0,           // Смещение
-    'pages' => [             // Список страниц
-        ['num' => 1, 'offset' => 0, 'active' => true],
-        ['num' => 2, 'offset' => 20, 'active' => false],
-        ['num' => 3, 'offset' => 40, 'active' => false],
+    'pages' => [             // Список страниц (url — абсолютный, формирует enrichPaginationWithUrls)
+        ['num' => 1, 'offset' => 0, 'active' => true, 'url' => 'https://site/cabinet/orders/'],
+        ['num' => 2, 'offset' => 20, 'active' => false, 'url' => 'https://site/cabinet/orders/?offset=20'],
+        ['num' => 3, 'offset' => 40, 'active' => false, 'url' => 'https://site/cabinet/orders/?offset=40'],
     ],
     'has_prev' => false,     // Есть предыдущая
     'has_next' => true,      // Есть следующая
     'prev_offset' => 0,      // Смещение предыдущей
     'next_offset' => 20,     // Смещение следующей
+    'prev_url' => '...',     // URL предыдущей — только при has_prev
+    'next_url' => 'https://site/cabinet/orders/?offset=20', // URL следующей — только при has_next
 ]
 ```
 
@@ -544,7 +560,7 @@ title: История заказов
 ## Системные настройки
 
 | Настройка | Описание |
-|-----------|----------|
+| --- | --- |
 | `ms3_customer_orders_page_id` | ID страницы заказов |
 | `ms3_customer_cancel_allowed_statuses` | ID статусов, при которых разрешена отмена (через запятую) |
 | `ms3_status_canceled` | ID статуса отменённого заказа |
@@ -552,7 +568,7 @@ title: История заказов
 ## CSS-классы
 
 | Класс | Элемент |
-|-------|---------|
+| --- | --- |
 | `.ms3-customer-orders` | Контейнер списка заказов |
 | `.ms3-customer-order-details` | Контейнер деталей |
 | `.ms3-order-table` | Таблица заказов |

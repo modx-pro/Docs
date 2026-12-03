@@ -1,54 +1,78 @@
 ---
-title: Integration
+title: Интеграция
 ---
-# Integration
+# Интеграция
 
-Form protection, hiding content from bots, and typical CrawlerDetect usage.
+## Защита форм от спама
 
-## Form spam protection
+### Как это работает
 
-### How it works
+1. Пользователь отправляет форму.
+2. FormIt запускает preHook `crawlerDetectBlock` **до** валидации и отправки.
+3. Если `isCrawler` определяет запрос как бот (заголовки JayBizzle, не только User-Agent), форма не обрабатывается. Показывается сообщение из настройки.
+4. Если человек, форма обрабатывается как обычно.
 
-1. User submits the form.
-2. FormIt runs preHook `crawlerDetectBlock` **before** validation and send.
-3. If User-Agent is a bot → form is not processed; message from settings is shown.
-4. If human → form is processed as usual.
+```mermaid
+sequenceDiagram
+  participant U as Посетитель
+  participant F as FormIt
+  participant H as crawlerDetectBlock
+  participant S as CrawlerDetectService
+  U->>F: POST формы
+  F->>H: preHook
+  H->>S: isCrawler
+  alt бот
+    S-->>H: true
+    H-->>F: ошибка crawlerdetect
+    F-->>U: fi.validation_error_message
+  else человек
+    S-->>H: false
+    H-->>F: ok
+    F->>F: validate и hooks
+  end
+```
 
-See [crawlerDetectBlock](snippets/crawlerDetectBlock).
+[crawlerDetectBlock](snippets/crawlerDetectBlock)
 
-### Regular form (FormIt)
+Сервис в PHP: `$modx->services->get('CrawlerDetect\\CrawlerDetectService')`. Методы: `isCrawler($ua = null)` и `getMatches()`. Без класса в vendor метод возвращает `false` без записи в журнал.
 
-Add `crawlerDetectBlock` to FormIt’s `&preHooks`. If you have other preHooks, list them comma-separated:
+::: warning
+При ошибке загрузки сервиса CrawlerDetect preHook возвращает `true`, форма отправляется. Fail‑open поведение обеспечивает доступность форм даже при проблемах с компонентом.
+:::
+
+### Обычная форма (FormIt)
+
+Включите `crawlerDetectBlock` в параметр `&preHooks` FormIt. Другие preHooks перечислите через запятую.
 
 ::: code-group
 
 ```modx
-&preHooks=`crawlerDetectBlock,otherHook`
+&preHooks=`crawlerDetectBlock,другойХук`
 ```
 
 ```fenom
-'preHooks' => 'crawlerDetectBlock,otherHook'
+'preHooks' => 'crawlerDetectBlock,другойХук'
 ```
 
 :::
 
-### AJAX form (FetchIt)
+### AJAX-форма (FetchIt)
 
-FetchIt processes forms via FormIt on the server. To protect the form:
+FetchIt обрабатывает формы через FormIt на сервере.
 
-1. In FetchIt config set the URL/page where FormIt is called.
-2. In that page’s FormIt call add `&preHooks=`crawlerDetectBlock``.
-3. When a bot is blocked FetchIt gets an error response and shows the message from `crawlerdetect_block_message`.
+1. В конфигурации FetchIt укажите URL или страницу, где вызывается FormIt.
+2. В вызов FormIt на этой странице добавьте ``&preHooks=`crawlerDetectBlock` ``.
+3. При блокировке ботом FetchIt получит ответ с ошибкой и покажет сообщение из настройки `crawlerdetect_block_message`.
 
-### AJAX form (SendIt)
+### AJAX-форма (SendIt)
 
-SendIt uses FormIt; parameters are set in presets (file from **si_path_to_presets**). To protect the form:
+SendIt обрабатывает формы через FormIt. Параметры задаются в пресетах (файл из настройки **si_path_to_presets**).
 
-1. Open your presets file (your copy, not the default `core/components/sendit/presets/sendit.inc.php` — it is overwritten on SendIt update).
-2. Add `preHooks` with `crawlerDetectBlock` to the needed preset.
-3. When a bot is blocked SendIt returns an error and shows the message from CrawlerDetect settings.
+1. Откройте свою копию файла пресетов. Не правьте стандартный `core/components/sendit/presets/sendit.inc.php`: при обновлении SendIt он перезаписывается.
+2. Добавьте в нужный пресет `preHooks` с `crawlerDetectBlock`.
+3. При блокировке ботом SendIt вернёт ошибку и покажет сообщение из настроек CrawlerDetect.
 
-**Preset example:**
+**Пример пресета:**
 
 ```php
 return [
@@ -56,20 +80,20 @@ return [
     'preHooks' => 'crawlerDetectBlock',
     'hooks' => 'email,FormItSaveForm',
     'validate' => 'name:required,email:email:required',
-    'emailTo' => 'manager@site.com',
-    'emailSubject' => 'Contact form',
+    'emailTo' => 'manager@site.ru',
+    'emailSubject' => 'Обратная связь',
     // ...
   ],
 ];
 ```
 
-If `preHooks` already exists, add comma-separated: `'preHooks' => 'crawlerDetectBlock,otherHook'`.
+Если `preHooks` уже есть, перечислите через запятую: `'preHooks' => 'crawlerDetectBlock,другойХук'`.
 
-## Hiding content from bots
+## Скрытие контента от ботов
 
-Snippet **isCrawler** returns `"1"` (bot) or `"0"` (not bot). Call it **uncached** and use for conditional output.
+Сниппет **isCrawler** возвращает `"1"` (бот) или `"0"` (не бот). Вызывайте без кэша.
 
-### Widget for humans only
+### Виджет только для людей
 
 ::: code-group
 
@@ -85,7 +109,7 @@ Snippet **isCrawler** returns `"1"` (bot) or `"0"` (not bot). Call it **uncached
 
 :::
 
-### Analytics for humans only
+### Аналитика только для людей
 
 ::: code-group
 
@@ -101,21 +125,21 @@ Snippet **isCrawler** returns `"1"` (bot) or `"0"` (not bot). Call it **uncached
 
 :::
 
-See [isCrawler](snippets/isCrawler).
+[isCrawler](snippets/isCrawler)
 
-## Typical scenarios
+## Типовые сценарии
 
-### Contact form
+### Контактная форма
 
-Add `crawlerDetectBlock` to FormIt preHooks. See [Quick start](quick-start).
+Включите `crawlerDetectBlock` в preHooks FormIt. См. [Быстрый старт](quick-start).
 
-### Multiple forms on the site
+### Несколько форм на сайте
 
-Use the same preHook for all forms. Add `crawlerDetectBlock` to `&preHooks` in each FormIt call.
+В каждом вызове FormIt включите `crawlerDetectBlock` в `&preHooks`.
 
-### “N users online” counter
+### Счётчик «N человек на сайте»
 
-Run the counter snippet only when the visitor is not a bot:
+Вызывайте сниппет счётчика, только если посетитель не бот:
 
 ::: code-group
 
@@ -131,15 +155,13 @@ Run the counter snippet only when the visitor is not a bot:
 
 :::
 
-### “Request a call” form (FetchIt)
+### Форма «Заказать звонок» (FetchIt)
 
-1. Ensure FetchIt is configured to call FormIt on the server.
-2. In FormIt on the target page add `&preHooks=`crawlerDetectBlock``.
-3. When a bot is blocked FetchIt shows the message from CrawlerDetect settings.
+Те же шаги, что у [AJAX-формы (FetchIt)](#ajax-форма-fetchit).
 
-### E‑commerce — “Viewing this product”
+### E-commerce: счётчик «Смотрят этот товар»
 
-Exclude bots from product view count:
+Не учитывать ботов в счётчике просмотров товара:
 
 ::: code-group
 

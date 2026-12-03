@@ -1,11 +1,16 @@
 ---
 title: Localizator
 description: Language versions and satellites without contexts — auto-translation of resource fields and lexicons, SEO
+categories: utilities
+popular: true
 logo: https://modstore.pro/assets/extras/localizator/logo.png
 author: modx-pro
 modstore: https://modstore.pro/packages/utilities/localizator
 repository: https://github.com/modx-pro/localizator
 
+compatibility:
+  - modx2
+  - php74
 items: [
   { text: 'Quick start', link: 'quick-start' },
   { text: 'System settings', link: 'settings' },
@@ -21,6 +26,8 @@ items: [
 # Localizator
 
 Component for creating language versions and satellites without contexts: automatic translation of resource fields (including TVs and SEO), auto-translation of lexicons. Works via “localization” pseudo-contexts (e.g. site.com/ and site.com/en/).
+
+For MODX Revolution 3 use [Localizator3](/components/localizator3/).
 
 ## Features
 

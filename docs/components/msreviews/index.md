@@ -1,18 +1,24 @@
 ---
 title: msReviews
 description: Отзывы, рейтинг, Q&A и JSON-LD для MiniShop3
-author: ibochkarev
+author: Ibochkarev
 logo: https://modstore.pro/assets/extras/msreviews/logo.png
 modstore: https://modstore.pro/packages/ecommerce/msreviews
 dependencies: miniShop3
-categories: minishop3
+categories: catalog
 
+compatibility:
+  - modx3
+  - php82
+  - minishop3
+  - vue3
 items: [
   {
     text: 'Начало работы',
     link: 'quick-start',
     items: [
       { text: 'Быстрый старт', link: 'quick-start' },
+      { text: 'Обновление до 1.2', link: 'upgrade-1.2' },
       { text: 'Системные настройки', link: 'settings' },
     ],
   },
@@ -66,16 +72,16 @@ items: [
 
 # msReviews
 
-**msReviews** — дополнение для [MODX Revolution 3](https://modx.com/) и [MiniShop3](/components/minishop3/): отзывы 1–5★, Q&A, фото к отзывам, подтверждённая покупка, JSON-LD и Vue-админка модерации.
+Дополнение для [MODX Revolution 3](https://modx.com/) и [MiniShop3](/components/minishop3/). Отзывы 1–5★, Q&A, фото к отзывам, подтверждённая покупка, JSON-LD и Vue-админка модерации.
 
-С чего начать: [Быстрый старт](quick-start).
+Старт: [Быстрый старт](quick-start).
 
 ## Минимальный путь на витрине
 
-1. Установить **MiniShop3** и **msReviews** через ModStore.
-2. На шаблоне **msProduct** вывести блок сниппетов (см. [Быстрый старт](quick-start#шаг-2-блок-на-карточке-товара)).
+1. Установите **MiniShop3** и **msReviews** через ModStore.
+2. На шаблоне **msProduct** выведите блок сниппетов (см. [Быстрый старт](quick-start#шаг-2-блок-на-карточке-товара)).
 3. В **Системные настройки** (namespace `msreviews`) задайте статусы заказа для писем и правила модерации.
-4. **Настройки → Очистить кэш** и открыть карточку товара.
+4. **Настройки → Очистить кэш** и откройте карточку товара.
 5. Модерация: **Extras → msReviews**.
 
 ## Быстрые ссылки
@@ -83,6 +89,7 @@ items: [
 | Нужно | Документ |
 | --- | --- |
 | Установить и вывести блок на странице товара | [Быстрый старт](quick-start) |
+| Переход с 1.1 на 1.2 | [Обновление до 1.2](upgrade-1.2) |
 | Все ключи `msreviews_*` | [Системные настройки](settings) |
 | Как собрать блок на карточке | [Интеграция](integration) |
 | Карточка товара | [Страница товара](frontend/product) |
@@ -103,7 +110,7 @@ items: [
 - **Verified purchase** — метка по токену из письма после заказа MS3
 - **UGC** — плюсы/минусы, сценарий, вариант, «рекомендую», фото, оценки по критериям
 - **Engagement** — «полезно», правка и удаление своего отзыва
-- **CMP** — дашборд, модерация, медиа, CSV import/export, очередь писем
+- **CMP** — дашборд, модерация, ручное добавление и правка отзывов и вопросов, медиа, CSV import/export, очередь писем
 
 ## Системные требования
 
@@ -113,11 +120,12 @@ items: [
 | PHP | 8.2+ |
 | MiniShop3 | 1.0+ |
 | VueTools | 1.1.2+ (только CMP) |
-| pdoTools | 3.x (для Fenom и pdoPage) |
+| pdoTools | 3.0+ (обязателен: чанки на Fenom, пагинация pdoPage) |
 
 ### Зависимости
 
 - **[MiniShop3](/components/minishop3/)** — товары `msProduct`, заказы, verified purchase
+- **[pdoTools](/components/pdotools/) 3.0+** — отрисовка чанков витрины. Без него сниппеты вернут пустую строку
 
 ### Опционально
 
@@ -127,14 +135,14 @@ items: [
 
 1. [Подключите ModStore](https://modstore.pro/info/connection).
 2. **Extras → Installer → Download Extras** — **msReviews** → **Download** → **Install**.
-3. Убедитесь, что установлен **MiniShop3** и **VueTools**.
+3. Убедитесь, что установлены **MiniShop3**, **pdoTools 3.0+** и **VueTools** (для CMP).
 4. **Настройки → Очистить кэш**.
 
 ## Термины
 
 | Термин | Описание |
 | --- | --- |
-| **product_id** | ID товара MS3 (`ms3_product.id`), на странице товара обычно совпадает с id ресурса |
+| **product_id** | ID ресурса (`site_content.id`). На карточке товара MS3 совпадает с id товара. В CMP с **1.2.1** отзыв можно привязать к любому неудалённому ресурсу |
 | **display_avg** | Рейтинг для сортировки топа (алгоритм Wilson или среднее) |
 | **verified** | Отзыв с подтверждённой покупкой по токену заказа |
 | **Готовые блоки** | `msReviewsHub`, `msReviewsTabbed`, `msReviewsFilters` — вместо ручной сборки по частям |

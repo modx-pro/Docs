@@ -1,11 +1,15 @@
 ---
 title: Reactions
 description: Универсальная система реакций для MODX 3 — лайки, наборы в стиле GitHub, топы и trending на любом объекте
-author: ibochkarev
-repository: https://github.com/Ibochkarev/Reactions
+categories: catalog
+author: Ibochkarev
 logo: https://modstore.pro/assets/extras/reactions/logo.png
-categories: utilities
+modstore: https://modstore.pro/packages/ecommerce/reactions
+repository: https://github.com/Ibochkarev/Reactions
 
+compatibility:
+  - modx3
+  - php82
 items: [
   {
     text: 'Начало работы',
@@ -72,7 +76,7 @@ items: [
 | Требование | Версия |
 | --- | --- |
 | MODX Revolution | 3.0+ |
-| PHP | 8.2–8.4 |
+| PHP | 8.2+ |
 | СУБД | MySQL / MariaDB (InnoDB) |
 
 ## Установка

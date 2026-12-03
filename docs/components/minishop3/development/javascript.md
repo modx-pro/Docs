@@ -4,54 +4,52 @@ description: Headless JavaScript API для программной работы 
 ---
 # JavaScript API
 
-Headless API для программного взаимодействия с MiniShop3 без привязки к DOM.
+Headless API для работы с корзиной, заказом и покупателем без привязки к DOM.
 
 ## Архитектура
 
-MiniShop3 использует двухуровневую архитектуру:
+Два слоя: UI для серверной разметки и headless-ядро.
 
-```
-┌─────────────────────────────────────────────────┐
-│                    ms3.js                        │  ← Точка входа, автоинициализация
-├─────────────────────────────────────────────────┤
-│                  UI Layer                        │  ← DOM-привязки для SSR
-│     CartUI.js │ OrderUI.js │ CustomerUI.js      │
-├─────────────────────────────────────────────────┤
-│                 API Core                         │  ← Headless ядро
-│  ApiClient.js │ TokenManager.js │ hooks.js      │
-│  CartAPI.js │ OrderAPI.js │ CustomerAPI.js      │
-└─────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  ms3["ms3.js — точка входа, автоинициализация"]
+
+  subgraph ui ["UI Layer — DOM-привязки для SSR"]
+    CartUI[CartUI.js]
+    OrderUI[OrderUI.js]
+    CustomerUI[CustomerUI.js]
+  end
+
+  subgraph core ["API Core — headless ядро"]
+    ApiClient[ApiClient.js]
+    TokenManager[TokenManager.js]
+    Hooks[hooks.js]
+    CartAPI[CartAPI.js]
+    OrderAPI[OrderAPI.js]
+    CustomerAPI[CustomerAPI.js]
+  end
+
+  ms3 --> ui
+  ui --> core
 ```
 
 ### API Core (Headless)
 
-Независимое ядро без привязки к DOM:
-
-- **ApiClient.js** — HTTP-клиент для запросов к серверу
-- **TokenManager.js** — управление токенами авторизации
-- **CartAPI.js** — методы работы с корзиной
-- **OrderAPI.js** — методы работы с заказом
-- **CustomerAPI.js** — методы работы с покупателем
-- **hooks.js** — система хуков для расширения
+Ядро без DOM: `ApiClient.js`, `TokenManager.js`, `CartAPI.js`, `OrderAPI.js`, `CustomerAPI.js`, `hooks.js`.
 
 ### UI Layer (SSR)
 
-DOM-привязки для работы с серверной разметкой:
-
-- **CartUI.js** — обработчики форм корзины, рендеринг
-- **OrderUI.js** — обработчики форм заказа
-- **CustomerUI.js** — обработчики форм покупателя
-- **ProductCardUI.js** — переключение состояний карточек товаров
+Привязки к серверной разметке: `CartUI.js` (формы корзины и отрисовка), `OrderUI.js`, `CustomerUI.js`, `ProductCardUI.js`.
 
 ## Подключение
 
 ### Полное (по умолчанию)
 
-Плагин MiniShop3 автоматически подключает все скрипты. Управление через системную настройку `ms3_frontend_assets`.
+Плагин MiniShop3 сам подключает все скрипты. Список файлов задаёт настройка `ms3_frontend_assets`.
 
 ### Минимальное (только Headless)
 
-Для SPA-приложений (Vue, React, Svelte) подключите только ядро:
+Для SPA (Vue, React, Svelte) подключите только ядро:
 
 ```html
 <script src="/assets/components/minishop3/js/web/modules/hooks.js"></script>
@@ -67,13 +65,13 @@ DOM-привязки для работы с серверной разметко�
 ```javascript
 // Конфигурация
 const config = {
-  apiUrl: '/assets/components/minishop3/api.php',
+  actionUrl: '/assets/components/minishop3/api.php',
   tokenName: 'ms3_token'
 }
 
 // Инициализация ядра
 const tokenManager = new TokenManager(config)
-const apiClient = new ApiClient({ baseUrl: config.apiUrl, tokenManager })
+const apiClient = new ApiClient({ baseUrl: config.actionUrl, tokenManager })
 tokenManager.setApiClient(apiClient)
 
 // Получение токена
@@ -85,19 +83,25 @@ const order = new OrderAPI(apiClient)
 const customer = new CustomerAPI(apiClient)
 
 // Готово к использованию
-const response = await ms3.cartAPI.add(123, 2, { color: 'red' })
+const response = await cart.add(123, 2, { color: 'red' })
 ```
 
 ## Глобальные объекты
 
-При стандартном подключении доступны:
+При стандартном подключении:
 
 | Объект | Описание |
-|--------|----------|
+| --- | --- |
 | `window.ms3` | Главный объект со всеми модулями |
 | `window.ms3Hooks` | Система хуков |
 | `window.ms3Message` | Уведомления (если подключён UI) |
 | `window.ms3Config` | Конфигурация с сервера |
+
+::: warning `ms3Config` можно отключить настройкой
+При `ms3_register_global_config = false` объект на страницу не выводится. А сниппеты `msCart` и `msOrderTotal` в любом случае печатают строку `ms3Config.render.cart.push(…)` — она регистрирует токен отрисовки и обращается к объекту без проверки. В консоли появится `ReferenceError: ms3Config is not defined`. Перерисовка корзины и виджета итогов перестанет работать.
+
+По умолчанию настройка включена. Выключайте её, только если конфиг выводится своим кодом.
+:::
 
 ```javascript
 // Использование через глобальный объект
@@ -108,21 +112,22 @@ await ms3.customerAPI.updateProfile({ email: 'new@example.com' })
 
 ## CartAPI
 
-API для работы с корзиной.
+Методы корзины.
 
 ### Методы
 
-#### get()
+#### get(params)
 
-Получить содержимое корзины.
+Получить содержимое корзины. Единственный параметр — `include_thumbs`: с ним в каждой позиции появляется поле `thumb`.
 
 ```javascript
 const response = await ms3.cartAPI.get()
+const withThumbs = await ms3.cartAPI.get({ include_thumbs: 1 })
 
 // response:
 {
   success: true,
-  message: "ms3_cart_get_success",
+  message: "Данные корзины получены",
   data: {
     cart: {
       // Объект, где ключ — product_key
@@ -144,6 +149,22 @@ const response = await ms3.cartAPI.get()
         }
       }
     },
+    items: [
+      // Тот же состав массивом, с плоскими old_price, discount_price и discount_cost
+      {
+        product_key: "ms43ce202fd27c84c28230cc771328e37f",
+        product_id: 152248,
+        name: "Название товара",
+        count: 2,
+        price: 148343,
+        cost: 296686,
+        weight: 2.508,
+        options: {},
+        old_price: 0,
+        discount_price: 0,
+        discount_cost: 0
+      }
+    ],
     status: {
       total_count: 9,
       total_cost: 1094850,
@@ -155,12 +176,14 @@ const response = await ms3.cartAPI.get()
 }
 ```
 
+Новый код читает `items`: это массив, порядок позиций в нём предсказуем, а пустые `options` приходят объектом. Ключ `cart` остался для совместимости со старыми скриптами.
+
 #### add(id, count, options, render)
 
 Добавить товар в корзину.
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `id` | number | ID товара (обязательный) |
 | `count` | number | Количество (по умолчанию 1) |
 | `options` | object | Опции товара (цвет, размер и т.д.) |
@@ -177,8 +200,8 @@ await ms3.cartAPI.add(123, 3)
 await ms3.cartAPI.add(123, 1, { color: 'red', size: 'L' })
 ```
 
-:::tip SSR (Server-Side Rendering)
-Параметр `render` позволяет получить готовый HTML с сервера. Токены должны быть зарегистрированы на сервере через `TokenService`. Если токены настроены, HTML возвращается в `response.data.render`. Это продвинутая функция для оптимизации — в большинстве случаев не требуется.
+:::tip Готовая разметка с сервера (SSR)
+Параметр `render` возвращает готовый HTML. Токены для него регистрируют через `TokenService`; если они настроены, разметка приходит в `response.data.render`. Большинству магазинов это не нужно.
 :::
 
 **Формат ответа:**
@@ -186,13 +209,12 @@ await ms3.cartAPI.add(123, 1, { color: 'red', size: 'L' })
 ```javascript
 {
   success: true,
-  message: "Товар добавлен в корзину",
+  message: "Товар успешно добавлен в корзину: 2",
   data: {
-    cart: [...],           // Обновлённая корзина
+    cart: {...},           // Позиции корзины, ключ — product_key
     status: {...},         // Итоги
     render: {              // HTML (если запрошен)
-      mini: "<div>...</div>",
-      full: "<div>...</div>"
+      "ms3_a1b2c3...": "<div>...</div>"   // ключ — токен вызова сниппета
     }
   }
 }
@@ -203,25 +225,33 @@ await ms3.cartAPI.add(123, 1, { color: 'red', size: 'L' })
 Изменить количество товара.
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `productKey` | string | Уникальный ключ товара в корзине |
 | `count` | number | Новое количество |
 | `render` | array | Токены для рендеринга |
 
 ```javascript
-await ms3.cartAPI.change('ms5d41d8cd98f00b204e9800998ecf8427e', 5)
+await ms3.cartAPI.change('ms43ce202fd27c84c28230cc771328e37f', 5)
 ```
 
 :::tip product_key
-Каждый товар в корзине имеет уникальный `product_key`. Один товар с разными опциями — разные ключи.
+У каждой позиции в корзине свой `product_key`. Один товар с разными опциями даёт разные ключи.
 :::
+
+#### changeOption(productKey, options, render)
+
+Изменить опции позиции. Новый набор опций меняет ключ позиции: сервер возвращает его в `data.last_key`. Старый ключ клиенту не возвращается — он и так известен вызывающему коду, это первый аргумент `changeOption()`.
+
+```javascript
+await ms3.cartAPI.changeOption('ms43ce202fd27c84c28230cc771328e37f', { color: 'Розовый' })
+```
 
 #### remove(productKey, render)
 
 Удалить товар из корзины.
 
 ```javascript
-await ms3.cartAPI.remove('ms5d41d8cd98f00b204e9800998ecf8427e')
+await ms3.cartAPI.remove('ms43ce202fd27c84c28230cc771328e37f')
 ```
 
 #### clean(render)
@@ -233,30 +263,42 @@ await ms3.cartAPI.clean()
 ```
 
 ::: warning Только API-вызов
-`cartAPI.clean()` — это headless метод, он только отправляет запрос к серверу. Мини-корзина, счётчики и карточки товаров **не обновятся** автоматически. Для полного обновления UI используйте `ms3.cartUI.handleClean()` — он вызовет API, отрендерит HTML и выбросит событие `ms3:cart:updated`. Подробнее — в разделе [Frontend JavaScript](frontend-js#cartui).
+`cartAPI.clean()` только отправляет запрос к серверу. Мини-корзина, счётчики и карточки товаров **не обновятся** сами. Для полного обновления UI вызывайте `ms3.cartUI.handleClean()`: он вызовет API, отрисует HTML и отправит событие `ms3:cart:updated`. Подробнее: [Frontend JavaScript](frontend-js#cartui).
 :::
+
+### Что возвращают методы корзины
+
+| Метод | `data` в ответе |
+| --- | --- |
+| `get` | `cart`, `status`, `items` |
+| `add`, `change`, `changeOption`, `remove` | `last_key`, `cart`, `status`, `items` |
+| `clean` | `cart`, `status`, `items` — без `last_key` |
+
+`last_key` — ключ позиции, которой коснулась операция; у `changeOption` это новый ключ. Старый ключ в ответе не приходит: он доступен только PHP-плагину на `msOnChangeOptionInCart`, где лежит в `old_product_key`. Когда в запросе передан `render`, к ключам ответа добавляется `render` с готовой разметкой.
 
 ## OrderAPI
 
-API для работы с заказом.
+Методы заказа.
 
 ### Методы
 
 #### get()
 
-Получить текущий заказ (данные из сессии).
+Текущий заказ (данные из сессии).
 
 ```javascript
 const response = await ms3.orderAPI.get()
 
-// response.data:
+// response.data.order (фрагмент):
 {
-  receiver: "Иван Иванов",
-  email: "ivan@example.com",
-  phone: "+79991234567",
-  delivery: 1,
-  payment: 2,
-  comment: "Позвонить перед доставкой"
+  delivery_id: 1,
+  payment_id: 2,
+  order_comment: "Позвонить перед доставкой",
+  address_first_name: "Иван",
+  address_last_name: "Иванов",
+  address_email: "ivan@example.com",
+  address_phone: "+79991234567",
+  address_comment: ""
 }
 ```
 
@@ -265,16 +307,17 @@ const response = await ms3.orderAPI.get()
 Сохранить поле заказа.
 
 ```javascript
-await ms3.orderAPI.add('receiver', 'Иван Иванов')
+await ms3.orderAPI.add('first_name', 'Иван')
 await ms3.orderAPI.add('email', 'ivan@example.com')
 await ms3.orderAPI.add('phone', '+79991234567')
-await ms3.orderAPI.add('delivery', 1)
-await ms3.orderAPI.add('payment', 2)
-await ms3.orderAPI.add('comment', 'Позвонить перед доставкой')
+await ms3.orderAPI.add('delivery_id', 1)
+await ms3.orderAPI.add('payment_id', 2)
+await ms3.orderAPI.add('order_comment', 'Позвонить перед доставкой')
+// комментарий к адресу: await ms3.orderAPI.add('comment', '…')
 ```
 
 :::info Автосохранение
-Каждый вызов `add()` сохраняет значение на сервере. Данные не теряются при перезагрузке страницы.
+Каждый вызов `add()` сохраняет значение на сервере. После перезагрузки страницы данные на месте.
 :::
 
 #### remove(key)
@@ -282,7 +325,7 @@ await ms3.orderAPI.add('comment', 'Позвонить перед доставк�
 Удалить поле заказа.
 
 ```javascript
-await ms3.orderAPI.remove('comment')
+await ms3.orderAPI.remove('order_comment')
 ```
 
 #### clean()
@@ -301,21 +344,24 @@ await ms3.orderAPI.clean()
 const response = await ms3.orderAPI.submit()
 
 if (response.success) {
+  // Штатная оплата DefaultPayment кладёт payment_link (msorder = номер),
+  // order_id и order_num. Если в ответе оплаты нет data.redirect,
+  // submit дописывает redirect с msorder = uuid заказа.
   // response.data:
   {
+    payment_link: "https://shop.example/thanks?msorder=251015-1",
     order_id: 42,
-    redirect: "/shop/order-success?msorder=42"
+    order_num: "251015-1",
+    redirect: "/shop/order-success?msorder=8f3c-uuid"
   }
 
   window.location.href = response.data.redirect
 } else {
-  // response:
+  // Обязательные поля: data — массив имён, лексикон ms3_order_err_requires
   {
     success: false,
-    message: "Заполните обязательные поля",
-    data: {
-      errors: ["receiver", "email", "phone"]
-    }
+    message: "Не заполнены обязательные поля",
+    data: ["first_name", "email", "phone"]
   }
 }
 ```
@@ -345,12 +391,25 @@ const response = await ms3.orderAPI.getCost()
 }
 ```
 
+### Что возвращают методы заказа
+
+| Метод | `data` в ответе |
+| --- | --- |
+| `get` | `order` — черновик целиком |
+| `add` | только записанное поле: `{ "first_name": "Иван" }` |
+| `remove` | `removed` — имя удалённого ключа |
+| `clean` | пусто |
+| `submit` | `order_id`, `order_num`, `redirect`, у штатной оплаты ещё `payment_link` |
+| `getCost` | суммы заказа вместе с итогами корзины |
+
+У `add` поле `message` приходит пустым: подтверждения записи нет, судите по `success`.
+
 ## CustomerAPI
 
-API для работы с данными авторизованного покупателя.
+Методы авторизованного покупателя.
 
 :::warning Требуется авторизация
-Все методы CustomerAPI доступны только для авторизованных пользователей. Для гостей используйте `OrderAPI.add()` для сохранения данных заказа.
+Большинство методов CustomerAPI требует авторизации. Исключения в этом классе: `login` и `register`. Сброса пароля в `CustomerAPI` нет: `AuthUI` показывает, что на сайте это действие недоступно. Серверные маршруты при этом есть: `POST /api/v1/customer/forgot-password` и `POST /api/v1/customer/reset-password`. Данные заказа гостя сохраняются через `OrderAPI.add()`.
 :::
 
 ### Методы
@@ -402,9 +461,57 @@ await ms3.customerAPI.updateAddress(5, {
 await ms3.customerAPI.deleteAddress(5)
 ```
 
-## Система хуков
+#### add(key, value)
 
-Хуки позволяют расширять поведение без изменения исходного кода.
+Записать одно поле покупателя. `POST /api/v1/customer/add`.
+
+```javascript
+await ms3.customerAPI.add('phone', '+7 900 123-45-67')
+```
+
+#### changeAddress(key, value)
+
+Сменить адрес в форме заказа. Контекст хуков: `{ key, value }`, после ответа ещё `response`.
+
+```javascript
+await ms3.customerAPI.changeAddress('address_hash', 'addr_123')
+```
+
+#### login(email, password)
+
+`POST /api/v1/customer/login`. Два аргумента, не объект.
+
+```javascript
+await ms3.customerAPI.login('ivan@example.com', 'secret')
+```
+
+#### register(data)
+
+`POST /api/v1/customer/register`.
+
+#### setDefaultAddress(id)
+
+`PUT /api/v1/customer/addresses/{id}/set-default`.
+
+#### getOrders(params)
+
+`GET /api/v1/customer/orders`. Параметры запроса: `limit`, `offset`, `status`.
+
+#### getOrder(orderId)
+
+`GET /api/v1/customer/orders/{orderId}`.
+
+#### cancelOrder(orderId)
+
+`POST /api/v1/customer/orders/{orderId}/cancel`.
+
+#### resendVerificationEmail()
+
+`POST /api/v1/customer/email/resend-verification`.
+
+## Система хуков {#hooks}
+
+Хуки расширяют поведение, не трогая исходный код.
 
 ### Регистрация хука
 
@@ -420,7 +527,7 @@ ms3Hooks.addHook('hookName', async (context) => {
 #### Корзина
 
 | Хук | Контекст | Описание |
-|-----|----------|----------|
+| --- | --- | --- |
 | `beforeAddCart` | `{ id, count, options }` | Перед добавлением товара |
 | `afterAddCart` | `{ id, count, options, response }` | После добавления товара |
 | `beforeChangeCart` | `{ productKey, count }` | Перед изменением количества |
@@ -429,28 +536,63 @@ ms3Hooks.addHook('hookName', async (context) => {
 | `afterRemoveCart` | `{ productKey, response }` | После удаления товара |
 | `beforeCleanCart` | `{}` | Перед очисткой корзины |
 | `afterCleanCart` | `{ response }` | После очистки корзины |
+| `beforeChangeOptionCart` | `{ productKey, options }` | Перед сменой опции позиции |
+| `afterChangeOptionCart` | `{ productKey, options, response }` | После смены опции |
+| `beforeQuantityChange` | `{ productKey, count, form }` | Перед изменением количества кнопками «+» и «−». Единственный хук корзины, у которого правка контекста влияет на запрос: `count` читается обратно, так что обработчик может не только отменить операцию через `cancel`, но и подменить количество |
+| `afterQuantityChange` | `{ productKey, count, response, form }` | После изменения количества |
 
 #### Заказ
 
 | Хук | Контекст | Описание |
-|-----|----------|----------|
+| --- | --- | --- |
 | `beforeAddOrder` | `{ key, value }` | Перед сохранением поля |
 | `afterAddOrder` | `{ key, value, response }` | После сохранения поля |
 | `beforeSubmitOrder` | `{}` | Перед оформлением |
 | `afterSubmitOrder` | `{ response }` | После оформления |
 | `beforeCleanOrder` | `{}` | Перед очисткой |
 | `afterCleanOrder` | `{ response }` | После очистки |
+| `afterUpdateOrderCosts` | `{ cost, cart_cost, delivery_cost }` | После пересчёта стоимости заказа |
 
 #### Покупатель
 
 | Хук | Контекст | Описание |
-|-----|----------|----------|
+| --- | --- | --- |
 | `beforeAddCustomer` | `{ key, value }` | Перед сохранением данных |
 | `afterAddCustomer` | `{ key, value, response }` | После сохранения данных |
 | `beforeUpdateProfile` | `{ data }` | Перед обновлением профиля |
 | `afterUpdateProfile` | `{ data, response }` | После обновления профиля |
 | `beforeCreateAddress` | `{ data }` | Перед созданием адреса |
 | `afterCreateAddress` | `{ data, response }` | После создания адреса |
+| `beforeUpdateAddress` | `{ addressId, data }` | Перед правкой адреса |
+| `afterUpdateAddress` | `{ addressId, data, response }` | После правки адреса |
+| `beforeDeleteAddress` | `{ addressId }` | Перед удалением адреса |
+| `afterDeleteAddress` | `{ addressId, response }` | После удаления адреса |
+| `beforeSetDefaultAddress` | `{ addressId }` | Перед выбором адреса по умолчанию |
+| `afterSetDefaultAddress` | `{ addressId, response }` | После выбора адреса по умолчанию |
+| `beforeChangeAddressCustomer` | `{ key, value }` | Перед сменой адреса в форме заказа |
+| `afterChangeAddressCustomer` | `{ key, value, response }` | После смены адреса в форме заказа |
+| `beforeCancelOrder` | `{ orderId }` | Перед отменой заказа покупателем |
+| `afterCancelOrder` | `{ orderId, response }` | После отмены заказа |
+| `beforeResendVerificationEmail` | `{ button }` | Перед повторной отправкой письма с подтверждением |
+| `afterResendVerificationEmail` | `{ button, response }` | После отправки письма |
+
+#### Вход и регистрация
+
+| Хук | Контекст | Описание |
+| --- | --- | --- |
+| `beforeLogin` | `{ email }` | Перед входом |
+| `afterLogin` | `{ email, response }` | После входа |
+| `beforeRegister` | `{ email }` | Перед регистрацией |
+| `afterRegister` | `{ email, response }` | После регистрации |
+
+#### Любая форма
+
+| Хук | Контекст | Описание |
+| --- | --- | --- |
+| `beforeFormSubmit` | `{ entity, method, formData }` | Перед отправкой любой формы MiniShop3 |
+| `afterFormSubmit` | `{ entity, method, formData }` | После отправки |
+
+Эта пара срабатывает на все формы (корзина, заказ, покупатель) и получает `formData` целиком. Если нужны введённые значения, подписывайтесь сюда. Специализированные хуки вроде `beforeSubmitOrder` данных формы не получают.
 
 ### Примеры хуков
 
@@ -503,9 +645,9 @@ ms3Hooks.addHook('beforeCleanCart', async (ctx) => {
 ### Список событий
 
 | Событие | Описание | detail |
-|---------|----------|--------|
+| --- | --- | --- |
 | `ms3:ready` | ms3 инициализирован | — |
-| `ms3:cart:updated` | Корзина обновлена | `{ cart, status }` |
+| `ms3:cart:updated` | Корзина обновлена | `{ cart, items, status }`, при перерисовке добавляется `render`. Иногда приходит пустым, см. ниже |
 
 ### Подписка
 
@@ -515,13 +657,22 @@ document.addEventListener('ms3:ready', () => {
 })
 
 document.addEventListener('ms3:cart:updated', (e) => {
-  const { cart, status } = e.detail
+  const { cart, items, status } = e.detail ?? {}
+  if (!status) {
+    return
+  }
 
   // Обновить счётчик в шапке
   document.querySelector('.cart-count').textContent = status.total_count
   document.querySelector('.cart-total').textContent = status.total_cost + ' руб.'
 })
 ```
+
+::: warning Событие приходит и без данных
+Очистка формы заказа шлёт его пустым: `detail` будет `null`. Форма очистки есть в поставляемом чанке `ms3_order.tpl`, так что случай не теоретический. Обработчик, который сразу читает поля, упадёт с `TypeError` ([разбор](https://github.com/modx-pro/MiniShop3/issues/802)).
+
+Проверяйте `detail` перед обращением к полям. Во всех примерах ниже это сделано.
+:::
 
 ## Использование в SPA
 
@@ -536,59 +687,41 @@ export function useCart() {
   const status = ref({ total_count: 0, total_cost: 0 })
   const loading = ref(false)
 
-  async function loadCart() {
-    loading.value = true
-    const response = await ms3.cartAPI.get()
+  // Общий приём: вызвать метод cartAPI и переложить ответ в cart и status
+  function apply(response) {
     if (response.success) {
       cart.value = response.data.cart
       status.value = response.data.status
     }
+    return response
+  }
+
+  async function loadCart() {
+    loading.value = true
+    apply(await ms3.cartAPI.get())
     loading.value = false
   }
 
   async function addToCart(id, count = 1, options = {}) {
     loading.value = true
-    const response = await ms3.cartAPI.add(id, count, options)
-    if (response.success) {
-      cart.value = response.data.cart
-      status.value = response.data.status
-    }
+    const response = apply(await ms3.cartAPI.add(id, count, options))
     loading.value = false
     return response
   }
 
-  async function removeFromCart(productKey) {
-    const response = await ms3.cartAPI.remove(productKey)
-    if (response.success) {
-      cart.value = response.data.cart
-      status.value = response.data.status
-    }
-    return response
-  }
-
-  async function changeQuantity(productKey, count) {
-    const response = await ms3.cartAPI.change(productKey, count)
-    if (response.success) {
-      cart.value = response.data.cart
-      status.value = response.data.status
-    }
-    return response
-  }
-
-  async function clearCart() {
-    const response = await ms3.cartAPI.clean()
-    if (response.success) {
-      cart.value = []
-      status.value = { total_count: 0, total_cost: 0 }
-    }
-    return response
-  }
+  // removeFromCart(productKey) → cartAPI.remove()
+  // changeQuantity(productKey, count) → cartAPI.change()
+  // clearCart() → cartAPI.clean(); ответ несёт пустую корзину, items: [] и
+  // обнулённый status — обрабатывается тем же apply(response), что и остальные
 
   onMounted(() => {
     loadCart()
 
     // Подписка на внешние обновления
     document.addEventListener('ms3:cart:updated', (e) => {
+      if (!e.detail) {
+        return
+      }
       cart.value = e.detail.cart
       status.value = e.detail.status
     })
@@ -621,7 +754,7 @@ const { cart, status, loading, addToCart, removeFromCart } = useCart()
     <div v-if="loading">Загрузка...</div>
 
     <div v-for="item in cart" :key="item.product_key" class="cart-item">
-      <span>{{ item.pagetitle }}</span>
+      <span>{{ item.name }}</span>
       <span>{{ item.count }} x {{ item.price }} руб.</span>
       <button @click="removeFromCart(item.product_key)">Удалить</button>
     </div>
@@ -678,6 +811,9 @@ export function useCart() {
     loadCart()
 
     const handleCartUpdate = (e) => {
+      if (!e.detail) {
+        return
+      }
       setCart(e.detail.cart)
       setStatus(e.detail.status)
     }
@@ -704,6 +840,9 @@ class CartManager {
     await this.load()
 
     document.addEventListener('ms3:cart:updated', (e) => {
+      if (!e.detail) {
+        return
+      }
       this.cart = e.detail.cart
       this.status = e.detail.status
       this.notify()
@@ -756,58 +895,83 @@ document.querySelector('.add-to-cart').addEventListener('click', () => {
 
 ## Формат ответов
 
-Все методы возвращают Promise с объектом:
+Все методы возвращают Promise:
 
 ```javascript
 {
   success: true,           // Успех операции
   message: "Текст",        // Сообщение (опционально)
   data: {                  // Данные (при success: true)
-    cart: [...],
+    cart: {...},
     status: {...},
     render: {...}
   }
 }
 ```
 
-**При ошибке:**
+**При ошибке** ключи `code`, `errors` и `error_code` есть всегда, даже когда `errors` пустой:
 
 ```javascript
 {
   success: false,
   message: "Описание ошибки",
-  data: {
-    errors: ["field1", "field2"]  // Поля с ошибками
-  }
+  code: 400,
+  errors: null,
+  error_code: "bad_request"
 }
 ```
 
+Форм ошибки три, и различаются они тем, где лежит разбор по полям.
+
+| Когда | Как выглядит |
+| --- | --- |
+| Битый запрос, нет авторизации, не найдено | `errors: null`, `data` нет |
+| Валидация с разбором по полям | `code: 422`, `error_code: validation_failed`, `errors` — карта «поле → сообщение»; в `data` приходит текущий черновик |
+| Правило магазина | `code: 400`, `error_code: business_rule`, в `data` массив имён полей, например `["delivery_id"]` |
+
+То есть `errors` — это всегда карта или `null`, а массив имён полей приходит в `data`, не в `errors`.
+
 ## Токены и авторизация
 
-MiniShop3 использует токены для идентификации сессии корзины.
+```mermaid
+flowchart LR
+  first[Первый запрос] --> get["token/get или корзина"]
+  get --> cookie["httpOnly cookie ms3_token"]
+  cookie --> next["Запросы с credentials same-origin"]
+  next --> rotate["Ротация на login и token/refresh"]
+```
+
+Токен идентифицирует сессию корзины.
 
 ### Как работает
 
-1. При первом запросе `TokenManager` получает токен с сервера
-2. Токен сохраняется в `localStorage` с временем жизни
-3. Токен автоматически добавляется ко всем запросам
-4. При истечении токен обновляется автоматически
+1. При первом запросе клиент получает токен: `GET /api/v1/customer/token/get` либо первое обращение к корзине.
+2. С 1.6 в браузере токен живёт в httpOnly cookie `ms3_token`, а не в `localStorage`.
+3. Клиент шлёт запросы с `credentials: 'same-origin'`, и cookie уходит сама. Для обращений с другого домена есть `Authorization: Bearer`.
+4. При входе и на `token/refresh` токен меняется.
+
+Подробнее: [Авторизация Web API](/components/minishop3/development/web-api/auth), [Frontend JavaScript](/components/minishop3/development/frontend-js).
 
 ### Ручное управление
 
 ```javascript
-// Получить текущий токен
-const token = ms3.tokenManager.getToken()
+// Получить токен с сервера, если его ещё нет
+await ms3.tokenManager.ensureToken()
 
-// Принудительно обновить
+// Запросить новый принудительно
 await ms3.tokenManager.fetchNewToken()
-
-// Удалить токен
-ms3.tokenManager.removeToken()
 ```
+
+Оба метода обращаются к `/api/v1/customer/token/get`. Сервер ставит cookie в ответе.
+
+::: warning Прочитать токен из браузера нельзя
+`getToken()` и `getTokenData()` всегда возвращают `null`, а `setToken()` ничего не делает. Это не ошибка: с версии 1.6 токен хранится в httpOnly cookie, и JavaScript к ней доступа не имеет. В этом смысл такой куки.
+
+`removeToken()` тоже не удаляет текущий токен: он лишь подчищает остатки в `localStorage` от прежних версий. Сбросить сессию корзины из браузера нельзя, это делает сервер.
+:::
 
 ## Связанные страницы
 
-- [Frontend JavaScript](frontend-js) — полная документация включая UI
-- [REST API](api) — описание серверных endpoints
+- [Frontend JavaScript](frontend-js) — UI-слой
+- [REST API](api) — серверные адреса и форматы ответов
 - [События](events) — PHP события компонента

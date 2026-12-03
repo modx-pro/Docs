@@ -1,352 +1,113 @@
 # Типы фильтров
 
-Создание собственных типов фильтрации.
+Тип фильтра решает, какие значения показать в форме, сколько товаров у каждого значения и как отобрать товары по выбору. Тип задаётся в строке набора фильтров. Как написать свой — рецепт [Свой тип фильтра](../cookbook/custom-filter-type).
 
 ## Встроенные типы
 
-| Тип | Класс | Описание |
-|-----|-------|----------|
-| `default` | DefaultFilterType | Стандартный (checkbox/radio) |
-| `number` | NumberFilterType | Числовой диапазон |
-| `boolean` | BooleanFilterType | Да/Нет переключатель |
-| `date` | DateFilterType | Диапазон дат |
-| `day` | DayFilterType | Фильтр по дням |
-| `month` | MonthFilterType | Фильтр по месяцам |
-| `year` | YearFilterType | Фильтр по годам |
-| `vendors` | VendorsFilterType | Производители MS3 |
-| `parents` | ParentsFilterType | Родительские категории |
-| `ms3_categories` | MS3CategoriesFilterType | Категории товаров MS3 (с поддержкой вторичных категорий `msCategoryMember`) |
-| `colors` | ColorsFilterType | Цвета с HEX-кодами |
+| Тип | Значения | Отбор |
+|-----|----------|-------|
+| `default` | Значения опции, поля товара MiniShop3, TV или поля ресурса | Значение совпадает с выбранным |
+| `number` | Минимум и максимум, ползунок | Значение между границами |
+| `boolean` | «Да» и «Нет». Подписи — `label_yes`, `label_no` в конфигурации фильтра | `1` или `0` |
+| `date` | Даты без времени: `2024-03-15` | Дата совпадает с одной из выбранных |
+| `day` | Числа месяца: `1`–`31` | Число месяца совпадает |
+| `month` | Год и месяц: `2024-03` | Месяц совпадает |
+| `year` | Годы | Год совпадает |
+| `vendors` | Производители MiniShop3, значение — id | Производитель товара |
+| `parents` | Родительские разделы, значение — id | Родитель товара |
+| `ms3_categories` | Разделы MiniShop3 с учётом дополнительных категорий товара | Основной или дополнительный раздел |
+| `colors` | Значения с цветом в `$hex` для образцов | Как у `default` |
 
-## Создание своего типа
+Типы `vendors`, `colors` и `ms3_categories` появляются в списке админки, только если установлен MiniShop3. Настройки отдельных типов — шаг, подписи, карта цветов и другие — в разделе [Настройки, которых нет в таблице](../interface/filter-sets#nastroyki-kotoryh-net-v-tablice).
 
-### 1. Создайте класс
+Типы `date`, `day`, `month` и `year` отбирают по совпадению, а не по периоду. Диапазон дат через `|from` и `|to` сейчас не работает: тип `date` ищет товары ровно за две указанные даты.
+
+## Методы типа
+
+Тип реализует `MFilter\Handlers\FilterTypes\FilterTypeInterface`. Удобнее наследовать `AbstractFilterType`: он реализует всё, кроме `getType()`.
+
+| Метод | Когда mFilter вызывает | Что возвращает |
+|---|---|---|
+| `getType()` | Всегда | Имя типа — то же, что при регистрации |
+| `buildQuery($query, $filterKey, $values, $config)` | Фильтр выбран | Запрос к `modResource` с условием отбора |
+| `getValues($filterKey, $config, $context)` | Загрузка страницы | Список значений: `value`, `label`, `count`. У `number` — диапазон `min`, `max`, `step`; ползунок форма выводит только для типа `number` |
+| `getSuggestions($filterKey, $config, $context)` | Подсчёт с учётом выбранных фильтров: при загрузке страницы и после каждого запроса | То же. В `AbstractFilterType` вызывает `getValues()` |
+| `supports($filterKey, $config)` | Тип ищется по ключу: строка набора с пустым или незарегистрированным `type`; для слагов и SEO-заголовка — если тип в наборах не задан или наборы расходятся | `true`, если тип подходит ключу |
+| `getValueKind()` | Создание слагов значений | Вид значений, см. ниже |
+| `acceptsUrlSegment($segment, $config)` | Разбор адреса по паттерну со скрытым ключом | `true`, если сегмент по форме может быть значением типа. В `AbstractFilterType` — `false`: под таким паттерном свой тип не распознается, адрес даст 404 |
+
+`getDefaultConfig()`, `formatValue()`, `parseSegment()` и `buildSegment()` mFilter не вызывает — переопределять их бесполезно.
+
+Строке набора совсем без `type` тип назначается по имени ключа, ещё до `supports()`:
+
+| Ключ | Тип |
+|---|---|
+| `price`, `old_price`, `weight`, размеры товара, `menuindex`, `template`, `parent` | `number` |
+| `new`, `popular`, `favorite`, флаги ресурса | `boolean` |
+| Даты ресурса | `date` |
+| Остальные | `default` |
+
+Поэтому `color` без `type` считается как `default`, а не `colors`, и свой тип через `supports()` такую строку не получит.
+
+Если `supports()` не подошёл ни один тип, mFilter подбирает тип по части имени ключа, а в остальных случаях берёт `default`.
+
+```mermaid
+flowchart TD
+    A{"Что в type строки набора?"} -->|"ключа type нет"| B["Тип по имени ключа, supports() не спрашивается"]
+    A -->|"зарегистрированный тип"| C["Берётся этот тип"]
+    A -->|"пусто или незарегистрированный тип"| D{"Чей supports() вернёт true?"}
+    D -->|"нашёлся тип"| E["Берётся этот тип"]
+    D -->|"ни один"| F["Тип по части имени ключа, иначе default"]
+```
+
+В `$values` приходят выбранные значения. Границы диапазона `price|min` и `price|max` к этому моменту уже собраны в один ключ числами: `[1000, 5000]`. Недостающая граница приходит как `0` или `PHP_INT_MAX`.
+
+Какие товары приходят в `$context` при загрузке страницы и при пересчёте — в рецепте, раздел [Откуда брать товары для подсчёта](../cookbook/custom-filter-type#context-products).
+
+## Вид значений
+
+От `getValueKind()` зависит, получит ли числовое значение слаг в адресе.
+
+| Константа | Слаг для числа | Префикс родителя при совпадении слагов | Когда |
+|-----------|---|---|---|
+| `VALUE_KIND_RESOURCE` | Да | Да | Значение — id ресурса MODX, как у `parents` |
+| `VALUE_KIND_ENTITY` | Да | Нет | Значение — id сущности вне дерева ресурсов, как у `vendors` |
+| `VALUE_KIND_SCALAR` | Нет | Нет | Значение и есть текст: опция, TV, число. По умолчанию |
+
+Без слага число уходит в адрес как есть: `/catalog/warehouse--17/` вместо `/catalog/warehouse--sklad-moskva/`. Исключения: ключ `vendor_id` получает слаг при любом типе, а число с собственной подписью — например, TV со списком ресурсов — тоже.
+
+Префикс родителя ставится по настройке `mfilter.slug_parent_prefix` — см. [Конфликты слагов](../settings#konflikty-slagov).
+
+Вид значений берётся у типа, заданного фильтру в наборе. По ключу фильтра — через `supports()` и правила по имени ключа — он определяется в двух случаях:
+
+- тип не задан вовсе;
+- фильтру с одним ключом в разных активных наборах заданы типы с разным видом значений.
+
+## Базовый класс
+
+`AbstractFilterType` даёт типу `$this->modx`, `$this->mfilter` и защищённые методы:
+
+| Метод | Что делает |
+|---|---|
+| `getFieldName($filterKey, $config)` | Поле фильтра: `field` из конфигурации или ключ |
+| `getSourceType($filterKey, $config)` | Источник: `source` из конфигурации или догадка по имени поля |
+| `scopeIds($context)` | Товары, которыми ограничен запрос, или `null`, если ограничения по списку нет |
+| `scopeCondition($context, $колонка)` | То же условием SQL: `колонка IN (…)`, `1 = 0` для пустого списка или `null` |
+| `getProductIdsByParents($parents, $secondaryIds)` | Id опубликованных товаров в разделах |
+| `buildParentSqlCondition($alias, $context, $idAlias, $idColumn)` | Условие SQL «товар в разделах контекста» с учётом дополнительных категорий. Без `parents` в контексте — `1=0` |
+| `toSqlLiteral($value)` | Строка как шестнадцатеричный литерал в кодировке соединения — для безопасной вставки значения в свой SQL |
+| `markSelected($values, $selected)` | Отмечает выбранные значения полем `selected` |
+| `sortValues($values, $config, $selected)` | Порядок значений по `sort`, `sort_dir`, `pinned`, `custom_order` |
+| `filterZeroCount($values, $config)` | Убирает значения с нулём товаров, если в конфигурации `hide_zero` |
+
+## Регистрация
+
+Плагин на событие `OnMFilterInit`:
 
 ```php
-<?php
-namespace MyNamespace;
-
-use MODX\Revolution\modX;
-use MFilter\Handlers\FilterTypes\AbstractFilterType;
-
-class RatingFilterType extends AbstractFilterType
-{
-    /**
-     * Применить фильтр к запросу
-     */
-    public function apply(
-        \xPDOQuery $query,
-        string $key,
-        mixed $value,
-        array $config
-    ): void {
-        // $value может быть:
-        // - строкой: "5"
-        // - массивом: ["4", "5"]
-        // - объектом для диапазона: ["min" => 3, "max" => 5]
-
-        $values = is_array($value) ? $value : [$value];
-
-        if (isset($values['min']) || isset($values['max'])) {
-            // Диапазон
-            $field = $this->getFieldName($key, $config);
-
-            if (isset($values['min'])) {
-                $query->where(["{$field}:>=" => (int)$values['min']]);
-            }
-            if (isset($values['max'])) {
-                $query->where(["{$field}:<=" => (int)$values['max']]);
-            }
-        } else {
-            // Множественный выбор
-            $field = $this->getFieldName($key, $config);
-            $query->where(["{$field}:IN" => array_map('intval', $values)]);
-        }
-    }
-
-    /**
-     * Получить доступные значения для фильтра
-     */
-    public function getValues(
-        string $key,
-        array $config,
-        array $context
-    ): array {
-        $values = [];
-
-        // Генерируем значения 1-5 звёзд
-        for ($i = 1; $i <= 5; $i++) {
-            $values[] = [
-                'value' => (string)$i,
-                'label' => str_repeat('★', $i) . str_repeat('☆', 5 - $i),
-                'count' => 0 // Будет обновлено через suggestions
-            ];
-        }
-
-        return [
-            'values' => $values,
-            'min' => 1,
-            'max' => 5,
-            'step' => 1
-        ];
-    }
-
-    /**
-     * Получить имя поля для запроса
-     */
-    protected function getFieldName(string $key, array $config): string
-    {
-        // Если указано явно в конфиге
-        if (!empty($config['field'])) {
-            return $config['field'];
-        }
-
-        // По умолчанию ищем в опциях MS3
-        return "Option.{$key}";
-    }
-}
+$mfilter->getFilterTypesRegistry()->register('sale', new \MySite\SaleFilterType($modx, $mfilter));
 ```
 
-### 2. Зарегистрируйте тип
+Под именем встроенного типа ваш класс заменит его — см. [Подменить встроенный тип](events#podmenit-vstroennyy-tip). Подпись типа в списке админки — запись лексикона `mfl_type_<имя>`, без неё показывается само имя.
 
-Создайте плагин на событие `OnMFilterInit`:
-
-```php
-<?php
-/** @var MFilter\MFilter $mfilter */
-$mfilter = $modx->event->params['mfilter'];
-
-$mfilter->getFilterTypeRegistry()->register(
-    'rating',
-    new MyNamespace\RatingFilterType($modx)
-);
-```
-
-### 3. Используйте в наборе фильтров
-
-В админке создайте фильтр с типом `rating`:
-
-```json
-{
-    "rating": {
-        "type": "rating",
-        "source": "option",
-        "label": "Рейтинг"
-    }
-}
-```
-
-## Интерфейс FilterTypeInterface
-
-```php
-interface FilterTypeInterface
-{
-    /**
-     * Применить фильтр к запросу
-     */
-    public function apply(
-        \xPDOQuery $query,
-        string $key,
-        mixed $value,
-        array $config
-    ): void;
-
-    /**
-     * Получить доступные значения
-     */
-    public function getValues(
-        string $key,
-        array $config,
-        array $context
-    ): array;
-
-    /**
-     * Получить SQL для подсчёта (suggestions)
-     */
-    public function getSuggestionsQuery(
-        string $key,
-        array $config,
-        array $context
-    ): ?string;
-}
-```
-
-## AbstractFilterType
-
-Базовый класс с полезными методами:
-
-```php
-abstract class AbstractFilterType implements FilterTypeInterface
-{
-    protected modX $modx;
-
-    /**
-     * Получить значения из опций MS3
-     */
-    protected function getOptionValues(string $key, array $context): array;
-
-    /**
-     * Получить значения из TV
-     */
-    protected function getTVValues(string $key, array $context): array;
-
-    /**
-     * Получить значения из поля ресурса
-     */
-    protected function getFieldValues(string $key, array $context): array;
-
-    /**
-     * Нормализовать значение (привести к массиву)
-     */
-    protected function normalizeValue(mixed $value): array;
-
-    /**
-     * Построить условие IN для запроса
-     */
-    protected function buildInCondition(string $field, array $values): array;
-}
-```
-
-## Примеры
-
-### Фильтр по наличию
-
-```php
-<?php
-namespace MyNamespace;
-
-use MFilter\Handlers\FilterTypes\AbstractFilterType;
-
-class InStockFilterType extends AbstractFilterType
-{
-    public function apply($query, string $key, mixed $value, array $config): void
-    {
-        $values = $this->normalizeValue($value);
-
-        if (in_array('instock', $values)) {
-            $query->where(['Data.count:>' => 0]);
-        }
-        if (in_array('outofstock', $values)) {
-            $query->where(['Data.count' => 0]);
-        }
-    }
-
-    public function getValues(string $key, array $config, array $context): array
-    {
-        return [
-            'values' => [
-                ['value' => 'instock', 'label' => 'В наличии', 'count' => 0],
-                ['value' => 'outofstock', 'label' => 'Под заказ', 'count' => 0],
-            ]
-        ];
-    }
-}
-```
-
-### Фильтр по тегам (many-to-many)
-
-```php
-<?php
-namespace MyNamespace;
-
-use MFilter\Handlers\FilterTypes\AbstractFilterType;
-
-class TagsFilterType extends AbstractFilterType
-{
-    public function apply($query, string $key, mixed $value, array $config): void
-    {
-        $values = $this->normalizeValue($value);
-        $tagIds = array_map('intval', $values);
-
-        // JOIN с таблицей связей
-        $query->innerJoin('ProductTags', 'Tags', 'Tags.product_id = msProduct.id');
-        $query->where(['Tags.tag_id:IN' => $tagIds]);
-        $query->groupby('msProduct.id');
-    }
-
-    public function getValues(string $key, array $config, array $context): array
-    {
-        // Получить все теги из БД
-        $tags = $this->modx->getCollection('Tag', ['active' => true]);
-
-        $values = [];
-        foreach ($tags as $tag) {
-            $values[] = [
-                'value' => (string)$tag->get('id'),
-                'label' => $tag->get('name'),
-                'count' => 0
-            ];
-        }
-
-        return ['values' => $values];
-    }
-}
-```
-
-### Фильтр по кастомной таблице
-
-```php
-<?php
-namespace MyNamespace;
-
-use MFilter\Handlers\FilterTypes\AbstractFilterType;
-
-class WarehouseFilterType extends AbstractFilterType
-{
-    public function apply($query, string $key, mixed $value, array $config): void
-    {
-        $values = $this->normalizeValue($value);
-        $warehouseIds = array_map('intval', $values);
-
-        // JOIN с таблицей остатков
-        $query->innerJoin(
-            'ProductStock',
-            'Stock',
-            'Stock.product_id = msProduct.id AND Stock.count > 0'
-        );
-        $query->where(['Stock.warehouse_id:IN' => $warehouseIds]);
-        $query->groupby('msProduct.id');
-    }
-
-    public function getValues(string $key, array $config, array $context): array
-    {
-        // Получить склады
-        $warehouses = $this->modx->getCollection('Warehouse', [
-            'active' => true
-        ]);
-
-        $values = [];
-        foreach ($warehouses as $wh) {
-            $values[] = [
-                'value' => (string)$wh->get('id'),
-                'label' => $wh->get('name'),
-                'count' => 0
-            ];
-        }
-
-        return ['values' => $values];
-    }
-}
-```
-
-## Регистрация через конфиг
-
-Альтернативно можно зарегистрировать типы через файл конфигурации:
-
-```php
-<?php
-// core/components/mfilter/config/filter_types.php
-
-return [
-    'rating' => MyNamespace\RatingFilterType::class,
-    'instock' => MyNamespace\InStockFilterType::class,
-    'tags' => MyNamespace\TagsFilterType::class,
-];
-```
-
-## Советы
-
-1. **Используйте индексы** — добавьте индексы на поля, по которым фильтруете
-2. **Кэшируйте значения** — если getValues() делает тяжёлые запросы
-3. **Проверяйте входные данные** — валидируйте и sanitize значения
-4. **Учитывайте производительность** — избегайте N+1 запросов
+Полный пример с классом — в рецепте [Свой тип фильтра](../cookbook/custom-filter-type).

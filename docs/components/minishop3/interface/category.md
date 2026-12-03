@@ -3,30 +3,20 @@ title: Категория
 ---
 # Страница категории
 
-Редактирование категории товаров в административной панели MiniShop3.
-
-## Обзор
-
-Страница редактирования категории (`msCategory`) расширяет стандартный функционал MODX возможностями управления товарами:
-
-- Таблица товаров категории с drag-and-drop сортировкой
-- Фильтрация и поиск товаров
-- Массовые операции (публикация, удаление)
-- Настраиваемые колонки и действия
-- Управление опциями категории
+Откройте категорию (`msCategory`) в дереве ресурсов. Главная вкладка — таблица товаров.
 
 ## Структура вкладок
 
 ### Товары
 
-Главная вкладка категории — таблица товаров с возможностями:
+![Таблица товаров категории](/components/minishop3/screenshots/mgr-category-products.png)
 
 | Функция | Описание |
-|---------|----------|
+| --- | --- |
 | Drag-and-drop | Сортировка товаров перетаскиванием |
-| Фильтры | Поиск, публикация, кастомные фильтры |
+| Фильтры | Поиск, публикация, свои фильтры |
 | Массовые операции | Публикация, снятие с публикации, удаление |
-| Настраиваемые колонки | Через [Утилиты → Колонки гридов](utilities/grid-columns) |
+| Настраиваемые колонки | Через [Утилиты → Конфигурация гридов](utilities/grid-columns) |
 | Действия | Просмотр, редактирование, удаление, дублирование |
 
 ### Документ
@@ -34,7 +24,7 @@ title: Категория
 Стандартная вкладка MODX с полями ресурса:
 
 | Поле | Описание |
-|------|----------|
+| --- | --- |
 | `pagetitle` | Название категории |
 | `longtitle` | Расширенный заголовок |
 | `description` | Meta description |
@@ -55,19 +45,19 @@ title: Категория
 ### Опции категории
 
 ::: info Начиная с v1.10.0-beta1
-Вкладка полностью на Vue (компонент `CategoryOptionsTab`). Legacy ExtJS-грид и процессоры `Processors/Category/Option/*` удалены.
+Вкладка полностью на Vue (компонент `CategoryOptionsTab`). Прежний ExtJS-грид и процессоры `Processors/Category/Option/*` удалены.
 :::
 
-Грид опций, привязанных к этой категории, со следующими возможностями:
+Грид опций, привязанных к этой категории:
 
 - **Drag-and-drop сортировка** — порядок (`position`) сохраняется одним POST после отпускания (`/api/mgr/categories/{id}/options/sort`)
 - **Inline-редактирование** по двойному клику:
-  - `Значение по умолчанию` — то, что будет использовано как default в форме товара
-  - `Название (для категории)` — per-category override глобального `caption` (пусто = использовать глобальное)
-- **Колонка «Глобально»** (read-only) — показывает `caption` из `msOption` для сравнения с override
+  - `Значение по умолчанию` — подставится в форму товара
+  - `Название (для категории)` — собственное значение вместо глобального `caption` (пусто = берётся глобальное)
+- **Колонка «Глобально»** (только для чтения) — `caption` из `msOption` для сравнения со своим значением
 - **Массовые действия** (выделение чекбоксами): Активировать / Деактивировать / Сделать обязательной / Снять обязательность / Удалить
-- **Кнопка «Добавить опцию»** — диалог выбора существующей опции с полями: значение по умолчанию, active, required, caption/description override
-- **Кнопка «Копировать опции из категории»** — переносит все связки из другой категории (дубликаты пропускает). После копирования `msCategoryOption::afterSave` автоматически применит опции ко всем товарам текущей категории.
+- **Кнопка «Добавить опцию»** — диалог выбора опции: значение по умолчанию, active, required, свои `caption`/`description`
+- **Кнопка «Копировать опции из категории»** — переносит все связки из другой категории (дубликаты пропускает). После копирования `msCategoryOption::save()` применит опции ко всем товарам текущей категории.
 
 ### Группы ресурсов
 
@@ -75,235 +65,89 @@ title: Категория
 
 ## Таблица товаров
 
-### Технология
+Большие списки грузятся порциями: на экране только видимые строки.
 
-Таблица товаров реализована на Vue 3 + PrimeVue для современного UX:
+### Inline-редактирование
 
-- Виртуализация больших списков
-- Динамическая загрузка данных
-- Реактивные фильтры
-- Плавная анимация drag-and-drop
+Двойной клик по ячейке правит значение прямо в таблице:
 
-### Настройка колонок
+| Тип редактора | Поля |
+| --- | --- |
+| `text` | `pagetitle`, `longtitle`, `article`, `made_in` |
+| `number` | `price`, `old_price`, `weight` |
+| `select` | `published`, `new`, `popular`, `favorite` |
 
-Колонки таблицы настраиваются через интерфейс **Утилиты → Колонки гридов** (грид `category-products`).
+Флаги выводятся колонкой типа `boolean` (Да/Нет). Для inline-правки задайте им `editor_type` `select` или `text`: типа `boolean` среди редакторов нет.
+
+Настройка в **Утилиты → Конфигурация гридов**, грид `category-products`: включите `editable`, задайте `editor_type` (`text`, `number`, `select`, `combo`), опционально `editor_options`. Право на запись ячейки: `msproduct_save` (`PUT /api/mgr/categories/{id}/products/{productId}/data`). Пошагово: [Cookbook колонок грида](/components/minishop3/manager/grid-config/cookbook).
+
+## Настройка колонок таблицы
 
 ::: warning Устаревшая настройка
 Системная настройка `ms3_category_grid_fields` удалена начиная с версии 1.7.0. Используйте интерфейс [Колонки гридов](utilities/grid-columns).
 :::
 
-### Inline-редактирование
-
-Двойной клик по ячейке позволяет редактировать значение прямо в таблице:
-
-| Тип редактора | Поля |
-|---------------|------|
-| `text` | `pagetitle`, `longtitle`, `article`, `made_in` |
-| `number` | `price`, `old_price`, `weight` |
-| `boolean` | `published`, `new`, `popular`, `favorite` |
-
-Настройка редактируемых полей — в [Утилиты → Колонки гридов](utilities/grid-columns) (параметры `editable` и `editType` у колонки).
-
-## Настройка колонок таблицы
-
 ### Через интерфейс
 
-1. Откройте **Утилиты → Колонки гридов**
-2. Выберите грид **category-products**
-3. Настройте видимость, порядок, ширину колонок
-4. Сохраните
+**Утилиты → Конфигурация гридов** → грид **category-products** (`grid_key=category-products`): настройте видимость, порядок и ширину колонок, сохраните.
 
-Подробнее: [Утилиты: Колонки гридов](utilities/grid-columns)
+### Через API и утилиту
 
-### Через PHP конфигурацию
+В 1.13.x PHP-файла `core/components/minishop3/custom/grids/category-products.php` **нет**. Колонки хранятся в `ms3_grid_fields` и настраиваются через интерфейс гридов (см. выше) или Manager API `/api/mgr/grid-config/category-products` (см. [Cookbook колонок грида](/components/minishop3/manager/grid-config/cookbook)).
 
-Создайте файл кастомной конфигурации:
+Пример добавления колонки через API:
 
-```php
-// core/components/minishop3/custom/grids/category-products.php
-
-return [
-    [
-        'name' => 'id',
-        'label' => 'ID',
-        'visible' => true,
-        'sortable' => true,
-        'width' => '60px',
-        'isSystem' => true,
-    ],
-    [
-        'name' => 'thumb',
-        'label' => 'Изображение',
-        'visible' => true,
-        'type' => 'image',
-        'width' => '60px',
-    ],
-    [
-        'name' => 'pagetitle',
-        'label' => 'Название',
-        'visible' => true,
-        'sortable' => true,
-        'filterable' => true,
-        'minWidth' => '200px',
-        'type' => 'template',
-        'template' => '<span class="product-id">({id})</span> <a href="?a=resource/update&id={id}">{pagetitle}</a>',
-    ],
-    [
-        'name' => 'article',
-        'label' => 'Артикул',
-        'visible' => true,
-        'sortable' => true,
-        'filterable' => true,
-        'width' => '100px',
-    ],
-    [
-        'name' => 'price',
-        'label' => 'Цена',
-        'visible' => true,
-        'sortable' => true,
-        'type' => 'price',
-        'width' => '100px',
-    ],
-    [
-        'name' => 'actions',
-        'label' => 'Действия',
-        'visible' => true,
-        'isSystem' => true,
-        'frozen' => true,
-        'width' => '140px',
-        'type' => 'actions',
-    ],
-];
+```http
+POST /api/mgr/grid-config/category-products/field
 ```
 
-### Добавление кастомной колонки
-
-**Пример: добавление колонки "Остаток":**
-
-```php
-[
-    'name' => 'remains',
-    'label' => 'Остаток',
-    'visible' => true,
-    'sortable' => true,
-    'width' => '80px',
-    'type' => 'number',
-    // Редактирование в таблице
-    'editable' => true,
-    'editor' => [
-        'xtype' => 'numberfield',
-        'minValue' => 0,
-    ],
-]
+```json
+{
+  "field_name": "stock",
+  "label": "Остаток",
+  "type": "model",
+  "visible": true,
+  "sortable": true,
+  "editable": true,
+  "editor_type": "number",
+  "config": {}
+}
 ```
 
 ### Типы колонок
 
 | Тип | Описание | Пример |
-|-----|----------|--------|
-| `text` | Текст (по умолчанию) | Название, артикул |
-| `number` | Число | Остаток |
-| `price` | Цена с форматированием | 1 234,56 |
-| `weight` | Вес с форматированием | 0,5 кг |
-| `boolean` | Да/Нет тег | Опубликован |
-| `image` | Миниатюра изображения | Фото товара |
-| `template` | Кастомный HTML-шаблон | Ссылка на товар |
+| --- | --- | --- |
+| `model` | Поле модели | Название, артикул |
+| `price` | Цена с `displayConfig` | 1 234,56 ₽ |
+| `weight` | Вес с `displayConfig` | 0,5 кг |
+| `boolean` | Да/Нет | Опубликован |
+| `image` | Миниатюра | Фото товара |
+| `template` | HTML-шаблон | Ссылка на товар |
 | `actions` | Кнопки действий | Редактировать, удалить |
-| `relation` | Поле из связанной таблицы | Название статуса |
-| `badge` | Цветная метка (Tag) | Статус заказа с цветом |
+| `relation` | Связанная таблица | Название статуса |
+| `badge` | Цветная метка | Статус с цветом |
+| `option` | Опция товара | `option.key` |
+| `computed` | PHP-класс колонки | `computed.className` |
 
-### Relation-поля (связи с другими таблицами)
+Полный справочник: [Колонки гридов](utilities/grid-columns).
 
-Тип `relation` позволяет подтягивать данные из связанных таблиц (JOIN):
+### Relation и badge
 
-```php
-[
-    'name' => 'status_name',
-    'label' => 'Статус',
-    'type' => 'relation',
-    'visible' => false,  // Скрытое поле-источник для badge
-    'relation' => [
-        'table' => 'msOrderStatus',       // Класс модели или таблица
-        'foreignKey' => 'status_id',      // Поле связи в основной таблице
-        'displayField' => 'name',         // Поле для отображения
-    ],
-]
+Для badge в гриде `orders` скрытые relation-колонки дают текст и HEX. Видимая колонка получает тип **`badge`** с полями на **верхнем уровне** config (не внутри `computed`):
+
+```json
+{
+  "type": "badge",
+  "source_field": "status_name",
+  "color_field": "status_color"
+}
 ```
 
-**Параметры relation:**
+В `category-products` агрегация для relation **не поддерживается**. Параметры relation и `computed.className` — в справочнике [Колонки гридов](utilities/grid-columns).
 
-| Параметр | Описание |
-|----------|----------|
-| `table` | Класс xPDO модели (например `msOrderStatus`) |
-| `foreignKey` | Поле в основной таблице для связи |
-| `displayField` | Поле из связанной таблицы для отображения |
-
-::: info Оптимизация
-При добавлении нескольких relation-полей к одной таблице система автоматически группирует их в один JOIN. Например, `status_name` и `status_color` используют один JOIN к `msOrderStatus`.
-:::
-
-### Badge-поля (цветные метки)
-
-Тип `badge` отображает цветную метку (PrimeVue Tag), используя данные из других колонок:
-
-```php
-[
-    'name' => 'status',
-    'label' => 'Статус',
-    'type' => 'badge',
-    'visible' => true,
-    'computed' => [
-        'source_field' => 'status_name',   // Колонка-источник текста
-        'color_field' => 'status_color',   // Колонка-источник цвета
-    ],
-]
-```
-
-**Пример: Статус заказа с цветом**
-
-Для отображения статуса заказа с цветной меткой нужно создать 3 поля:
-
-```php
-// 1. Скрытое relation поле для названия статуса
-[
-    'name' => 'status_name',
-    'type' => 'relation',
-    'visible' => false,
-    'relation' => [
-        'table' => 'msOrderStatus',
-        'foreignKey' => 'status_id',
-        'displayField' => 'name',
-    ],
-],
-
-// 2. Скрытое relation поле для цвета статуса
-[
-    'name' => 'status_color',
-    'type' => 'relation',
-    'visible' => false,
-    'relation' => [
-        'table' => 'msOrderStatus',
-        'foreignKey' => 'status_id',
-        'displayField' => 'color',
-    ],
-],
-
-// 3. Видимое badge поле, использующее данные из relation полей
-[
-    'name' => 'status',
-    'label' => 'Статус',
-    'type' => 'badge',
-    'visible' => true,
-    'sortable' => true,
-    'computed' => [
-        'source_field' => 'status_name',
-        'color_field' => 'status_color',
-    ],
-],
-```
-
-::: tip Цвета в базе данных
-Цвета в таблице `msOrderStatus` хранятся в HEX формате без `#` (например `FF5733`). Система автоматически добавляет `#` при рендеринге.
+::: tip Цвета статусов
+В `msOrderStatus` цвет часто хранится HEX без `#`. Интерфейс добавляет `#` при отрисовке badge.
 :::
 
 ## Добавление действий в колонку
@@ -327,12 +171,6 @@ return [
             'label' => 'view',
         ],
         [
-            'name' => 'edit',
-            'handler' => 'edit',
-            'icon' => 'pi-pencil',
-            'label' => 'edit',
-        ],
-        [
             'name' => 'publish',
             'handler' => 'publish',
             'icon' => 'pi-check',
@@ -340,12 +178,6 @@ return [
             'label' => 'publish',
             'labelOff' => 'unpublish',
             'toggleField' => 'published',
-        ],
-        [
-            'name' => 'duplicate',
-            'handler' => 'duplicate',
-            'icon' => 'pi-copy',
-            'label' => 'duplicate',
         ],
         [
             'name' => 'delete',
@@ -363,84 +195,75 @@ return [
 ### Параметры действия
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `name` | string | Уникальный идентификатор |
 | `handler` | string | Имя обработчика (view, edit, delete, publish, duplicate) |
 | `icon` | string | Иконка PrimeIcons (pi-*) |
 | `iconOff` | string | Иконка для выключенного состояния (toggle) |
 | `label` | string | Ключ лексикона для tooltip |
 | `labelOff` | string | Ключ лексикона для выключенного состояния |
-| `severity` | string | Стиль кнопки (danger, success, warning) |
+| `severity` | string | Стиль кнопки: `secondary`, `success`, `info`, `warn`, `danger` |
 | `confirm` | bool | Требовать подтверждение |
 | `confirmMessage` | string | Ключ лексикона сообщения подтверждения |
 | `toggleField` | string | Поле для toggle-действий |
 | `visible` | function | Условие видимости |
+| `disabled` | bool / function | Выключить кнопку: `true` или функция от строки (`(row) => …`) |
+| `disabledField` | string | Выключить кнопку, пока истинно поле строки с этим именем |
+| `isDisabled` | bool | Итоговое состояние выключения (вычисляется и используется UI) |
 
-### Кастомные действия через JavaScript
+### Свои действия через JavaScript
 
-Регистрация кастомного действия через `MS3ActionRegistry`:
+Регистрация через `MS3ActionRegistry`. Второй аргумент — **`context`**, не `gridId`:
 
 ```javascript
-// Плагин: Добавление в избранное
 document.addEventListener('DOMContentLoaded', () => {
-  if (window.MS3ActionRegistry) {
-    // Регистрация обработчика
-    MS3ActionRegistry.register('addToFavorites', async (data, gridId) => {
-      const response = await fetch('/assets/components/mycomponent/api.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'addToFavorites',
-          product_id: data.id
-        })
+  if (!window.MS3ActionRegistry) return
+
+  MS3ActionRegistry.register('addToFavorites', async (data, context) => {
+    const response = await fetch('/assets/components/mycomponent/api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'addToFavorites',
+        product_id: data.id
       })
-
-      const result = await response.json()
-
-      if (result.success) {
-        // Показать уведомление
-        if (window.PrimeVue) {
-          // Используем Toast из PrimeVue
-        } else {
-          alert('Товар добавлен в избранное')
-        }
-        return { success: true, refresh: true }
-      }
-
-      return { success: false, message: result.message }
     })
-  }
+
+    const result = await response.json()
+
+    if (result.success) {
+      return { success: true, refresh: true }
+    }
+
+    return { success: false, message: result.message }
+  })
 })
 ```
 
-Добавление действия в конфигурацию колонки:
+Действие добавьте в config колонки `actions` через **Утилиты → Конфигурация гридов** или PUT grid-config:
 
-```php
-[
-    'name' => 'addToFavorites',
-    'handler' => 'addToFavorites',  // Имя зарегистрированного обработчика
-    'icon' => 'pi-heart',
-    'label' => 'Добавить в избранное',
-]
+```json
+{
+  "name": "addToFavorites",
+  "handler": "addToFavorites",
+  "icon": "pi-heart",
+  "label": "Добавить в избранное"
+}
 ```
 
 ### Хуки для стандартных действий
 
 ```javascript
 // Хук перед удалением товара
-MS3ActionRegistry.registerBeforeHook('delete', async (data, gridId) => {
-  // Проверка условий
+MS3ActionRegistry.registerBeforeHook('delete', async (data, context) => {
   if (data.orders_count > 0) {
-    alert('Нельзя удалить товар с заказами!')
-    return false  // Отменить действие
+    return false
   }
-  return true  // Продолжить
+  return true
 })
 
-// Хук после публикации
-MS3ActionRegistry.registerAfterHook('publish', async (data, result, gridId) => {
+MS3ActionRegistry.registerAfterHook('publish', async (data, result, context) => {
   console.log(`Товар ${data.id} опубликован:`, result)
-  // Отправка уведомления, обновление кэша и т.д.
 })
 ```
 
@@ -451,9 +274,9 @@ MS3ActionRegistry.registerAfterHook('publish', async (data, result, gridId) => {
 Фильтры настраиваются через конфигурационные файлы:
 
 - **Стандартные:** `core/components/minishop3/config/filters/category-products.php`
-- **Кастомные:** `core/components/minishop3/custom/filters/category-products.php`
+- **Свои:** `core/components/minishop3/custom/filters/category-products.php`
 
-Кастомный файл переопределяет стандартный и не перезаписывается при обновлении компонента.
+Свой файл переопределяет стандартный и не перезаписывается при обновлении компонента.
 
 ### Конфигурация фильтра
 
@@ -532,8 +355,8 @@ return [
 ### Параметры фильтра
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `type` | string | Тип фильтра: `text`, `select`, `datepicker`, `daterange` |
+| --- | --- | --- |
+| `type` | string | Тип фильтра: `text`, `select` — эти два выводит грид категории; `checkbox` заявлен в конфиге, но в вёрстке не выводится; `datepicker`/`daterange` используются в гриде заказов |
 | `label` | string | Ключ лексикона для подписи |
 | `placeholder` | string | Ключ лексикона для placeholder |
 | `width` | string | CSS ширина (`150px`, `20%`) |
@@ -571,39 +394,18 @@ return [
 
 ### Обработка фильтров на сервере
 
-Фильтры автоматически применяются в `CategoryProductsController`:
+Фильтры автоматически применяются в `CategoryProductsListService`:
 
 ```php
-// core/components/minishop3/src/Controllers/Api/Manager/CategoryProductsController.php
+// core/components/minishop3/src/Services/Category/CategoryProductsListService.php
 
-// Boolean фильтры для полей msProduct
-$productBooleanFields = ['published', 'deleted', 'hidemenu'];
-foreach ($productBooleanFields as $field) {
-    if (isset($params[$field]) && $params[$field] !== '') {
-        $c->where(["msProduct.{$field}" => (int)$params[$field]]);
-    }
-}
-
-// Boolean фильтры для полей msProductData
+$productBooleanFields = ['published', 'deleted', 'hidemenu', 'isfolder'];
 $dataBooleanFields = ['new', 'popular', 'favorite'];
-foreach ($dataBooleanFields as $field) {
-    if (isset($params[$field]) && $params[$field] !== '') {
-        $c->where(["Data.{$field}" => (int)$params[$field]]);
-    }
-}
-
-// Числовые фильтры
-$dataNumericFields = ['price', 'vendor_id'];
-foreach ($dataNumericFields as $field) {
-    if (isset($params[$field]) && $params[$field] !== '') {
-        $c->where(["Data.{$field}" => $params[$field]]);
-    }
-}
+$dataNumericFields = ['price', 'old_price', 'weight', 'vendor_id'];
+// Плюс текстовые поля msProduct и Data.article, Data.made_in, опции filter_* …
 ```
 
-### Добавление кастомного фильтра
-
-**Шаг 1: Добавьте фильтр в конфигурацию**
+### Добавление своего фильтра
 
 ```php
 // core/components/minishop3/custom/filters/category-products.php
@@ -630,42 +432,14 @@ return [
 ];
 ```
 
-**Шаг 2: Обработайте фильтр на сервере**
-
-Создайте плагин для обработки кастомного фильтра:
-
-```php
-<?php
-// Плагин: CustomCategoryFilters
-// События: msOnBeforeCategoryProductsQuery
-
-if ($modx->event->name !== 'msOnBeforeCategoryProductsQuery') return;
-
-$params = $modx->event->params['params'] ?? [];
-$query = $modx->event->params['query'];
-
-// Обработка фильтра диапазона цен
-if (!empty($params['price_range'])) {
-    $range = $params['price_range'];
-
-    if ($range === '10000+') {
-        $query->where(['Data.price:>=' => 10000]);
-    } else {
-        [$min, $max] = explode('-', $range);
-        $query->where([
-            'Data.price:>=' => (int)$min,
-            'Data.price:<=' => (int)$max,
-        ]);
-    }
-}
-```
+Ключ из query, которого нет в сервисе (например `price_range`), сервер сам не обработает. Логику фильтрации добавляйте в сервис списка или расширяйте `CategoryProductsListService` в своём пакете.
 
 ## Массовые операции
 
 ### Доступные операции
 
 | Операция | Описание |
-|----------|----------|
+| --- | --- |
 | Публикация | Опубликовать выбранные товары |
 | Снятие с публикации | Снять с публикации выбранные товары |
 | Удаление | Пометить как удалённые |
@@ -673,7 +447,7 @@ if (!empty($params['price_range'])) {
 
 ### API массовых операций
 
-```
+```http
 POST /api/mgr/categories/{id}/products/multiple
 ```
 
@@ -692,15 +466,14 @@ POST /api/mgr/categories/{id}/products/multiple
 
 ### Условия работы
 
-Сортировка перетаскиванием доступна когда:
+Сортировка перетаскиванием доступна, когда:
 
 1. Сортировка по `menuindex`
-2. Не включён режим "Показать вложенные товары"
-3. Нет активных фильтров
+2. Не включён режим «Показать вложенные товары»
 
 ### API сортировки
 
-```
+```http
 POST /api/mgr/categories/{id}/products/sort
 ```
 
@@ -719,17 +492,17 @@ POST /api/mgr/categories/{id}/products/sort
 ## Системные настройки
 
 | Настройка | Описание | По умолчанию |
-|-----------|----------|--------------|
-| `ms3_category_show_nested_products` | Показывать вложенные товары | `false` |
-| `ms3_category_show_options` | Показывать опции категории | `true` |
-| `ms3_category_remember_tabs` | Запоминать активную вкладку | `true` |
-| `ms3_category_remember_grid` | Запоминать состояние таблицы | `true` |
+| --- | --- | --- |
+| `ms3_category_show_nested_products` | Показывать вложенные товары | `true` |
+| `ms3_category_show_options` | Показывать опции категории | `false` |
+
+Системной настройки «Запоминать состояние таблицы» нет: номер и размер страницы хранятся в браузере (`localStorage`) и настройкой не управляются.
 
 ## События
 
 ### msOnManagerCustomCssJs
 
-Добавление CSS/JS на страницу категории:
+Добавляет CSS/JS на страницу категории:
 
 ```php
 <?php
@@ -746,18 +519,18 @@ if ($page === 'category_update' || $page === 'category_create') {
 }
 ```
 
-## API Endpoints
+## API-эндпоинты
 
 ### Товары категории
 
-```
+```http
 GET /api/mgr/categories/{id}/products
 ```
 
 **Параметры:**
 
 | Параметр | Описание |
-|----------|----------|
+| --- | --- |
 | `start` | Смещение (пагинация) |
 | `limit` | Количество записей |
 | `sort` | Поле сортировки |
@@ -769,7 +542,7 @@ GET /api/mgr/categories/{id}/products
 
 ### Конфигурация фильтров
 
-```
+```http
 GET /api/mgr/categories/{id}/products/filters
 ```
 
@@ -778,7 +551,7 @@ GET /api/mgr/categories/{id}/products/filters
 ```json
 {
   "success": true,
-  "object": {
+  "data": {
     "filters": {
       "query": {
         "type": "text",
@@ -798,6 +571,14 @@ GET /api/mgr/categories/{id}/products/filters
   }
 }
 ```
+
+### Inline-редактирование данных товара
+
+```http
+PUT /api/mgr/categories/{id}/products/{productId}/data
+```
+
+Тело JSON — поля `msProductData` (цена, артикул и т.д.) из грида категории, без открытия карточки товара. Контроллер: `CategoryProductsController::updateProductData()`.
 
 ## Связанные страницы
 

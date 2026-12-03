@@ -50,6 +50,37 @@ switch ($modx->event->name){
 
 :::
 
+#### siOnSanitizeFileName - генерируется после штатной нормализации имени файла {#sionsanitizefilename}
+
+Событие позволяет проекту изменить итоговое имя до начала загрузки чанков. Доступные
+параметры:
+
+* **$name** - исходное имя из браузера.
+* **$sanitized** - имя после штатной нормализации SendIt.
+* **$extension** - нормализованное расширение.
+* **$directory** - каталог загрузки текущей сессии.
+* **$context** - контекст операции, для загрузки имеет значение `upload`.
+* **$formName** - имя формы.
+* **$presetName** - имя пресета.
+* **$SendIt** - экземпляр класса-обработчика.
+
+Новое имя возвращается через `$modx->event->returnedValues['name']`. Можно вернуть
+относительный подкаталог, но нельзя выйти за каталог сессии. Результат плагина всегда
+повторно фильтруется: управляющие символы и traversal удаляются, исполняемые расширения
+обезвреживаются, длина ограничивается.
+
+::: details Пример плагина
+
+```php:line-numbers
+switch ($modx->event->name) {
+  case 'siOnSanitizeFileName':
+    $modx->event->returnedValues['name'] = 'contracts/' . $sanitized;
+    break;
+}
+```
+
+:::
+
 #### OnBeforeFileRemove - генерируется перед удалением загруженного файла
 
 Доступные параметры:
@@ -110,7 +141,7 @@ switch($modx->event->name){
 
 :::
 
-#### OnBeforePageRender - генерируется перед тем как будет проверен хэш и вызван сниппет-рендер
+#### OnBeforePageRender - генерируется перед тем как будет проверен хеш и вызван сниппет-рендер
 
 Доступные параметры:
 
@@ -283,6 +314,106 @@ switch ($modx->event->name){
 
 :::
 
+### События кабинета покупателя
+
+С версии 2.9.0, только MODX 2. Подробное описание данных и примеры — в разделе [Кабинет покупателя](/components/sendit/cabinet#events).
+
+---
+
+#### siOnBeforeUserCabinetAction - генерируется перед выполнением действия кабинета покупателя
+
+Доступные параметры:
+
+* **$method** - действие: *toCart*, *repeat*, *pay*, *cancel*, *requestReturn*, *saveAddress*, *removeAddress*, *applyAddress*.
+* **$data** - данные действия.
+* **$object** - объект `msOrder` или `siUserAddress`.
+* **$Cabinet** - экземпляр класса действия.
+* **$SendIt** - экземпляр класса-обработчика.
+
+Через `$modx->event->returnedValues['data']` можно поправить данные действия, через `$modx->event->returnedValues['error']` — запретить его.
+
+::: details Пример плагина
+
+```php:line-numbers
+switch ($modx->event->name){
+  case 'siOnBeforeUserCabinetAction':
+    if ($method === 'cancel' && $object->get('cost') > 50000) {
+      $modx->event->returnedValues['error'] = 'Для отмены свяжитесь с менеджером.';
+    }
+    break;
+}
+```
+
+:::
+
+#### siOnUserCabinetAction - генерируется после выполнения действия кабинета покупателя
+
+Доступные параметры те же, что у **siOnBeforeUserCabinetAction**, плюс действие *setDefaultAddress*. На этом событии проект обрабатывает заявку на возврат (*requestReturn*).
+
+::: details Пример плагина
+
+```php:line-numbers
+switch ($modx->event->name){
+  case 'siOnUserCabinetAction':
+    if ($method === 'requestReturn') {
+      // $data['items'], $data['reason'], $data['comment']
+    }
+    break;
+}
+```
+
+:::
+
+### События входа по коду
+
+С версии 2.10.0, только MODX 2. Подробнее — в разделе [Вход по коду](/components/sendit/codeauth#events).
+
+---
+
+#### siOnBeforeSendCode - генерируется перед отправкой одноразового кода
+
+Доступные параметры:
+
+* **$recipient** - получатель, как его ввёл пользователь.
+* **$code** - сгенерированный код.
+* **$params** - параметры пресета.
+
+Через `$modx->event->returnedValues['code']` можно подменить код, через `$modx->event->returnedValues['error']` — запретить отправку.
+
+::: details Пример плагина
+
+```php:line-numbers
+switch ($modx->event->name){
+  case 'siOnBeforeSendCode':
+    if (preg_replace('/\D+/', '', $recipient) === '79990000000') {
+      $modx->event->returnedValues['code'] = '0000';
+    }
+    break;
+}
+```
+
+:::
+
+#### siOnCodeLogin - генерируется после входа или регистрации по коду
+
+Доступные параметры:
+
+* **$method** - *login* или *register*.
+* **$user** - объект modUser.
+* **$recipient** - получатель, на который был отправлен код.
+
+::: details Пример плагина
+
+```php:line-numbers
+switch ($modx->event->name){
+  case 'siOnCodeLogin':
+
+    break;
+}
+```
+
+:::
+
 ## События JavaScript
 
 ### События SendIt
@@ -436,6 +567,8 @@ document.addEventListener('si:send:error', (e) => {
 #### si:send:finish - завершение отправки
 
 Событие возникает при получении ответа от сервера и ПОСЛЕ срабатывания обработчиков  **success()** и **error()**. Не может быть отменено.
+
+С версий 2.10.4-pl (MODX 2) и 3.1.10-pl (MODX 3) событие приходит ровно один раз на каждое **si:send:before**, чем бы ни закончилась отправка. Поэтому блокировку формы и спиннер, поставленные на **si:send:before**, снимайте на **si:send:finish**. Если запрос не дошёл до обработки ответа, в **aborted** указана причина, а **result** имеет вид `{success: false, message: '', data: {aborted: '<причина>'}}`. Событие **si:send:after** в этом случае не возникает. Если подписчик отменил **si:send:after**, **si:send:success** или **si:send:error**, обработка ответа по умолчанию не выполняется, но **si:send:finish** приходит.
 ::: details Передаваемые параметры
 
 * **target** - может быть формой, полем, кнопкой или всем документом.
@@ -445,6 +578,11 @@ document.addEventListener('si:send:error', (e) => {
   * *validate_files* - валидация файлов;
   * *removeFile* - удаление файла;
 * **result** - ответ сервера в формате JSON.
+* **aborted** - причина, по которой запрос не дошёл до обработки ответа; пустая строка, если ответ получен:
+  * `cancelled` - подписчик отменил **si:send:before**;
+  * `antibot` - антибот счёл отправку действиями бота (`isBot=1`), запрос не отправлялся;
+  * `network` - запрос не выполнен или ответ не JSON;
+  * `retry` - сервер отказал по токену, токен обновлён, и отправка повторяется своим циклом **si:send:before** … **si:send:finish**.
 * **headers** - заголовки запроса, можно изменить, удалить (с осторожностью), добавить свои данные.
 * **Sending** - объект класса *Sending* для быстрого доступа к методам и свойства этого класса.
   :::
@@ -613,14 +751,14 @@ document.addEventListener('si:quiz:progress', (e) => {
 
 #### si:quiz:reset - сброс опросника на начало
 
-Событие возникает при сбросе опросника. Событие не может преврать сброс.
+Событие возникает при сбросе опросника. Событие не может прервать сброс.
 
 ::: details Передаваемые параметры
 
 * **items** - массив элементов-шагов.
 * **btns** - список элементов кнопок.
 * **progress** - элемент индикатора прогресса.
-* **currentQuestion** - элемент текущего вопрса.
+* **currentQuestion** - элемент текущего вопроса.
 * **totalQuestions** - элемент с общим количеством вопросов.
 * **root** - корневой элемент.
 * **finishItem** - элемент последнего этапа.

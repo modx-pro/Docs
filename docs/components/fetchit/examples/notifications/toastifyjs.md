@@ -1,43 +1,53 @@
+---
+title: Toastify JS
+description: Тосты Toastify JS для ответов FetchIt
+---
+
 # Toastify JS
 
-[Toastify JS](https://apvarun.github.io/toastify-js/) легковесная библиотека для показа уведомлений в браузере и в данном примере мы покажем как её подключить.
+[Toastify JS](https://apvarun.github.io/toastify-js/) — простые тосты без зависимостей. Цвета задаются прямо в вызове.
 
-- Сперва нам необходимо подключить скрипт и стили библиотеки, для примера воспользуемся CDN.
+## Подключение
 
 ```html
-<!-- JavaScript -->
-<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.js" defer></script>
-
-<!-- CSS -->
-<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.css">
+<script src="https://cdn.jsdelivr.net/npm/toastify-js@1/src/toastify.min.js" defer></script>
 ```
 
-- И определим свойство [`FetchIt.Message`](/components/fetchit/frontend/class#fetchitmessage) следующим образом:
+## FetchIt.Message
 
 ```js
 document.addEventListener('DOMContentLoaded', () => {
-  FetchIt.Message = {
-    success(message) {
-      Toastify({ text: message }).showToast();
-    },
-    error(message) {
-      Toastify({ text: message }).showToast();
-    },
+  const colors = {
+    success: 'linear-gradient(135deg, #16a34a, #22c55e)',
+    error: 'linear-gradient(135deg, #b91c1c, #ef4444)',
   }
-});
+
+  const show = (type, message) => {
+    const text = FetchIt.sanitizeHTML(message).trim()
+    if (!text) {
+      return
+    }
+
+    Toastify({
+      text,
+      duration: type === 'error' ? 8000 : 5000,
+      close: true,
+      gravity: 'top',
+      position: 'right',
+      stopOnFocus: true,
+      style: { background: colors[type] },
+      ariaLive: type === 'error' ? 'assertive' : 'polite',
+    }).showToast()
+  }
+
+  FetchIt.Message = {
+    success: (message) => show('success', message),
+    error: (message) => show('error', message),
+  }
+})
 ```
 
-- Либо в своём файловом скрипте с атрибутом подключения `defer`, тогда вам не нужно накладывать обработчик на событие `DOMContentLoaded` и получить прямой доступ к классу FetchIt:
+Без `style` успех и ошибка выглядят одинаково: у Toastify нет встроенных типов.
 
-```js
-FetchIt.Message = {
-  success(message) {
-    Toastify({ text: message }).showToast();
-  },
-  error(message) {
-    Toastify({ text: message }).showToast();
-  },
-}
-```
-
-Замечательно! Вот таким простым способом, мы можем подключить библиотеку **Toastify JS**.
+Почему текст проходит через `sanitizeHTML` и зачем проверка на пустую строку — в [общем разделе](/components/fetchit/examples/notifications/#storonnie-biblioteki).

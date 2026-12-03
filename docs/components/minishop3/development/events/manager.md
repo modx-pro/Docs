@@ -12,23 +12,34 @@ title: События админки
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `controller` | `object` | Объект контроллера страницы |
 | `page` | `string` | Идентификатор страницы |
 
 ### Доступные страницы
 
-| Значение page | Описание |
-|---------------|----------|
-| `product_create` | Создание товара |
-| `product_update` | Редактирование товара |
-| `category_create` | Создание категории |
-| `category_update` | Редактирование категории |
-| `orders` | Список заказов |
-| `order` | Карточка заказа |
-| `customers` | Список покупателей |
-| `settings` | Настройки компонента |
-| `notifications` | Управление уведомлениями |
+Значение `page` задаётся в `loadCustomCssJs()` контроллера MODX. Источник в пакете:
+
+| Значение `page` | Экран | Файл контроллера |
+| --- | --- | --- |
+| `product_create` | Создание товара | `controllers/product/create.class.php` |
+| `product_update` | Редактирование товара | `controllers/product/update.class.php` |
+| `category_create` | Создание категории | `controllers/category/create.class.php` |
+| `category_update` | Редактирование категории | `controllers/category/update.class.php` |
+| `orders` | Список заказов (Vue) | `controllers/mgr/orders.class.php` |
+| `order` | Карточка заказа | `controllers/mgr/order.class.php` |
+| `customers` | Список покупателей (Vue) | `controllers/mgr/customers.class.php` |
+| `settings` | Настройки компонента | `controllers/mgr/settings.class.php` |
+| `notifications` | Управление уведомлениями | `controllers/mgr/notifications.class.php` |
+| `utilities` | Утилиты | `controllers/mgr/utilities.class.php` |
+
+::: info Чем отличаются страницы
+Экраны MS3 из меню компонента собраны целиком на Vue, через собственный `addVueModule` и без ExtJS-обёрток: `orders`, `order`, `customers`, `settings`, `notifications`, `utilities`.
+
+Страницы правки товара и категории — гибридные: ExtJS-панель ресурса MODX плюс Vue-модули поверх неё. `product_update` подключает `product-tabs.min.js`, `category_update` — `category-products.min.js` и `category-options.min.js`. Именно поэтому на них работает Plugin Registry из подсказки ниже.
+
+Только ExtJS, без Vue: `product_create` и `category_create`.
+:::
 
 ### Подключение файлов
 
@@ -113,6 +124,7 @@ switch ($modx->event->name) {
 
 ::: tip Plugin Registry
 Для добавления кастомных вкладок на страницы товара и заказа используйте Plugin Registry API:
+
 - [Интеграция вкладок товара](/components/minishop3/development/product-tabs-integration) — `MS3ProductTabsRegistry`
 - [Интеграция вкладок заказа](/components/minishop3/development/order-tabs-integration) — `MS3OrderTabsRegistry`
 
@@ -145,7 +157,7 @@ switch ($modx->event->name) {
 Ext.onReady(function() {
     // Ждём инициализации панели
     var checkPanel = setInterval(function() {
-        var panel = Ext.getCmp('ms3-product-panel');
+        var panel = Ext.getCmp('modx-panel-resource');
         if (panel && panel.getTopToolbar) {
             clearInterval(checkPanel);
 
@@ -215,46 +227,9 @@ Ext.onReady(function() {
 });
 ```
 
-### Добавление колонки в грид заказов
+### Колонка в гриде заказов
 
-```php
-<?php
-switch ($modx->event->name) {
-    case 'msOnManagerCustomCssJs':
-        $page = $scriptProperties['page'];
-
-        if ($page === 'orders') {
-            $controller = $scriptProperties['controller'];
-            $controller->addJavascript('/assets/components/mycomponent/js/orders-grid.js');
-        }
-        break;
-}
-```
-
-```javascript
-// orders-grid.js
-Ext.onReady(function() {
-    // Расширяем конфигурацию грида заказов
-    var originalGetColumns = ms3.grid.Orders.prototype.getColumns;
-
-    ms3.grid.Orders.prototype.getColumns = function() {
-        var columns = originalGetColumns.apply(this, arguments);
-
-        // Добавляем свою колонку
-        columns.splice(3, 0, {
-            header: 'Источник',
-            dataIndex: 'source',
-            width: 100,
-            sortable: true,
-            renderer: function(value) {
-                return value || '-';
-            }
-        });
-
-        return columns;
-    };
-});
-```
+Экран заказов собран целиком на Vue — ExtJS-грида там нет, и прототип переопределять нечего. Колонки задаёт конфигурация `msGridField`: см. [Колонки гридов](../../interface/utilities/grid-columns).
 
 ---
 
@@ -431,25 +406,15 @@ window.MyComponent.init = function() {
 };
 
 // Проверяйте существование элементов
-var panel = Ext.getCmp('ms3-product-panel');
+var panel = Ext.getCmp('modx-panel-resource');
 if (panel) {
     // Безопасно работаем с панелью
 }
 ```
 
-### Используйте события ExtJS
+### Шины событий у MiniShop3 нет
 
-```javascript
-// Подписка на события компонента
-Ext.onReady(function() {
-    if (typeof ms3 !== 'undefined') {
-        // Подписываемся на событие загрузки
-        ms3.on('load', function() {
-            console.log('MiniShop3 loaded');
-        });
-    }
-});
-```
+Глобальный `ms3` в админке — обычный объектный литерал с конфигурацией и токеном, он не наследует `Ext.util.Observable`. Проверка `typeof ms3 !== 'undefined'` пройдёт, а следующий же `ms3.on(...)` упадёт с `TypeError`. Подписывайтесь на штатные события ExtJS или Vue конкретного экрана.
 
 ### Учитывайте порядок загрузки
 

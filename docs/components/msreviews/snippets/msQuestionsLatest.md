@@ -5,11 +5,13 @@ description: Последние вопросы с ответами для гла
 
 # Сниппет msQuestionsLatest
 
-Cross-product блок последних опубликованных вопросов с ответами. По умолчанию показывает только FAQ (`faqOnly=1`).
+Последние вопросы с ответами по области. По умолчанию только FAQ (`faqOnly=1`).
 
 ## Назначение
 
-Блок «Частые вопросы» на главной, лендинге, блоге. JSON-LD **не** выводится.
+Главная, лендинг, блог. JSON-LD **не** выводится. На карточке — [msQuestions](msQuestions), не этот сниппет.
+
+С **1.2.1** при `showProduct=1` заголовок и URL — из любого опубликованного `site_content`, не только `msProduct`.
 
 ## Где вызывать
 
@@ -19,7 +21,7 @@ Cross-product блок последних опубликованных вопр�
 ## Зависимости
 
 - **MiniShop3**, **msReviews**
-- **pdoTools** — для пагинации через обёртку `pdoPage`
+- **pdoTools 3.0+** — чанки на Fenom. Для пагинации нужна обёртка `pdoPage`
 
 ## Параметры
 
@@ -28,15 +30,18 @@ Cross-product блок последних опубликованных вопр�
 | `limit` | `10` | Записей (1–50) |
 | `offset` | `0` | Пропуск. При вызове из `pdoPage` передаётся обёрткой автоматически |
 | `totalVar` | `page.total` | Плейсхолдер total для `pdoPage` |
-| `parents` | *(пусто)* | CSV id категорий |
-| `productIds` | *(пусто)* | CSV id товаров |
+| `parents` | *(пусто)* | CSV id категорий, не больше 50. Под ними до 2000 документов. Пусто — весь магазин |
+| `productIds` | *(пусто)* | CSV id товаров, не больше 2000. Приоритет над `parents` |
 | `faqOnly` | `1` | Только вопросы с опубликованным ответом |
-| `showProduct` | `1` | Ссылка на товар в карточке |
+| `sortDir` | `DESC` | `DESC` или `ASC` (с **1.2.4**) |
+| `showProduct` | `1` | Ссылка на ресурс в карточке |
 | `dateFormat` | *(настройка)* | Формат даты |
 | `hideEmpty` | `0` | Пустой вывод без вопросов |
 | `viewAllUrl` | *(пусто)* | Ссылка «Смотреть все» в футере |
 | `tpl` | `tplQuestionLatestItem` | Чанк карточки |
 | `wrapper` | `tplQuestionsLatestList` | Чанк-обёртка |
+| `registerCss` | `1` | Подключать `reviews.css` этим вызовом |
+| `registerJs` | `1` | Не влияет на JS: регистрируется только CSS |
 
 ## FAQ на главной
 
@@ -109,7 +114,7 @@ Cross-product блок последних опубликованных вопр�
 
 :::
 
-Чанки: `tplQuestionsLatestList`, `tplQuestionLatestItem` — [Чанки](../chunks).
+Чанки: `tplQuestionsLatestList`, `tplQuestionLatestItem` — [Чанки](../chunks). В `tplQuestionLatestItem` с **1.2.4** доступен `{$idx}`: номер строки с 1 с учётом `offset`.
 
 ## Пагинация
 

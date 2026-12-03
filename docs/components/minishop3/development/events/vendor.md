@@ -5,6 +5,12 @@ title: События производителей
 
 События для отслеживания операций с производителями (брендами).
 
+::: warning Vue-настройки vs процессоры
+CRUD производителей в админке (**Пакеты → MiniShop3 → Производители**) идёт через `VendorsController` (Manager API) **без** `$modx->invokeEvent`. События ниже срабатывают только при вызове устаревших процессоров `MiniShop3\Processors\Settings\Vendor\*` (`runProcessor`, старый connector). Для перехвата изменений из Vue используйте хуки после сохранения: свой REST middleware или правку контроллера в дополнении.
+:::
+
+Ключи в таблицах ниже пакет не собирает сам. Процессоры MiniShop3 задают `$classKey`, `$objectType = 'msVendor'` и имена событий в свойствах `$beforeSaveEvent`, `$afterSaveEvent`, `$beforeRemoveEvent`, `$afterRemoveEvent` — без них базовый процессор событий не поднимает. Сам вызов и набор параметров делает процессор MODX: `CreateProcessor`, `UpdateProcessor` или `RemoveProcessor`.
+
 ## msOnBeforeVendorCreate
 
 Вызывается **перед** созданием производителя.
@@ -12,9 +18,12 @@ title: События производителей
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `msVendor` | `msVendor` | Объект производителя |
+| `object` | `msVendor` | Та же ссылка, что и `msVendor` (MS2-style алиас) |
 | `mode` | `string` | Режим: `new` |
+| `data` | `array` | Поля производителя на момент вызова (`$object->toArray()`) |
+| `id` | `int` | ID производителя (`0` — ещё не создан) |
 
 ### Прерывание операции
 
@@ -25,13 +34,13 @@ switch ($modx->event->name) {
         /** @var \MiniShop3\Model\msVendor $vendor */
         $vendor = $scriptProperties['msVendor'];
 
-        // Проверка уникальности названия
-        $existing = $modx->getObject(\MiniShop3\Model\msVendor::class, [
-            'name' => $vendor->get('name'),
-        ]);
+        // Дубль названия сюда не дойдёт: Vendor\Create::beforeSet() отбивает его
+        // раньше ошибкой поля name. Проверяем то, чего процессор не знает, —
+        // например, свой справочник разрешённых брендов.
+        $allowed = $modx->getOption('my_allowed_vendors', null, '');
 
-        if ($existing) {
-            $modx->event->output('Производитель с таким названием уже существует');
+        if ($allowed !== '' && !in_array($vendor->get('name'), explode(',', $allowed), true)) {
+            $modx->event->output('Этого производителя нет в справочнике');
             return;
         }
         break;
@@ -47,9 +56,11 @@ switch ($modx->event->name) {
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `msVendor` | `msVendor` | Созданный объект производителя |
+| `object` | `msVendor` | Та же ссылка, что и `msVendor` (MS2-style алиас) |
 | `mode` | `string` | Режим: `new` |
+| `id` | `int` | ID созданного производителя |
 
 ### Пример использования
 
@@ -80,11 +91,18 @@ switch ($modx->event->name) {
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `msVendor` | `msVendor` | Объект производителя |
+| --- | --- | --- |
+| `msVendor` | `msVendor` | Объект производителя (поля уже несут НОВЫЕ значения — старый снимок недоступен) |
+| `object` | `msVendor` | Та же ссылка, что и `msVendor` (MS2-style алиас) |
 | `mode` | `string` | Режим: `upd` |
+| `data` | `array` | Поля производителя на момент вызова — уже новые значения (`$object->toArray()`) |
+| `id` | `int` | ID обновляемого производителя |
 
-### Пример использования
+::: warning Старых значений полей нет
+К моменту вызова этого события `msVendor` уже содержит новые значения (MODX применяет их до срабатывания `beforeSaveEvent`). Метода вроде `getPrevious()` у объекта не существует. Если нужен снимок «до», получайте его заранее (например, в контроллере, до `runProcessor`).
+:::
+
+### Прерывание операции
 
 ```php
 <?php
@@ -92,11 +110,11 @@ switch ($modx->event->name) {
     case 'msOnBeforeVendorUpdate':
         $vendor = $scriptProperties['msVendor'];
 
-        // Сохранить старые значения для логирования
-        $modx->eventData['vendor_before'] = [
-            'name' => $vendor->getPrevious('name'),
-            'logo' => $vendor->getPrevious('logo'),
-        ];
+        // Запретить пустое название
+        if (trim((string) $vendor->get('name')) === '') {
+            $modx->event->output('Название производителя не может быть пустым');
+            return;
+        }
         break;
 }
 ```
@@ -110,9 +128,11 @@ switch ($modx->event->name) {
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `msVendor` | `msVendor` | Обновлённый объект производителя |
+| `object` | `msVendor` | Та же ссылка, что и `msVendor` (MS2-style алиас) |
 | `mode` | `string` | Режим: `upd` |
+| `id` | `int` | ID обновлённого производителя |
 
 ### Пример использования
 
@@ -122,15 +142,11 @@ switch ($modx->event->name) {
     case 'msOnVendorUpdate':
         $vendor = $scriptProperties['msVendor'];
 
-        $before = $modx->eventData['vendor_before'] ?? [];
-
-        if ($before['name'] !== $vendor->get('name')) {
-            $modx->log(modX::LOG_LEVEL_INFO, sprintf(
-                '[Vendor] Переименован: %s → %s',
-                $before['name'],
-                $vendor->get('name')
-            ));
-        }
+        $modx->log(modX::LOG_LEVEL_INFO, sprintf(
+            '[Vendor] Обновлён производитель: %s (ID: %d)',
+            $vendor->get('name'),
+            $vendor->get('id')
+        ));
         break;
 }
 ```
@@ -144,8 +160,10 @@ switch ($modx->event->name) {
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `msVendor` | `msVendor` | Объект производителя для удаления |
+| `object` | `msVendor` | Та же ссылка, что и `msVendor` (MS2-style алиас) |
+| `id` | `int` | ID удаляемого производителя |
 
 ### Прерывание операции
 
@@ -180,8 +198,10 @@ switch ($modx->event->name) {
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
+| --- | --- | --- |
 | `msVendor` | `msVendor` | Удалённый объект производителя |
+| `object` | `msVendor` | Та же ссылка, что и `msVendor` (MS2-style алиас) |
+| `id` | `int` | ID удалённого производителя |
 
 ### Пример использования
 

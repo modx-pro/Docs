@@ -1,62 +1,91 @@
+---
+title: Events
+description: "fetchit:before, after, success, error, reset: detail, cancelling and order"
+---
+
 # Events
 
-The instance emits events that you can use to implement custom behavior.
+The events are dispatched on `document` and do not bubble: listen on `document`, not on the form or `window`.
 
-More examples:
+`event.detail` holds the form (`form`), its data (`formData`) and the FetchIt instance (`fetchit`), and from `fetchit:after` on also the answer of the server (`response`). `fetchit:reset` has only `form` and `fetchit`.
 
-- [Form examples](/en/components/fetchit/examples/form/)
-- [Notification examples](/en/components/fetchit/examples/notifications/)
-- [Modal examples](/en/components/fetchit/examples/modals/)
-- [Validation examples](/en/components/fetchit/examples/validation/)
+Types of `detail` for TypeScript: [`fetchit.d.ts`](/en/components/fetchit/frontend/typescript). Examples in the [form](/en/components/fetchit/examples/form/), [notification](/en/components/fetchit/examples/notifications/), [modal](/en/components/fetchit/examples/modals/) and [validation](/en/components/fetchit/examples/validation/) sections.
+
+| Event | When | Cancelling (`event.preventDefault()`) |
+| --- | --- | --- |
+| `fetchit:before` | before the submission; fields can be added to `formData` | the form is not sent |
+| `fetchit:after` | a FetchIt answer came | the answer is not processed: no field errors, no message, no `fetchit:success` or `fetchit:error`, no clearing |
+| `fetchit:success` | the form was accepted; the form message and the notification are already shown | the fields are not cleared |
+| `fetchit:error` | the form was refused or could not be sent | the field errors and the form message are not shown |
+| `fetchit:reset` | the form is being reset: its button, `form.reset()` or after a success; the fields still hold their values | not possible |
+
+The order on submit: `Message.before` → `fetchit:before` → request → `Message.after` → `fetchit:after` → on an error `Message.error` + `fetchit:error` + `setError` / `setFormMessage('validation')` → on a success `setFormMessage('success')` + `Message.success` + `fetchit:success` → `grecaptcha.reset()` when a widget is on the page → with `clearFieldsOnSuccess`, the reset of the form.
+
+The `FetchIt.Message` hooks run before the event of the same moment, so cancelling the event does not undo them.
 
 ## fetchit:before
 
-- Arguments: `(form <HTMLFormElement>, formData <FormData>, fetchit <FetchIt>)`
-
-Fired before the form is submitted. Use it to add fields and/or run client-side validation. You can call `preventDefault()` to cancel submission.
+Add fields or stop the submission:
 
 ```js
 document.addEventListener('fetchit:before', (e) => {
-  const { form, formData } = e.detail;
+  const { formData, fetchit } = e.detail
 
-  formData.set('newField', 'New field value'); // Add a field
+  formData.set('utm_source', 'landing')
 
-  if (formData.get('name')?.length < 3) {
-    e.preventDefault(); // Cancel form submission
+  if ((formData.get('name') || '').length < 3) {
+    fetchit.setError('name', 'The name is too short')
+    e.preventDefault()
   }
 })
 ```
 
 ## fetchit:after
 
-- Arguments: `(form <HTMLFormElement>, formData <FormData>, response <object>, fetchit <FetchIt>)`
-
-Fired after the form is submitted and the server response is received. Use it when you need to run code regardless of response status.
+Any FetchIt answer:
 
 ```js
 document.addEventListener('fetchit:after', (e) => {
-  const { response } = e.detail;
-
-  console.log(response.success); // true|false
-  console.log(response.message); // Server message
-  console.log(response.data); // Server data
+  const { response } = e.detail
+  console.log(response.success, response.message, response.data)
 })
 ```
 
+`message` and `data` are always there, even when the processing snippet left them out: an empty string and an empty object.
+
 ## fetchit:success
 
-- Arguments: `(form <HTMLFormElement>, formData <FormData>, response <object>, fetchit <FetchIt>)`
+A successful submission. Handy to close a modal or send an analytics goal:
 
-Fired when the server response has `success: true`. Use it for code that runs only on successful submission.
+```js
+document.addEventListener('fetchit:success', (e) => {
+  const { form, response } = e.detail
+  if (form.id === 'callback') {
+    ym(12345678, 'reachGoal', 'form_' + form.id)
+  }
+})
+```
+
+Cancelling the event keeps the fields filled.
 
 ## fetchit:error
 
-- Arguments: `(form <HTMLFormElement>, formData <FormData>, response <object>, fetchit <FetchIt>)`
+A validation error, a refusal of the [protection](/en/components/fetchit/protection), an error in the logic of the snippet — or a request that never arrived. `response.data` holds the map of field to message.
 
-Fired when the server response has `success: false`. Use it to handle errors.
+```js
+document.addEventListener('fetchit:error', (e) => {
+  const { response, error } = e.detail
+
+  if (response === null) {
+    // No FetchIt answer: network, someone else's answer, a captcha with no answer
+    console.error(error)
+    return
+  }
+
+  console.warn(response.data)
+})
+```
 
 ## fetchit:reset
 
-- Arguments: `(form <HTMLFormElement>, fetchit <FetchIt>)`
-
-Fired when the form is reset. Useful to hide custom messages or error state.
+A reset of the form: its reset button, `form.reset()` or the clearing after a success. The fields still hold their values at that moment, so they can be read. Hiding your own UI over the standard clearing belongs here too.

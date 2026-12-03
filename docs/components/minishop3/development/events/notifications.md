@@ -7,66 +7,60 @@ title: События уведомлений
 
 ## Встроенные каналы
 
-MiniShop3 включает два канала уведомлений из коробки:
-
 | Канал | Класс | Описание |
-|-------|-------|----------|
-| `email` | `EmailChannel` | Отправка через MODX modMail |
+| --- | --- | --- |
+| `email` | `EmailChannel` | Отправка через MODX modMail. Шаблоны задаются чанками |
 | `telegram` | `TelegramChannel` | Отправка через Telegram Bot API |
 
-### Email канал
+### Telegram-канал
 
-Использует стандартный MODX modMail. Шаблоны настраиваются через чанки.
+Каналу нужны две системные настройки:
 
-### Telegram канал
-
-Отправляет сообщения через Telegram Bot API. Требует настройки:
-- `ms3_telegram_bot_token` — токен бота
-- `ms3_telegram_manager_chat_id` — Chat ID получателя
+- `ms3_telegram_bot_token` — токен бота;
+- `ms3_telegram_manager` — Chat ID менеджеров через запятую.
 
 ::: warning Ограничение Telegram
-Telegram-бот не может инициировать диалог с пользователем. Клиент должен сам написать боту первое сообщение. Поэтому Telegram-уведомления работают только для менеджеров, которые заранее настроили Chat ID.
+Telegram-бот не может инициировать диалог. Покупатель должен сам написать боту первое сообщение. Поэтому Telegram-уведомления работают только для менеджеров, которые заранее настроили Chat ID.
 :::
 
-### Реализация уведомлений клиентам через Telegram
+### Уведомления покупателям через Telegram
 
-Для отправки Telegram-уведомлений клиентам необходимо:
-1. Получить согласие клиента на получение уведомлений
-2. Привязать Telegram-аккаунт клиента к его профилю в магазине
-3. Сохранить Chat ID клиента
+Встроенный канал покупателей не уведомляет, этот сценарий собирают сами. Понадобятся согласие покупателя на уведомления, привязка его Telegram-аккаунта и сохранённый Chat ID.
 
-#### Шаг 1: Добавить поле для Chat ID
+#### Шаг 1: Где канал берёт Chat ID
 
-Создайте дополнительное поле в msCustomer для хранения Chat ID:
+Канал ищет Chat ID в двух местах, по порядку:
 
-```sql
-ALTER TABLE modx_ms3_customers ADD COLUMN telegram_chat_id VARCHAR(50) NULL;
-```
+1. **`modUserProfile.extended`** — ключ `telegram_chat_id` у пользователя MODX, чей id записан в `msOrder.user_id`. Работает, если покупатель связан с учётной записью.
+2. **Своё поле `telegram_chat_id` у `msCustomer`** — попадает в данные получателя через `CustomerPublicDto`, который добавляет к публичному набору ключи активных полей из утилиты [«Свои поля»](/components/minishop3/interface/utilities/extra-fields). Работает и для покупателя без учётной записи MODX.
 
-Или используйте Extra Fields в настройках MiniShop3.
+::: warning Колонка, добавленная руками, не сработает
+`ALTER TABLE modx_ms3_customers ADD COLUMN telegram_chat_id …` выглядит коротким путём, но в данные получателя попадают только ключи **активных полей**, зарегистрированных утилитой. Колонки, созданной в обход неё, в `{$customer}` не окажется — утилита заводит колонку сама.
 
-#### Шаг 2: Создать бота с Deep Linking
+Есть и третий путь, но он не работает: `OrderStatusService` читает `extended` у самого `msCustomer`, а такого поля в схеме покупателя нет — [баг #900](https://github.com/modx-pro/MiniShop3/issues/900). На два источника выше он не влияет.
+:::
 
-Используйте [Telegram Deep Linking](https://core.telegram.org/bots/features#deep-linking) для привязки аккаунта:
+#### Шаг 2: Бот с Deep Linking
+
+Telegram-аккаунт привязывают через [Deep Linking](https://core.telegram.org/bots/features#deep-linking):
 
 ```php
 <?php
-// Генерация уникальной ссылки для привязки
+// Ссылка привязки: id покупателя и короткий токен в параметре start
 $customerId = $msCustomer->get('id');
 $token = hash('sha256', $customerId . $modx->getOption('ms3_snippet_token_secret'));
 $linkCode = base64_encode($customerId . ':' . substr($token, 0, 16));
 
-$botUsername = 'YourShopBot'; // Имя вашего бота
+$botUsername = 'YourShopBot'; // username бота без @
 $telegramLink = "https://t.me/{$botUsername}?start={$linkCode}";
 ```
 
 #### Шаг 3: Обработка команды /start на стороне бота
 
-Бот должен обрабатывать параметр `start` и сохранять Chat ID:
+Бот обрабатывает параметр `start` и пишет Chat ID в `extended` профиля связанного пользователя:
 
 ```php
 <?php
-// Webhook обработчик бота (упрощённый пример)
 $update = json_decode(file_get_contents('php://input'), true);
 $message = $update['message'] ?? null;
 
@@ -75,55 +69,73 @@ if ($message && str_starts_with($message['text'], '/start ')) {
     $decoded = base64_decode($linkCode);
     [$customerId, $tokenPart] = explode(':', $decoded);
 
-    // Проверка токена
     $expectedToken = hash('sha256', $customerId . $modx->getOption('ms3_snippet_token_secret'));
+    // Сверяем хвост токена из ссылки
     if (substr($expectedToken, 0, 16) === $tokenPart) {
-        // Сохраняем Chat ID в профиле клиента
+        // Сохраняем Chat ID в профиле покупателя
         $customer = $modx->getObject(\MiniShop3\Model\msCustomer::class, $customerId);
-        if ($customer) {
-            $customer->set('telegram_chat_id', $message['chat']['id']);
-            $customer->save();
-
-            // Отправляем подтверждение
-            sendTelegramMessage($message['chat']['id'], '✅ Уведомления подключены!');
+        $userId = $customer ? (int) $customer->get('user_id') : 0;
+        $profile = $userId
+            ? $modx->getObject(\MODX\Revolution\modUserProfile::class, ['internalKey' => $userId])
+            : null;
+        if ($profile) {
+            $extended = $profile->get('extended');
+            if (!is_array($extended)) {
+                $extended = [];
+            }
+            // Chat ID пишется в extended профиля, не в msCustomer
+            $extended['telegram_chat_id'] = (string) $message['chat']['id'];
+            $profile->set('extended', $extended);
+            $profile->save();
         }
     }
 }
 ```
 
-#### Шаг 4: Плагин для отправки уведомлений клиенту
+#### Шаг 4: Плагин для отправки уведомлений покупателю
 
 ```php
 <?php
 /**
- * Плагин: Telegram уведомления клиентам
+ * Плагин: Telegram-уведомления покупателям
  * События: msOnChangeOrderStatus
  */
 
 switch ($modx->event->name) {
     case 'msOnChangeOrderStatus':
-        $order = $scriptProperties['order'];
-        $newStatus = $scriptProperties['status'];
+        $order = $scriptProperties['msOrder'];
+        $statusId = (int) $scriptProperties['status'];
 
-        // Получаем клиента
+        // Покупатель заказа
         $customer = $order->getOne('Customer');
         if (!$customer) {
             return;
         }
 
-        $chatId = $customer->get('telegram_chat_id');
-        if (empty($chatId)) {
-            return; // Клиент не привязал Telegram
+        // Тот же порядок, что у встроенного канала: сначала профиль
+        // связанного пользователя, затем своё поле покупателя
+        $userId = (int) $order->get('user_id');
+        $profile = $userId
+            ? $modx->getObject(\MODX\Revolution\modUserProfile::class, ['internalKey' => $userId])
+            : null;
+        $extended = $profile ? $profile->get('extended') : [];
+        $chatId = is_array($extended) ? ($extended['telegram_chat_id'] ?? '') : '';
+        if ($chatId === '') {
+            $chatId = (string) $customer->get('telegram_chat_id');
+        }
+        if ($chatId === '') {
+            return; // Покупатель не привязал Telegram
         }
 
-        // Формируем сообщение
-        $statusName = $modx->lexicon($newStatus->get('name'));
+        $status = $modx->getObject(\MiniShop3\Model\msOrderStatus::class, $statusId);
+        $statusName = $status ? $status->get('name') : (string) $statusId;
         $orderNum = $order->get('num');
 
+        // Текст сообщения
         $message = "📦 Заказ #{$orderNum}\n";
         $message .= "Статус изменён на: {$statusName}";
 
-        // Отправляем через Telegram API
+        // Отправка через Bot API
         $botToken = $modx->getOption('ms3_telegram_bot_token');
         $url = "https://api.telegram.org/bot{$botToken}/sendMessage";
 
@@ -145,85 +157,88 @@ switch ($modx->event->name) {
 
 #### Шаг 5: Кнопка привязки в личном кабинете
 
-Добавьте в шаблон профиля клиента:
+Ссылку из шага 2 выводите в кабинете, а признак «уже привязан» берите из тех же двух источников, что и канал (шаг 1).
+
+Добавьте в шаблон профиля покупателя:
 
 ```fenom
-{if $customer.telegram_chat_id}
-    <div class="alert alert-success">
-        <i class="bi bi-telegram"></i> Telegram уведомления подключены
-    </div>
+{if $telegramLinked}
+    <p>Telegram-уведомления подключены</p>
 {else}
-    <a href="{$telegramLink}" class="btn btn-primary" target="_blank">
-        <i class="bi bi-telegram"></i> Подключить Telegram уведомления
-    </a>
+    <a href="{$telegramLink}" target="_blank">Подключить Telegram-уведомления</a>
 {/if}
 ```
 
 ::: tip Альтернативный подход
-Вместо собственного бота можно интегрироваться с существующими сервисами рассылок (SendPulse, Unisender и др.), которые предоставляют API для Telegram и берут на себя работу с подписками.
+Вместо своего бота можно подключить сервис рассылок (SendPulse, Unisender и другие): у них есть API для Telegram, а работу с подписками они берут на себя.
 :::
 
 ## msOnBeforeSendNotification
 
-Вызывается **перед** отправкой уведомления. Позволяет модифицировать получателя, подменить список каналов или отменить отправку.
+```mermaid
+flowchart LR
+  address["msOrderAddress: email и phone"] --> customer["msCustomer: email и phone"]
+  customer --> profile["modUserProfile.extended: telegram_chat_id"]
+  profile --> recipient["recipient"]
+```
+
+Вызывается **перед** отправкой уведомления. Можно изменить получателя, подменить список каналов или отменить отправку.
 
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `notification` | `NotificationInterface` | Объект уведомления |
-| `recipient` | `array` | Данные получателя — см. структуру ниже |
+| --- | --- | --- |
+| `notification` | `Notification` | Конкретный подкласс абстрактного `Notification`, например `StatusChangedNotification` |
+| `recipient` | `array` | Данные получателя, см. структуру ниже |
 | `recipientType` | `string` | Тип получателя: `customer` или `manager` |
-| `channels` | `string[]` | Список каналов отправки (например, `['email', 'telegram']`) |
+| `channels` | `string[]` | Список каналов отправки, например `['email', 'telegram']` |
 
-### Структура `recipient`
+### Структура `recipient` {#recipient}
 
-Для **customer** (начиная с MiniShop3 1.12.0) `recipient` собирается в `OrderStatusService::getCustomerRecipient()` со следующим приоритетом источников:
+Для получателя типа `customer` (начиная с 1.12.0) `recipient` собирает `OrderStatusService::getCustomerRecipient()`. Приоритет источников:
 
-1. **`msOrderAddress`** заказа — email/phone из формы оформления **именно этого** заказа.
-2. **`msCustomer`** — fallback по email/phone + источник для `telegram_chat_id` и payload `customer`.
-3. **`modUserProfile`** — последний fallback для email/phone/telegram, когда первые два пусты.
-
-Резолвленные `email`/`phone` дополнительно зеркалятся в `recipient['customer']['email']`/`['phone']` для плагинов, читающих контакт оттуда.
+1. **`msOrderAddress`** заказа — email и телефон из формы оформления **именно этого** заказа.
+2. **`msCustomer`** — запасной вариант для email и телефона, а также источник массива `customer`: вместе с ним приходит своё поле `telegram_chat_id`, если оно заведено.
+3. **`modUserProfile`** — последний запасной вариант для email и телефона. Для `telegram_chat_id` это основной источник: ключ `extended` в профиле пользователя, чей id записан в `msOrder.user_id`.
 
 | Ключ | Тип | Источник | Описание |
-|------|-----|----------|----------|
-| `type` | `string` | — | `customer` или `manager` (дублирует `recipientType`) |
-| `email` | `string\|null` | address → customer → profile | Резолвленный email получателя |
-| `phone` | `string\|null` | address → customer → profile | Резолвленный телефон |
-| `telegram_chat_id` | `string\|null` | `customer.extended` → profile | ID чата Telegram, если задан |
-| `address` | `array` | `msOrderAddress->toArray()` | Полный адрес заказа (доступен только для customer-получателя) |
-| `customer` | `array` | `msCustomer->toArray()` | Объект клиента (доступен только для customer-получателя); поля `email`/`phone` уже синхронизированы с резолвленными значениями |
+| --- | --- | --- | --- |
+| `type` | `string` | — | Тип получателя: `customer` или `manager`, дублирует `recipientType` |
+| `email` | `string \| null` | адрес → покупатель → профиль | Итоговый email получателя |
+| `phone` | `string \| null` | адрес → покупатель → профиль | Итоговый телефон |
+| `telegram_chat_id` | `string \| null` | `modUserProfile.extended` | Chat ID пользователя, связанного с заказом. Своё поле покупателя приходит отдельно, внутри `customer` |
+| `address` | `array` | `msOrderAddress->toArray()` | Полный адрес заказа (только у получателя `customer`) |
+| `customer` | `array` | `CustomerPublicDto::fromCustomer()` | Публичные поля покупателя (только у получателя `customer`); `email` и `phone` в нём уже совпадают с итоговыми значениями |
 
-:::tip Зачем разделять адрес и клиента
-До 1.12.0 уведомления слались по контактам из `msCustomer`, которые могли отличаться от контактов конкретного заказа (например, если в одной сессии оформили два заказа с разными email — оба уходили на email из msCustomer). См. [issue #218](https://github.com/modx-pro/MiniShop3/issues/218) / [PR #320](https://github.com/modx-pro/MiniShop3/pull/320).
+::: warning Секретов покупателя в `customer` нет
+С 1.14.2-beta1 массив собирает `CustomerPublicDto`, а не сырой `toArray()`. В него не попадают `password`, `token`, `user_id`, `customer_group_id`, счётчики попыток входа и IP-адрес, с которого принята политика. Публичный набор: `id`, `first_name`, `last_name`, `email`, `phone`, `email_verified_at`, `is_active`, `created_at`, `updated_at`, `last_login_at`, `orders_count`, `total_spent`, `last_order_at`, `privacy_accepted_at` плюс активные поля из утилиты «Свои поля».
+:::
+
+::: tip Зачем разделять адрес и покупателя
+До 1.12.0 уведомления слались по контактам из `msCustomer`, которые могли отличаться от контактов конкретного заказа: если в одной сессии оформляли два заказа с разными email, оба уведомления уходили на email из `msCustomer`.
 :::
 
 ### Прерывание операции
 
-Если плагин возвращает непустой вывод, отправка будет отменена:
+Отправку отменяет `$modx->event->output('cancel')` или `output(false)`. Любой другой текст и обычный `return` отмены не делают: `EventGate::isCancelled()` проверяет только то, что плагин отдал через `output()`. Событие вызывается через `EventGate::invokeRaw()`, а не через `Utils::invokeEvent()`.
 
 ```php
 <?php
 switch ($modx->event->name) {
     case 'msOnBeforeSendNotification':
-        $notification = $scriptProperties['notification'];
         $recipient = $scriptProperties['recipient'];
-        $channel = $scriptProperties['channel'];
 
-        // Запретить отправку ночью
-        $hour = (int)date('G');
+        // Ночью не отправлять
+        $hour = (int) date('G');
         if ($hour >= 23 || $hour < 8) {
-            $modx->event->output('Отправка уведомлений приостановлена');
+            $modx->event->output(false);
             return;
         }
 
-        // Запретить отправку на временные email
-        if (isset($recipient['email'])) {
-            $blockedDomains = ['tempmail.com', 'throwaway.com'];
+        if (!empty($recipient['email'])) {
             $domain = substr($recipient['email'], strpos($recipient['email'], '@') + 1);
-            if (in_array($domain, $blockedDomains)) {
-                $modx->event->output('Заблокированный домен email');
+            if (in_array($domain, ['tempmail.com', 'throwaway.com'], true)) {
+                $modx->event->output('cancel');
                 return;
             }
         }
@@ -231,24 +246,27 @@ switch ($modx->event->name) {
 }
 ```
 
-### Модификация данных
+### Модификация через returnedValues
+
+Получателя и список каналов меняйте ключами `recipient` и `channels` в `returnedValues`. Правка `$recipient` и `$channels` по ссылке тоже работает, но этот способ явнее:
+
+::: tip Почему здесь ссылка работает, а на других страницах нет
+`NotificationManager` передаёт эти два параметра явными ссылками (`'recipient' => &$recipient`), поэтому изменение доходит до вызывающего кода. Это исключение: события, которые идут через `Utils::invokeEvent`, собирают параметры через `array_merge()`, и там ссылка теряется — см. [руководство для плагинов](./plugins-guide).
+:::
 
 ```php
 <?php
 switch ($modx->event->name) {
     case 'msOnBeforeSendNotification':
-        $notification = $scriptProperties['notification'];
-        $recipient = $scriptProperties['recipient'];
+        $values = &$modx->event->returnedValues;
 
-        // Добавить данные к уведомлению
-        $context = $notification->getContext();
-        $context['custom_field'] = 'value';
-        $context['sent_at'] = date('Y-m-d H:i:s');
+        $values['recipient'] = array_replace(
+            $scriptProperties['recipient'],
+            ['email' => 'ops@example.com']
+        );
 
-        // Изменить получателя
-        if ($recipient['type'] === 'manager' && empty($recipient['email'])) {
-            $recipient['email'] = 'default-manager@example.com';
-        }
+        // список заменяет набор каналов целиком
+        $values['channels'] = ['email'];
         break;
 }
 ```
@@ -257,16 +275,24 @@ switch ($modx->event->name) {
 
 ## msOnAfterSendNotification
 
-Вызывается **после** обработки уведомления — суммарно по всем выбранным каналам.
+Вызывается **после** обработки уведомления, суммарно по всем выбранным каналам.
 
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `notification` | `NotificationInterface` | Объект уведомления |
-| `recipient` | `array` | Данные получателя — см. [структуру recipient](#структура-recipient) выше |
+| --- | --- | --- |
+| `notification` | `Notification` | Конкретный подкласс абстрактного `Notification`, например `StatusChangedNotification` |
+| `recipient` | `array` | Данные получателя, см. [структуру `recipient`](#recipient) выше |
 | `recipientType` | `string` | Тип получателя: `customer` или `manager` |
 | `results` | `array<string,bool>` | Результат отправки по каналам, например `['email' => true, 'telegram' => false]` |
+
+::: warning Событие приходит не всегда
+`msOnAfterSendNotification` вызывается только тогда, когда дело дошло до перебора каналов. Если отправку отменил `msOnBeforeSendNotification` или список каналов оказался пуст, `NotificationManager::send()` выходит раньше, и события не будет вовсе. Для аналитики это разные случаи: «события не было» и «все каналы вернули `false`».
+:::
+
+::: warning `false` в `results` — не обязательно неудачная отправка
+Это же значение попадает в массив, когда канал не зарегистрирован или его `isAvailable()` вернул `false`: попытки отправки в таких случаях не было. Отличить одно от другого внутри события нельзя — если нужна точная причина, проверяйте регистрацию и доступность канала сами.
+:::
 
 ### Пример использования
 
@@ -275,25 +301,18 @@ switch ($modx->event->name) {
 switch ($modx->event->name) {
     case 'msOnAfterSendNotification':
         $notification = $scriptProperties['notification'];
-        $channel = $scriptProperties['channel'];
         $recipient = $scriptProperties['recipient'];
-        $success = $scriptProperties['success'];
-        $error = $scriptProperties['error'];
+        $results = $scriptProperties['results']; // ['email' => true, 'telegram' => false]
 
-        // Логирование
-        if ($success) {
-            $modx->log(modX::LOG_LEVEL_INFO, sprintf(
-                '[Notification] Отправлено: %s → %s (%s)',
-                get_class($notification),
-                $recipient['email'] ?? $recipient['phone'] ?? 'unknown',
-                get_class($channel)
-            ));
-        } else {
-            $modx->log(modX::LOG_LEVEL_ERROR, sprintf(
-                '[Notification] Ошибка: %s → %s: %s',
-                get_class($notification),
-                $recipient['email'] ?? $recipient['phone'] ?? 'unknown',
-                $error
+        foreach ($results as $channelName => $success) {
+            $contact = $recipient['email'] ?? $recipient['phone'] ?? 'unknown';
+            $level = $success ? modX::LOG_LEVEL_INFO : modX::LOG_LEVEL_ERROR;
+            $modx->log($level, sprintf(
+                '[Notification] %s → %s (%s): %s',
+                $notification::class,
+                $contact,
+                $channelName,
+                $success ? 'ok' : 'fail'
             ));
         }
         break;
@@ -306,21 +325,11 @@ switch ($modx->event->name) {
 <?php
 switch ($modx->event->name) {
     case 'msOnAfterSendNotification':
-        $success = $scriptProperties['success'];
+        $results = $scriptProperties['results'];
 
-        if (!$success) {
-            $notification = $scriptProperties['notification'];
-            $recipient = $scriptProperties['recipient'];
-
-            // Добавить в очередь для повторной отправки
-            $queue = $modx->newObject('msNotificationQueue', [
-                'notification_class' => get_class($notification),
-                'notification_data' => json_encode($notification->getContext()),
-                'recipient' => json_encode($recipient),
-                'retry_count' => 0,
-                'scheduled_at' => date('Y-m-d H:i:s', strtotime('+5 minutes')),
-            ]);
-            $queue->save();
+        if (in_array(false, $results, true)) {
+            // Ваша очередь повторов: в пакете нет msNotificationQueue
+            $modx->log(modX::LOG_LEVEL_WARN, '[Notification] Partial failure: ' . json_encode($results));
         }
         break;
 }
@@ -330,15 +339,21 @@ switch ($modx->event->name) {
 
 ## msOnRegisterNotificationChannels
 
-Вызывается при регистрации каналов уведомлений. Позволяет добавить кастомные каналы.
+Вызывается при регистрации каналов уведомлений.
 
 ### Параметры
 
 | Параметр | Тип | Описание |
-|----------|-----|----------|
-| `manager` | `NotificationManager` | Менеджер уведомлений |
+| --- | --- | --- |
+| `manager` | `NotificationManager` | Объект, через который регистрируются каналы |
 
-### Регистрация кастомного канала
+### Регистрация своего канала
+
+`NotificationManager::registerChannel()` принимает объект, реализующий `ChannelInterface`, а не функцию.
+
+::: tip Для SMS есть готовая основа
+В поставке есть абстрактный `MiniShop3\Notifications\Channels\SmsChannel`: он уже отдаёт имя канала `sms`, достаёт телефон из получателя, покупателя или адреса и нормализует его. По умолчанию канал не зарегистрирован — унаследуйте его и реализуйте под своего оператора один метод `sendSms(string $phone, SmsMessage $message): bool`.
+:::
 
 ```php
 <?php
@@ -347,124 +362,50 @@ switch ($modx->event->name) {
         /** @var \MiniShop3\Notifications\NotificationManager $manager */
         $manager = $scriptProperties['manager'];
 
-        // Регистрация Telegram канала
-        $manager->registerChannel('telegram', function($modx) {
-            return new MyTelegramChannel($modx);
-        });
-
-        // Регистрация Push канала
-        $manager->registerChannel('push', function($modx) {
-            return new MyPushChannel($modx);
-        });
+        $manager->registerChannel(new MyComponent\Notifications\SmsChannel($modx));
         break;
 }
 ```
 
-### Пример кастомного канала
+### Пример своего канала
 
 ```php
 <?php
 namespace MyComponent\Notifications;
 
-use MiniShop3\Notifications\Channels\ChannelInterface;
-use MiniShop3\Notifications\NotificationInterface;
+use MiniShop3\Model\msOrder;
+use MiniShop3\Notifications\ChannelInterface;
+use MiniShop3\Notifications\Notification;
 use MODX\Revolution\modX;
 
-class TelegramChannel implements ChannelInterface
+class SmsChannel implements ChannelInterface
 {
-    protected modX $modx;
-    protected string $botToken;
+    public function __construct(protected modX $modx) {}
 
-    public function __construct(modX $modx)
+    public function getName(): string
     {
-        $this->modx = $modx;
-        $this->botToken = $modx->getOption('my_telegram_bot_token');
+        return 'sms';
     }
 
-    public function send(NotificationInterface $notification, array $recipient): bool
+    public function isAvailable(): bool
     {
-        $chatId = $recipient['telegram_id'] ?? null;
-        if (!$chatId) {
+        return (bool) $this->modx->getOption('my_sms_api_key');
+    }
+
+    public function getRequirements(): array
+    {
+        return ['my_sms_api_key'];
+    }
+
+    public function send(Notification $notification, array $recipient, msOrder $order): bool
+    {
+        $phone = $recipient['phone'] ?? null;
+        if (!$phone) {
             return false;
         }
 
-        $message = $notification->toTelegram($recipient);
-
-        $url = "https://api.telegram.org/bot{$this->botToken}/sendMessage";
-        $data = [
-            'chat_id' => $chatId,
-            'text' => $message,
-            'parse_mode' => 'HTML',
-        ];
-
-        $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-
-        $result = curl_exec($ch);
-        curl_close($ch);
-
-        return json_decode($result, true)['ok'] ?? false;
+        // Вызов вашего SMS API
+        return true;
     }
-}
-```
-
----
-
-## Полный пример: аналитика уведомлений
-
-```php
-<?php
-/**
- * Плагин: Аналитика уведомлений
- * События: msOnBeforeSendNotification, msOnAfterSendNotification
- */
-
-switch ($modx->event->name) {
-
-    case 'msOnBeforeSendNotification':
-        $notification = $scriptProperties['notification'];
-
-        // Сохраняем время начала для расчёта длительности
-        $modx->eventData['notification_start'] = microtime(true);
-        break;
-
-    case 'msOnAfterSendNotification':
-        $notification = $scriptProperties['notification'];
-        $channel = $scriptProperties['channel'];
-        $recipient = $scriptProperties['recipient'];
-        $success = $scriptProperties['success'];
-        $error = $scriptProperties['error'];
-
-        $startTime = $modx->eventData['notification_start'] ?? microtime(true);
-        $duration = round((microtime(true) - $startTime) * 1000, 2);
-
-        // Сохраняем статистику
-        $stats = $modx->newObject('msNotificationStats', [
-            'notification_type' => get_class($notification),
-            'channel' => get_class($channel),
-            'recipient_type' => $recipient['type'] ?? 'unknown',
-            'success' => $success ? 1 : 0,
-            'error' => $error,
-            'duration_ms' => $duration,
-            'createdon' => date('Y-m-d H:i:s'),
-        ]);
-        $stats->save();
-
-        // Алерт при большом количестве ошибок
-        if (!$success) {
-            $errorCount = $modx->getCount('msNotificationStats', [
-                'success' => 0,
-                'createdon:>=' => date('Y-m-d H:i:s', strtotime('-1 hour')),
-            ]);
-
-            if ($errorCount > 10) {
-                $modx->log(modX::LOG_LEVEL_ERROR,
-                    "[Notifications] ALERT: {$errorCount} ошибок за последний час!"
-                );
-            }
-        }
-        break;
 }
 ```

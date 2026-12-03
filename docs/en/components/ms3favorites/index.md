@@ -1,9 +1,15 @@
 ---
 title: ms3Favorites
 description: 'Wishlists for MiniShop3 and other resources — browser storage, DB sync'
-logo: "https://modstore.pro/assets/extras/ms3favorites/logo.png"
-author: ibochkarev
+categories: catalog
+author: Ibochkarev
+logo: https://modstore.pro/assets/extras/ms3favorites/logo.png
+modstore: https://modstore.pro/packages/ecommerce/ms3favorites
 
+compatibility:
+  - modx3
+  - php81
+  - minishop3
 items: [
   { text: 'Quick start', link: 'quick-start' },
   { text: 'System settings', link: 'settings' },
@@ -15,6 +21,7 @@ items: [
       { text: 'ms3FavoritesBtn', link: 'snippets/ms3FavoritesBtn' },
       { text: 'ms3FavoritesCounter', link: 'snippets/ms3FavoritesCounter' },
       { text: 'ms3FavoritesIds', link: 'snippets/ms3FavoritesIds' },
+      { text: 'ms3fMergeIds', link: 'snippets/ms3fMergeIds' },
       { text: 'ms3FavoritesPage', link: 'snippets/ms3FavoritesPage' },
       { text: 'ms3FavoritesLists', link: 'snippets/ms3FavoritesLists' },
       { text: 'ms3FavoritesPopularity', link: 'snippets/ms3FavoritesPopularity' },
