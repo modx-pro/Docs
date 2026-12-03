@@ -32,7 +32,7 @@ More on fields and subscribers: [Subscriptions](interface/subscriptions).
 
 Create a MODX template for the letter body. On send, Sendex passes `newsletter`, `subscriber`, and for logged-in subscribers also `user` and `profile`.
 
-Unsubscribe link example: the ready-made `[[+unsubscribe_url]]` placeholder:
+For the unsubscribe link, use the ready-made `[[+unsubscribe_url]]` placeholder:
 
 ::: code-group
 

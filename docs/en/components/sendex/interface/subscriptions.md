@@ -59,7 +59,13 @@ Pick a MODX user from the dropdown. Only users with a profile email are listed.
 
 ### Add a group
 
-On **Subscribers** tab pick a MODX user group. Only **active** users with `Profile.blocked = false` are added. Per-row `sxOnSubscribe` events are **not fired** (bulk operation).
+On the **Subscribers** tab, pick a MODX user group. Only **active** users that meet all conditions are added:
+
+- Profile exists (`modUserProfile`, inner join);
+- `Profile.blocked = false`;
+- email is present and valid.
+
+Users without a Profile are not selected. An empty or invalid email produces an error with the username. The bulk operation fires **neither** `sxOnBeforeSubscribe` **nor** `sxOnSubscribe` for each row.
 
 ::: info
 To log every row on bulk subscribe use a `subscribe()` loop via [PHP API](../integration/api), not the manager group button.

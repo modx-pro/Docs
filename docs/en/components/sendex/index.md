@@ -6,6 +6,7 @@ logo: https://modstore.pro/assets/extras/sendex/logo-lg.jpg
 author: modx-pro
 modstore: https://modstore.pro/packages/alerts-mailing/sendex
 repository: https://github.com/modx-pro/Sendex
+dependencies: pdoTools
 
 compatibility:
   - modx2
@@ -38,12 +39,12 @@ Email newsletter component for MODX Revolution: newsletters and subscribers in t
 
 ## Features
 
-- **Newsletters in the manager** — letter template, subject, sender, subscribers
-- **Site subscription** — logged-in users subscribe in one click; guests confirm by email
-- **Group subscribe** — add active, unblocked MODX users from a user group
-- **Send queue** — build, send manually, or flush via cron
-- **Subscriber export** — CSV from the manager
-- **Guest → user merge** — when a MODX account is created or activated with the same email
+- **Newsletters in the manager**: letter template, subject, sender, subscribers.
+- **Site subscription**: logged-in users subscribe in one click. Guests confirm by email by default. Confirmation can be disabled with `&confirmEmail=0` or the `sendex_confirm_email` setting.
+- **Group subscribe**: add active, unblocked MODX users from a user group.
+- **Send queue**: build, send manually, or flush via cron.
+- **Subscriber export**: CSV from the manager.
+- **Guest → user merge**: when a MODX account is created or activated with the same email.
 
 ## Requirements
 
@@ -51,9 +52,10 @@ Email newsletter component for MODX Revolution: newsletters and subscribers in t
 | --- | --- |
 | MODX Revolution | 2.8+ or 3.x |
 | PHP | 7.4–8.4 |
-| ExtJS | MODX manager (MODX 3 — namespace + action) |
+| pdoTools | 2.1.0-pl or newer; if missing, the installer offers to download it automatically |
+| ExtJS | MODX manager (MODX 3: namespace + action) |
 
-Verified on MODX **3.2.0-pl**. xPDO models are global `sx*` classes (not namespaced).
+Verified on MODX **3.2.0-pl**. xPDO models: global `sx*` classes (not namespaced).
 
 ## Installation
 
@@ -90,3 +92,11 @@ See [Quick start](quick-start) and [System settings](settings).
 ## History
 
 The component was originally written as a MODX development demo on bezumkin.ru. The current version is maintained in [modx-pro/Sendex](https://github.com/modx-pro/Sendex).
+
+2.x releases:
+
+- 2.0.0-pl (2026-07-25)
+- 2.0.1-pl (2026-07-30)
+- 2.0.2-pl (2026-12-03)
+
+Full changelog: [changelog.txt](https://github.com/modx-pro/Sendex/blob/master/core/components/sendex/docs/changelog.txt).

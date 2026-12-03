@@ -8,7 +8,7 @@ Sendex registers `sxOn*` system events on package install. After upgrade, reinst
 ## Plugin setup
 
 1. **Elements → Plugins → Create**
-2. **System events** tab — check the `sxOn*` events you need
+2. **System events** tab: check the `sxOn*` events you need
 3. Paste PHP code into the plugin
 4. Save and clear the MODX cache
 
@@ -50,7 +50,7 @@ sequenceDiagram
     Snippet->>Events: sxOnUnsubscribe
 ```
 
-Re-subscribe, invalid `code`, or mismatched `newsletter_id` — the operation is ignored, events **do not fire**.
+Re-subscribe, invalid `code`, or mismatched `newsletter_id`: the operation is ignored, events **do not fire**.
 
 ## Subscribe and unsubscribe
 
@@ -136,9 +136,9 @@ flowchart TD
 | `sxOnBeforeQueueSend` | `queue`, `message` (headers+body array, **mutable**) |
 | `sxOnQueueSend` | `queue`, `message` |
 | `sxOnQueueSendFailed` | `queue`, `error` (string) |
-| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`) |
+| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`). With a global flush (cron or the whole queue), `newsletter_id = 0` |
 
-On `sxOnBeforeQueueSend` a plugin may change `$scriptProperties['message']` before send. Cancel via `$modx->event->output()` — row is removed with **no** requeue.
+On `sxOnBeforeQueueSend` a plugin may change the message before send via `$modx->event->setParam('message', $message)`. Cancel via `$modx->event->output()`: row is removed with **no** requeue.
 
 ## MODX events (Sendex plugin)
 
@@ -148,7 +148,7 @@ On `sxOnBeforeQueueSend` a plugin may change `$scriptProperties['message']` befo
 | `OnUserActivate` | Merge guest subscribers onto user by email |
 | `OnUserSave` | Same on user save |
 
-`OnBeforeUserActivate` is **not used** — cancelled activation must not attach guest rows.
+`OnBeforeUserActivate` is **not used**: a cancelled activation must not attach guest rows.
 
 ## Plugin examples
 
@@ -234,7 +234,7 @@ if ($attempts > 1) {
 $modx->event->setParam('message', $message);
 ```
 
-### Alert on SMTP failure
+### Log SMTP failures
 
 ```php
 <?php
@@ -252,7 +252,7 @@ $modx->log(
 
 ## Related
 
-- [FAQ](../faq) — common subscribe and queue issues
-- [PHP API](api) — subscribe and queue from code
-- [Email queue](../interface/queue) — claim, retry, cron
-- [Sendex snippet](../snippets/sendex) — `source` origins
+- [FAQ](../faq): common subscribe and queue issues
+- [PHP API](api): subscribe and queue from code
+- [Email queue](../interface/queue): claim, retry, cron
+- [Sendex snippet](../snippets/sendex): `source` origins

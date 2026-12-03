@@ -56,6 +56,9 @@ title: Sendex
 | Ключ виджета | `[[+widget_key]]` | `{$widget_key}` |
 | CSRF-токен | `[[+csrf_token]]` | `{$csrf_token}` |
 | Код подписчика | `[[+code]]` | `{$code}` |
+| PRG-флаги | `[[+sx_subscribed]]`, `[[+sx_confirmed]]`, `[[+sx_unsubscribed]]` | `{$sx_subscribed}`, `{$sx_confirmed}`, `{$sx_unsubscribed}` |
+
+PRG-флаги равны `1` после редиректа с соответствующим действием и доступны в чанке формы.
 
 Для авторизованных в чанк также попадают поля `modUser` и Profile (`[[+username]]` / `{$username}`, `[[+email]]` / `{$email}` и др.).
 
@@ -176,7 +179,7 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 
 ### Несколько форм на странице
 
-Каждому вызову задайте уникальный `widgetKey` и передайте его в hidden `sendex_widget_key`. POST обрабатывает только сниппет с совпадающим ключом.
+Каждому вызову задайте уникальный `widgetKey` и передайте его в скрытое поле `sendex_widget_key`. POST обрабатывает только сниппет с совпадающим ключом.
 
 ::: code-group
 
@@ -239,7 +242,7 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 
 :::
 
-### Кастомный чанк формы для гостей
+### Свой чанк формы для гостей
 
 ::: code-group
 
@@ -282,81 +285,15 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 | Чанк | Назначение |
 | --- | --- |
 | `tpl.Sendex.subscribe.auth` | Форма для авторизованных |
-| `tpl.Sendex.subscribe.guest` | Форма для гостей (email + hidden fields) |
+| `tpl.Sendex.subscribe.guest` | Форма для гостей (email и скрытые поля) |
 | `tpl.Sendex.unsubscribe` | Форма отписки |
-| `tpl.Sendex.activate` | Тело письма подтверждения (`[[+link]]`, `[[+email_body]]`) |
+| `tpl.Sendex.activate` | Тело письма подтверждения (`[[+link]]`) |
 
-### Форма для авторизованных
+### Механизм форм
 
-::: code-group
+Все три формы обёрнуты в `<div class="sendex-widget" data-sendex-widget data-sendex-newsletter-id="[[+id]]">` и отправляют POST `sx_action=subscribe` или `unsubscribe` с `newsletter_id`, скрытыми `sendex_widget_key` и `sendex_csrf`. В форме отписки есть скрытое поле `code`, в гостевой — поле `email`. Тексты вводной части и кнопок берутся из лексикона: `sendex_subscribe_intro`, `sendex_unsubscribe_intro`, `sendex_btn_subscribe`, `sendex_btn_unsubscribe`, `sendex_email_placeholder`.
 
-```fenom
-<div class="sendex-widget" data-sendex-widget>
-  <p class="sendex-message {$class}" data-sendex-message><b>{$message}</b></p>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="subscribe">
-    <input type="hidden" name="newsletter_id" value="{$id}">
-    <button type="submit">Подписаться</button>
-  </form>
-</div>
-```
-
-```modx
-<div class="sendex-widget" data-sendex-widget>
-  <p class="sendex-message [[+class]]" data-sendex-message><b>[[+message]]</b></p>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="subscribe">
-    <input type="hidden" name="newsletter_id" value="[[+id]]">
-    <button type="submit">Подписаться</button>
-  </form>
-</div>
-```
-
-:::
-
-### Форма отписки
-
-::: code-group
-
-```fenom
-<div class="sendex-widget" data-sendex-widget>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="unsubscribe">
-    <input type="hidden" name="newsletter_id" value="{$id}">
-    <input type="hidden" name="code" value="{$code}">
-    <button type="submit">Отписаться</button>
-  </form>
-</div>
-```
-
-```modx
-<div class="sendex-widget" data-sendex-widget>
-  <form action="" method="post" data-sendex-form>
-    <input type="hidden" name="sx_action" value="unsubscribe">
-    <input type="hidden" name="newsletter_id" value="[[+id]]">
-    <input type="hidden" name="code" value="[[+code]]">
-    <button type="submit">Отписаться</button>
-  </form>
-</div>
-```
-
-:::
-
-### Письмо подтверждения (tplActivate)
-
-::: code-group
-
-```fenom
-<p>Подтвердите подписку:</p>
-<p><a href="{$link}">{$link}</a></p>
-```
-
-```modx
-<p>Подтвердите подписку:</p>
-<p><a href="[[+link]]">[[+link]]</a></p>
-```
-
-:::
+`tpl.Sendex.activate` выводит заголовок `sendex_subscribe_activate_subject` и ссылку `[[+link]]` с `target="_blank"`.
 
 ### Несколько форм и страница перехода для confirm/unsubscribe
 

@@ -13,7 +13,7 @@ The **Email queue** tab in **Components → Sendex** builds and sends letters to
 
 ![Building the queue - 3](https://file.modx.pro/files/4/1/a/41ae797ee96de03bf8c634e72e722bc9.png)
 
-Each subscriber gets an `sxQueue` row with a snapshot of mail headers. The body is rendered **at send time** from the newsletter template (compact mode: empty `email_body` in the queue).
+Each subscriber gets an `sxQueue` row. `email_to` and `email_subject` are fixed when the queue is built; `email_from`, `email_from_name`, and `email_reply` are resolved from the newsletter at send time. The body is rendered **at send time** from the newsletter template (compact mode: empty `email_body` in the queue). Legacy rows with a non-empty `email_body` are sent as stored, without rendering.
 
 Duplicates are skipped by row hash.
 
@@ -34,8 +34,8 @@ Manual send from the manager stops on the first error (`stopOnError: true`).
 ### Single message pipeline
 
 1. Atomic claim: row gets `claimed_at`, `attempts++`, `expires_at` (+900 sec)
-2. Render body from template with `newsletter`, `subscriber`, `user`, `profile` placeholders
-3. Event `sxOnBeforeQueueSend` — plugin can cancel (row removed, no requeue)
+2. Render body from template with `newsletter`, `subscriber`, `user`, `profile`, and `unsubscribe_url` placeholders
+3. Event `sxOnBeforeQueueSend`: plugin can cancel the send (row removed, no requeue)
 4. Send via PHPMailer
 5. Success — row deleted, event `sxOnQueueSend`
 6. Failure — claim released, event `sxOnQueueSendFailed`, retry on next run
@@ -63,7 +63,7 @@ stateDiagram-v2
 | SMTP error | claim released, retry | `sxOnQueueSendFailed` |
 | Plugin skip (`false`) | deleted | — |
 
-Parallel cron workers cannot send the same row twice — atomic DB claim.
+Parallel cron workers cannot send the same row twice: atomic DB claim.
 
 ## Cron {#cron}
 
@@ -75,7 +75,7 @@ php core/components/sendex/cron/send.php
 
 Frequency depends on subscriber count and hosting limits. Default batch size: **100** emails per run.
 
-Change the limit with system setting `sendex_queue_limit` — transport **does not create** this key; add it manually if needed. See [System settings](../settings#settings-not-in-transport).
+The system setting `sendex_queue_limit` sets the limit. Transport **does not create** this key; add it manually if needed. See [System settings](../settings#settings-not-in-transport).
 
 Example cron entry (every minute):
 
@@ -93,6 +93,13 @@ Cron uses the same pipeline as **Send all**, but **does not stop** on the first 
 | Send | immediately | on schedule |
 | Stop on error | yes | no |
 | Batch limit | all queue rows | `sendex_queue_limit` (100) |
+
+## Permissions
+
+| Action | Permission |
+| --- | --- |
+| View the Email queue tab | `view_sendex` or `view_document` |
+| Build, send, and remove queue rows | `edit_document` |
 
 ## Related
 
