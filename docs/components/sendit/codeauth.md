@@ -97,6 +97,37 @@ class SmsCodeSender implements siCodeSender
 
 Если класс не найден или не реализует `siCodeSender`, пользователь получит «Отправка кода не настроена.», а подробности попадут в журнал.
 
+### Отправка кода на почту {#email-sender}
+
+С версии 2.11.0-pl (MODX 2; в линии MODX 3 пока нет). В пакет входит готовый класс **siEmailCodeSender**: письмо с кодом уходит штатной почтой MODX (отправитель — настройка `emailsender`, имя отправителя — `site_name`). Для подключения укажите `si_code_sender` = `siEmailCodeSender` (или параметр пресета `codeSender`), `si_code_sender_path` оставьте пустым: путь к встроенному классу пакет знает сам.
+
+Куда уходит письмо:
+
+* пользователь ввёл email — на этот email;
+* ввёл телефон или логин — на email найденного пользователя. Если пользователь не найден или email в профиле пуст, код не отправляется: пользователь получит «Не удалось отправить код. Попробуйте позже.», причина попадёт в журнал.
+
+| Настройка | Параметр пресета | По умолчанию | Описание |
+|---|---|---|---|
+| **si_code_email_subject** | `codeEmailSubject` | пусто | Тема письма, плейсхолдер `{site_name}`. Пусто — «Код для входа на сайт …» с названием сайта |
+| **si_code_email_tpl** | `codeEmailTpl` | `siCodeEmail` | Чанк письма |
+
+В чанке доступны плейсхолдеры:
+
+* `{$code}` — код;
+* `{$ttl}` — время жизни кода в минутах (из `codeTtl`, округляется вверх);
+* `{$recipient}` — получатель, как его ввёл пользователь;
+* `{$site_name}` — название сайта.
+
+::: details Чанк siCodeEmail
+
+```fenom:line-numbers
+<p>Ваш код для входа на сайт &laquo;{$site_name}&raquo;: <b>{$code}</b></p>
+<p>Код действует {$ttl} мин.</p>
+<p>Если вы не запрашивали код, просто проигнорируйте это письмо.</p>
+```
+
+:::
+
 ## Форма {#form}
 
 Одна форма обслуживает и запрос кода, и вход: кнопка «Получить код» отправляет форму пресетом `code_send`, кнопка «Войти» — пресетом формы `code_auth`. Пример лежит в чанке **siExampleCodeAuthForm**.
@@ -181,6 +212,104 @@ class SmsCodeSender implements siCodeSender
 * `errorFieldName` — скрытое поле для ошибки входа, по умолчанию `errorLogin`.
 * `redirectTo` = `cabinet` — переход на страницу из настройки [si_cabinet_page_id](/components/sendit/cabinet#settings). Если она равна `0`, сработает `reloadPage` и страница перезагрузится.
 * Остальные параметры регистрации (`activation`, `autoLogin`, `usergroups` и т. д.) — как в разделе [Регистрация](/components/sendit/identification#registraciya).
+
+## Вход одной формой {#login}
+
+С версии 2.11.0-pl (MODX 2; в линии MODX 3 пока нет). Пользователь вводит в поле `login` email, телефон или логин, а в поле `password` — пароль или одноразовый код. Что именно введено, пакет определяет сам по настройке `si_auth_secret_mode`. Пользователь ищется по нескольким полям из настройки `si_auth_fields`, телефон сравнивается по цифрам, `7` и `8` в начале номера равнозначны.
+
+Работают два пресета:
+
+* `login` — вход, хук [siLogin](/components/sendit/snippets#silogin);
+* `login_send` — запрос кода, сниппет [siSendCode](/components/sendit/snippets#sisendcode) с параметром `loginField`.
+
+Кнопка «Войти» отправляет форму её пресетом `login`, кнопка «Получить код» — своим пресетом `login_send` из атрибута `data-si-preset` кнопки: пресет кнопки важнее пресета формы.
+
+::: details Форма
+
+```html:line-numbers
+<form action="#" data-si-form="loginForm" data-si-preset="login" data-si-nosave>
+  <input type="hidden" name="errorLogin">
+  <p data-si-error="errorLogin"></p>
+  <label>
+    <input type="text" name="login" placeholder="Email, телефон или логин" autocomplete="username">
+    <p data-si-error="login"></p>
+  </label>
+  <label>
+    <input type="password" name="password" placeholder="Пароль или код" autocomplete="current-password">
+    <p data-si-error="password"></p>
+  </label>
+  <button type="button" data-si-preset="login_send" data-si-event="click">Получить код</button>
+  <button type="submit">Войти</button>
+</form>
+```
+
+:::
+
+Код приходит на тот же логин, который указан в поле `login`: для отправки на почту подключите [siEmailCodeSender](#email-sender), для SMS или мессенджера — свой класс отправки. Код ищется по введённому значению, поэтому для входа по коду логин в форме должен совпадать с тем, на который код запрашивали.
+
+::: details Пресеты login и login_send
+
+```php:line-numbers
+'login_send' => [
+  'snippet' => 'siSendCode',
+  'loginField' => 'login',
+  'codeMode' => 'login',
+  'validate' => 'login:required',
+  'login.vTextRequired' => 'Укажите email, телефон или логин.',
+],
+'login' => [
+  'hooks' => 'siLogin',
+  'loginField' => 'login',
+  'secretField' => 'password',
+  'successMessage' => 'Вы успешно авторизованы.',
+  'validate' => 'login:required,password:required',
+  'login.vTextRequired' => 'Укажите email, телефон или логин.',
+  'password.vTextRequired' => 'Введите пароль или код.',
+  'errorFieldName' => 'errorLogin',
+  'redirectTo' => 'cabinet',
+  'reloadPage' => 1,
+  'redirectTimeout' => 1000,
+  'clearFieldsOnSuccess' => 1,
+],
+```
+
+:::
+
+* `loginField` — поле с логином (email, телефон или username).
+* `secretField` — поле с паролем или кодом.
+* `errorFieldName` — скрытое поле для ошибки входа, текст выводится в блок `data-si-error="errorLogin"`.
+* Лимиты кода (`codeLength`, `codeTtl`, `codeAttempts` и др.) — как в разделе [Лимиты](#limits), задавайте их одинаково в обоих пресетах. Перебор пароля ограничивает блокировка MODX (настройка `failed_login_attempts`).
+
+### Настройки входа {#login-settings}
+
+Параметр пресета важнее системной настройки.
+
+| Настройка | Параметр пресета | По умолчанию | Описание |
+|---|---|---|---|
+| **si_auth_fields** | `authFields` | `email,phone,mobilephone,username` | Поля `modUser` / `modUserProfile` через запятую в порядке поиска. Для пресетов с параметром `loginField` (`login`, `login_send`) |
+| **si_auth_field_match** | `authFieldMatch` | `typed` | `typed` — значение с `@` ищется только в `email`, похожее на телефон — только в полях с `phone` в имени, остальное — в прочих полях; `all` — во всех полях списка по порядку |
+| **si_auth_multiple** | `authMultiple` | `deny` | Найдено несколько пользователей: `deny` — отказ с общим сообщением и запись в журнал уровня `warning` (видна при `si_log_level` = `warning`); `first` — первый по порядку полей, внутри поля — с меньшим id |
+| **si_auth_secret_mode** | `secretMode` | `auto` | Что вводят в поле пароля: `auto` — код, если введены только цифры длины кода и код был запрошен, иначе пароль; `code` — только код; `password` — только пароль; `both` — сначала код (попытка расходуется), при неудаче пароль |
+| **si_auth_hide_user** | `authHideUser` | Да | Не раскрывать, есть ли пользователь. Подробнее — [ниже](#hide-user) |
+| **si_code_email_subject** | `codeEmailSubject` | пусто | Тема письма с кодом для [siEmailCodeSender](#email-sender) |
+| **si_code_email_tpl** | `codeEmailTpl` | `siCodeEmail` | Чанк письма с кодом для [siEmailCodeSender](#email-sender) |
+
+::: warning Режим auto и цифровые пароли
+В режиме `auto` пароль из одних цифр длиной с код при запрошенном и ещё действующем коде проверяется как код и не подходит. Если на сайте разрешены такие пароли, выберите режим `both` (сначала код, потом пароль) или `password`.
+:::
+
+### Скрытие существования пользователя {#hide-user}
+
+С версии 2.11.0-pl настройка `si_auth_hide_user` (параметр пресета `authHideUser`) по умолчанию включена: ответы не выдают, зарегистрирован ли введённый логин.
+
+* Запрос кода на неизвестный логин отвечает «Код отправлен.», но код никуда не уходит. Пауза перед повтором и лимиты считаются так же, как для существующего пользователя.
+* Ошибки входа выводятся одним текстом «Неверный логин, пароль или код.», в том числе для заблокированного и неактивированного аккаунта.
+
+::: warning Изменение поведения в 2.11.0-pl
+Значение по умолчанию меняет тексты ошибок пресетов `auth`, `code_send` и `code_auth`: вместо «Пользователь не найден, зарегистрируйтесь.», «Не найден username.» и сообщений MODX о блокировке выводится общий текст, а `code_send` на неизвестный номер отвечает успехом. Прежние сообщения возвращает `si_auth_hide_user` = Нет (или `'authHideUser' => 0` в пресете). Регистрация (`code_register`) по-прежнему сообщает, что пользователь уже есть.
+:::
+
+Пресеты `auth`, `code_send`, `code_auth` и `code_register` в остальном работают как прежде: пользователь ищется по одному полю (`usernameField` / `codeField`), при нескольких совпадениях берётся первый.
 
 ## Лимиты {#limits}
 

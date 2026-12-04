@@ -309,9 +309,11 @@
 ### Параметры
 
 * `codeField` - поле с получателем кода, по умолчанию *phone*.
+* `loginField` - с версии 2.11.0-pl: поле с логином для [входа одной формой](/components/sendit/codeauth#login). Пользователь ищется по полям из `si_auth_fields` (параметры `authFields`, `authFieldMatch`, `authMultiple`), `codeMode` по умолчанию *login*. Важнее `codeField`.
 * `codeMode` - *login* — отправлять только существующему пользователю, *register* — только новому, пусто — без проверки.
 * `codeSender`, `codeSenderPath` - класс отправки кода и путь к его файлу, важнее системных настроек `si_code_sender` и `si_code_sender_path`.
 * `codeLength`, `codeTtl`, `codeResendDelay`, `codeHourlyLimit` - [лимиты](/components/sendit/codeauth#limits).
+* `codeEmailSubject`, `codeEmailTpl` - тема и чанк письма для встроенного класса отправки [siEmailCodeSender](/components/sendit/codeauth#email-sender) (с версии 2.11.0-pl).
 
 ### Результат работы
 
@@ -356,6 +358,25 @@
   'method' => 'login',
   'codeField' => 'phone',
   'validate' => 'phone:required,code:required:siCheckCode',
+  'redirectTo' => 'cabinet',
+],
+```
+
+## siLogin
+
+### Назначение
+
+С версии 2.11.0-pl, только MODX 2. Хук входа одной формой: находит пользователя по полю `loginField` (email, телефон или username, поиск по `si_auth_fields`) и проверяет значение поля `secretField` как одноразовый код или пароль по настройке `si_auth_secret_mode`. После входа по коду генерирует событие [siOnCodeLogin](/components/sendit/codeauth#events). Подробнее — в разделе [Вход одной формой](/components/sendit/codeauth#login).
+
+### Пример использования
+
+```php
+'login' => [
+  'hooks' => 'siLogin',
+  'loginField' => 'login',
+  'secretField' => 'password',
+  'validate' => 'login:required,password:required',
+  'errorFieldName' => 'errorLogin',
   'redirectTo' => 'cabinet',
 ],
 ```
