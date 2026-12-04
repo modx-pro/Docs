@@ -304,16 +304,16 @@
 
 ### Назначение
 
-С версии 2.10.0. Генерирует одноразовый код входа и передаёт его классу отправки проекта (интерфейс `siCodeSender`). Указывается в параметре `snippet` пресета. Подробнее — в разделе [Вход по коду](/components/sendit/codeauth).
+С версий 2.10.0 (MODX 2) и 3.2.0-pl (MODX 3). Генерирует одноразовый код входа и передаёт его классу отправки проекта (интерфейс `siCodeSender`). Указывается в параметре `snippet` пресета. Подробнее — в разделе [Вход по коду](/components/sendit/codeauth).
 
 ### Параметры
 
 * `codeField` - поле с получателем кода, по умолчанию *phone*.
-* `loginField` - с версии 2.11.0-pl: поле с логином для [входа одной формой](/components/sendit/codeauth#login). Пользователь ищется по полям из `si_auth_fields` (параметры `authFields`, `authFieldMatch`, `authMultiple`), `codeMode` по умолчанию *login*. Важнее `codeField`.
+* `loginField` - с версий 2.11.0-pl (MODX 2) и 3.2.0-pl (MODX 3): поле с логином для [входа одной формой](/components/sendit/codeauth#login). Пользователь ищется по полям из `si_auth_fields` (параметры `authFields`, `authFieldMatch`, `authMultiple`), `codeMode` по умолчанию *login*. Важнее `codeField`.
 * `codeMode` - *login* — отправлять только существующему пользователю, *register* — только новому, пусто — без проверки.
 * `codeSender`, `codeSenderPath` - класс отправки кода и путь к его файлу, важнее системных настроек `si_code_sender` и `si_code_sender_path`.
 * `codeLength`, `codeTtl`, `codeResendDelay`, `codeHourlyLimit` - [лимиты](/components/sendit/codeauth#limits).
-* `codeEmailSubject`, `codeEmailTpl` - тема и чанк письма для встроенного класса отправки [siEmailCodeSender](/components/sendit/codeauth#email-sender) (с версии 2.11.0-pl).
+* `codeEmailSubject`, `codeEmailTpl` - тема и чанк письма для встроенного класса отправки [siEmailCodeSender](/components/sendit/codeauth#email-sender) (с версий 2.11.0-pl (MODX 2) и 3.2.0-pl (MODX 3)).
 
 ### Результат работы
 
@@ -334,7 +334,7 @@
 
 ### Назначение
 
-С версии 2.10.0. Валидатор: проверяет одноразовый код, не расходуя его. Поле получателя задаётся параметром валидатора, иначе берётся `codeField` пресета (по умолчанию *phone*).
+С версий 2.10.0 (MODX 2) и 3.2.0-pl (MODX 3). Валидатор: проверяет одноразовый код, не расходуя его. Поле получателя задаётся параметром валидатора, иначе берётся `codeField` пресета (по умолчанию *phone*).
 
 ### Пример использования
 
@@ -348,7 +348,7 @@
 
 ### Назначение
 
-С версии 2.10.0. Хук: находит пользователя по полю `codeField`, проверяет и расходует код, затем авторизует пользователя (`method` = *login*) или регистрирует нового (`method` = *register*, параметры регистрации — как у хука **Identification**). После успеха генерирует событие [siOnCodeLogin](/components/sendit/codeauth#events).
+С версий 2.10.0 (MODX 2) и 3.2.0-pl (MODX 3). Хук: находит пользователя по полю `codeField`, проверяет и расходует код, затем авторизует пользователя (`method` = *login*) или регистрирует нового (`method` = *register*, параметры регистрации — как у хука **Identification**). После успеха генерирует событие [siOnCodeLogin](/components/sendit/codeauth#events).
 
 ### Пример использования
 
@@ -366,7 +366,7 @@
 
 ### Назначение
 
-С версии 2.11.0-pl, только MODX 2. Хук входа одной формой: находит пользователя по полю `loginField` (email, телефон или username, поиск по `si_auth_fields`) и проверяет значение поля `secretField` как одноразовый код или пароль по настройке `si_auth_secret_mode`. После входа по коду генерирует событие [siOnCodeLogin](/components/sendit/codeauth#events). Подробнее — в разделе [Вход одной формой](/components/sendit/codeauth#login).
+С версий 2.11.0-pl (MODX 2) и 3.2.0-pl (MODX 3). Хук входа одной формой: находит пользователя по полю `loginField` (email, телефон или username, поиск по `si_auth_fields`) и проверяет значение поля `secretField` как одноразовый код или пароль по настройке `si_auth_secret_mode`. После входа по коду генерирует событие [siOnCodeLogin](/components/sendit/codeauth#events). Подробнее — в разделе [Вход одной формой](/components/sendit/codeauth#login).
 
 ### Пример использования
 
