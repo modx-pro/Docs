@@ -366,7 +366,7 @@ switch ($modx->event->name){
 
 ### События входа по коду
 
-С версии 2.10.0, только MODX 2. Подробнее — в разделе [Вход по коду](/components/sendit/codeauth#events).
+С версий 2.10.0 (MODX 2) и 3.2.0-pl (MODX 3). Подробнее — в разделе [Вход по коду](/components/sendit/codeauth#events).
 
 ---
 
