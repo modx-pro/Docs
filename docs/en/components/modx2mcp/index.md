@@ -74,7 +74,7 @@ The machine running the AI application needs **Node.js 18+**. Example stdio MCP 
 
 Use HTTPS and keep the token secret. Start with authenticated read-only operations after connecting. A version response to `GET` does not confirm authorization.
 
-Applications supporting MCPB can use the [MCPB client 1.2.8](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.8/modx3-mcp-1.2.8.mcpb) from the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rumata-estor%2Fmodx3-mcp/versions/latest). It is a client, not a MODX transport package.
+Applications supporting the `.mcpb` format can use the [client bundle 1.2.8](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.8/modx3-mcp-1.2.8.mcpb) from the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rumata-estor%2Fmodx3-mcp/versions/latest). It is a client, not a MODX transport package.
 
 ## Upgrading
 
