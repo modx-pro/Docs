@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 1.5.10-pl1
+
+- Sync: missing-product "zero stock" no longer leaves a stale link hash. After a row disappeared and stock was cleared, the next run treated the product as unchanged and never restored the real stock from the source.
+- Sync: upgrade resets product link hashes once so sites already stuck on stock=0 re-diff on the next apply.
+- Sync: unparseable numeric cells (`—`, `#N/A`, …) are skipped in the default empty=skip mode instead of becoming null and writing 0.
+
 ## 1.5.3-pl1
 
 - Sync: `assets/components/mscatalyst/cron.php` runs due profiles from the system crontab (CLI only). No MODX resource needed; `--seconds` and `--profile` match the `msCatalystSync` snippet.

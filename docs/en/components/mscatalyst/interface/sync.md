@@ -56,7 +56,7 @@ A profile has three thresholds. A run stops and waits for confirmation if:
 - a price changes by more than the set percentage;
 - the source returned far fewer rows than last time.
 
-For products gone from the source, pick an action: do nothing, unpublish, set stock to zero or mark deleted. The rule applies only to products this profile created or linked. If a product comes back to the source, it reappears on the site. On MiniShop3 "set stock to zero" writes `0` to the product `stock` field; variants get `count` cleared. The Fields mapping offers MiniShop3 target "Stock" (`stock`).
+For products gone from the source, pick an action: do nothing, unpublish, set stock to zero or mark deleted. The rule applies only to products this profile created or linked. If a product comes back to the source, it reappears on the site (after "set stock to zero", the real stock from the row is applied too). On MiniShop3 "set stock to zero" writes `0` to the product `stock` field; variants get `count` cleared. The Fields mapping offers MiniShop3 target "Stock" (`stock`).
 
 ## Modifications, categories and images
 
