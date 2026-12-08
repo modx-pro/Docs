@@ -83,7 +83,7 @@ description: Ключи ms3documents_*, настройки НДС, реквиз�
 - адрес отправителя — `emailsender` MODX, затем email компании;
 - имя отправителя — название компании, затем название сайта.
 
-Плейсхолдеры темы и текста: `{{ document.name }}`, `{{ document.number }}`, `{{ order.num }}`, `{{ company.name }}`, `{{ customer.name }}`. В тексте доступен ещё `{{ document.link }}`. Если номер заказа пуст, `{{ order.num }}` подставляет номер документа.
+Плейсхолдеры темы и текста: <code v-pre>{{ document.name }}</code>, <code v-pre>{{ document.number }}</code>, <code v-pre>{{ order.num }}</code>, <code v-pre>{{ company.name }}</code>, <code v-pre>{{ customer.name }}</code>. В тексте доступен ещё <code v-pre>{{ document.link }}</code>. Если номер заказа пуст, <code v-pre>{{ order.num }}</code> подставляет номер документа.
 
 Пустая тема или текст берутся из стандартных файлов `core/components/ms3documents/templates/mail/`. PDF уходит вложением.
 

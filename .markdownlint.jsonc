@@ -12,7 +12,8 @@
             "small",
             "sub",
             "sup",
-            "br"
+            "br",
+            "code"
         ]
     },
     "fenced-code-language": false,
