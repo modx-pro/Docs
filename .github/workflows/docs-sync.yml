@@ -29,7 +29,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: git fetch --no-tags origin "$BASE_REF"
-      # a new Russian page needs an English one (fails); an edited one with untouched EN gets a warning
+      # missing EN counterpart is reported as a warning (EN is optional); use --strict to fail
       - name: EN counterparts of new pages
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
