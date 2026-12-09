@@ -216,3 +216,5 @@ once a day, and only the limits protect.
   otherwise the logout link will stop working.
 - Confirming an e-mail change by a link works only for the user who requested it. When confirming a phone
   change, it is checked once more that the number is not taken by another account.
+- The Cabinet page in the manager is opened by sudo users and managers with the `cabinet_mgr_access` permission (the
+  `CabinetPolicy` policy is installed with the package). Assign this policy to other managers and run "Flush Permissions".
