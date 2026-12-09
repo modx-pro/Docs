@@ -221,16 +221,3 @@ Cabinet доверяет только для адресов из `cabinet_truste
   иначе ссылка выхода перестанет работать.
 - Подтверждение смены почты по ссылке срабатывает только для пользователя, который её запросил. При подтверждении
   смены телефона ещё раз проверяется, что номер не занят другим аккаунтом.
-
-## 💻 Разработка
-
-- Проверка кода: `cd core/components/cabinet && composer qa` (php-cs-fixer, rector, unit-тесты); автоисправление стиля — `composer qaf`.
-- Интеграционные тесты на настоящем ядре MODX 3 и базе (`modxkit/testbench`):
-
-  ```bash
-  cd core/components/cabinet
-  docker compose -f vendor/modxkit/testbench/ci/docker-compose.yml up -d --wait mysql
-  MODX_TESTBENCH_DB_HOST=127.0.0.1 MODX_TESTBENCH_DB_USER=root MODX_TESTBENCH_DB_PASS=testbench composer test:integration
-  ```
-
-- Сборка фронта: `cd assets/components/cabinet/dev && npm run build`.

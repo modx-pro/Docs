@@ -221,16 +221,3 @@ once a day, and only the limits protect.
   otherwise the logout link will stop working.
 - Confirming an e-mail change by a link works only for the user who requested it. When confirming a phone
   change, it is checked once more that the number is not taken by another account.
-
-## 💻 Development
-
-- Code check: `cd core/components/cabinet && composer qa` (php-cs-fixer, rector, unit tests); automatic style fix — `composer qaf`.
-- Integration tests on a real MODX 3 core and database (`modxkit/testbench`):
-
-  ```bash
-  cd core/components/cabinet
-  docker compose -f vendor/modxkit/testbench/ci/docker-compose.yml up -d --wait mysql
-  MODX_TESTBENCH_DB_HOST=127.0.0.1 MODX_TESTBENCH_DB_USER=root MODX_TESTBENCH_DB_PASS=testbench composer test:integration
-  ```
-
-- Frontend build: `cd assets/components/cabinet/dev && npm run build`.
