@@ -274,6 +274,18 @@ When updating the package, in the options window you can mark the chunks to be o
 of chunks (with other names) are not updated — transfer the changes from the version description into them manually. After updating,
 clear the browser and CDN cache: the cabinet scripts are included without a version in the URL.
 
+#### Updating to 1.5.0-pl
+
+- Before 1.5.0-pl, edits made in Lexicon Management did not apply everywhere: some texts (including SMS) were taken from
+  the files. Now edits work on all pages, in form responses, SMS and emails. Edits made earlier in the `default` topic for
+  strings of other topics are moved to the string's own topic during the update. If the same string is also edited in
+  its own topic, the edit in its own topic wins and the `default` record stays — its key is printed as a warning in the
+  installation window on every update until the record is removed.
+- Edits made directly in the lexicon files are overwritten by an update — move them to Lexicon Management.
+- Other behaviour changes after the update ("Remember me" checkbox, sending limit 0, `cabinet_recaptcha_reg_api_script`,
+  the `url` parameter of the `cabinetUploadAvatar` event) are listed in the "Обновление" (Update) section of the version
+  changelog (`core/components/cabinet/docs/changelog.txt`).
+
 #### Updating from versions before 1.4.0
 
 Version 1.4.0 added the phone field with country selection and the single number format.
@@ -415,9 +427,9 @@ the limit. A failed send does not count against the limit. A value of 0 removes 
 **Pause between sends.** Regardless of the limit (including with `cabinet_otp_phone_sending_limit = 0`), the server does not
 accept a repeated code request for one number until the resend timer has expired — `cabinet_otp_ttl` (in `email`
 mode, on phone change — `cabinet_link_ttl`). The pause applies on all code sending paths (registration,
-password recovery, activation, phone change, login by code), so a resend cannot be triggered by
-requests that bypass the timer in the browser. A regular user will not notice the difference: while the timer runs, the resend
-button is inactive anyway.
+password recovery, activation, phone change, login by code). While the timer runs, the resend button is inactive; if a code is requested
+earlier anyway (for example, from another tab), the server replies when it can be requested again. Saving the profile
+again during the pause does not hide the code input for the new phone — the code from the SMS already sent stays valid.
 
 [![OTP options](https://raw.githubusercontent.com/Prihod/modx-extras-docs/main/Cabinet/images/otp.png)](https://raw.githubusercontent.com/Prihod/modx-extras-docs/main/Cabinet/images/otp.png)
 
@@ -875,10 +887,21 @@ Event of avatar removal.
 
 ### Lexicons
 
-All messages and notifications are in lexicons:
+All Cabinet texts — labels, messages, SMS and emails — live in lexicons of the `cabinet` namespace:
 
-- Topic `auth`: authorization messages
-- Topic `profile`: profile messages
+| Topic     | What it contains                                                                              |
+|-----------|-----------------------------------------------------------------------------------------------|
+| `default` | Common strings: request errors (CSRF, limit, captcha), link and button labels                 |
+| `auth`    | Login, registration, password recovery, login by code, all SMS with codes, auto-registration  |
+| `profile` | Profile, password, phone and e-mail change, avatar                                            |
+| `order`   | Orders, order details, order share link                                                       |
+
+Change texts in Lexicon Management ("Admin" menu — the gear icon — → "Lexicon Management"): pick the `cabinet`
+namespace, the topic and **the site language** — after you pick the namespace the manager switches the language to
+`en` by itself, and an edit saved in another language will not appear on the site. Clear the site cache afterwards.
+
+Edits made in Lexicon Management are stored in the database and survive package updates. The lexicon files
+(`core/components/cabinet/lexicon/`) are overwritten by an update — do not edit them.
 
 [![Auth lexicon](https://raw.githubusercontent.com/Prihod/modx-extras-docs/main/Cabinet/images/lexicon_auth.png)](https://raw.githubusercontent.com/Prihod/modx-extras-docs/main/Cabinet/images/lexicon_auth.png)
 
