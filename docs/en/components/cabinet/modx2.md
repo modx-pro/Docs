@@ -427,8 +427,7 @@ the limit. A failed send does not count against the limit. A value of 0 removes 
 **Pause between sends.** Regardless of the limit (including with `cabinet_otp_phone_sending_limit = 0`), the server does not
 accept a repeated code request for one number until the resend timer has expired — `cabinet_otp_ttl` (in `email`
 mode, on phone change — `cabinet_link_ttl`). The pause applies on all code sending paths (registration,
-password recovery, activation, phone change, login by code), so a resend cannot be triggered by
-requests that bypass the timer in the browser. While the timer runs, the resend button is inactive; if a code is requested
+password recovery, activation, phone change, login by code). While the timer runs, the resend button is inactive; if a code is requested
 earlier anyway (for example, from another tab), the server replies when it can be requested again. Saving the profile
 again during the pause does not hide the code input for the new phone — the code from the SMS already sent stays valid.
 

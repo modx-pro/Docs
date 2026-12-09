@@ -31,9 +31,11 @@ and 1.4.0-pl). Below are only the differences between the versions.
   converts it to `+380…`.
 - **Trusted proxies** (`cabinet_trusted_proxies`) are set only by exact IPs, and only the `X-Forwarded-For` header
   is taken into account. MODX 2 also accepts IPv4 subnets (`192.168.1.0/24`).
-- **Groups on registration** (`cabinet_auth_user_group`) are set by a JSON array with group and role IDs:
-  `[{"usergroup": 1, "role": 1}]` (the `rank` field is optional). In MODX 2 it is a comma-separated list of names: `Users:1`.
-  The package does not create this setting: if it is not in the list, create it yourself in the `cabinet` namespace.
+- **Groups on registration** (the `groups` property and the `cabinet_auth_user_group` setting) are set, as in MODX 2,
+  by a string `Users:1` (groups separated by commas — name or ID, role after a colon, without a role — Member) or by a JSON
+  array `[{"usergroup": 1, "role": 1}]` (the `rank` field is optional). A group or role that does not exist on the site is
+  skipped with a record in the error log. The package does not create the `cabinet_auth_user_group` setting: if it is not
+  in the list, create it yourself in the `cabinet` namespace.
 - **`cabinet_require_current_password`** is "Yes" by default, in MODX 2 — "No".
 - **Settings that do not exist in MODX 2**: `cabinet_avatar_max_size` — the maximum avatar size in bytes (default
   5242880, that is 5 MB; 0 — no limit), `cabinet_otp_verify_lock_time` — the code entry lockout period,
@@ -147,18 +149,6 @@ The `cabinet_auth_login_otp` setting (default `No`) works only with `cabinet_aut
   or use up the owner's code.
 - A plugin on `OnBeforeWebLogin` can forbid login the same way as with login by password.
 
-### Fixed in MODX 2, not working yet in MODX 3 (being fixed)
-
-These fixes were released in MODX 2 in version 1.5.0-pl, and MODX 3 does not have them yet:
-
-- `cabinet_recaptcha_reg_api_script` = No does not disable including the reCAPTCHA script — it is always included.
-- The `cabinetUploadAvatar` event passes the avatar address in the `x` parameter, not `url`.
-- `cabinetOrders`: `statusAlias` is not taken into account in the status filter. The example `{"6":1,"8":11}` — in MODX 3 it is written
-  in the property description without quotes (`{6:1,8:11}`) and does not work in that form.
-- "Remember me": the login form checkbox does not affect the login duration, only the `rememberme` snippet property works.
-- There is no server pause between repeated code sends to one number on confirmation (registration, phone change, etc.) —
-  the resend timer works only in the browser; the `cabinet_otp_phone_sending_limit` limit still applies.
-
 ## 🛡️ Security
 
 ### Limits
@@ -177,9 +167,13 @@ requests do not bypass the limit. A successful login and a successful password c
 | Code sending                            | cabinet_otp_phone_sending_limit (3)          | cabinet_otp_phone_sending_lock_time (360 min)  | number + IP; total per number — limit × 2                |
 | Wrong current password on change        | cabinet_password_change_attempts_limit (5)   | cabinet_password_change_lock_time (15 min)     | user                                                     |
 
-A value of 0 disables the limit. If the provider did not deliver the code, the send attempt is returned to the "number + IP" counter,
-and the total per-number counter stays used up. The client IP is taken from `REMOTE_ADDR`. Cabinet trusts the `X-Forwarded-For`
-header only for the addresses from `cabinet_trusted_proxies` (exact IPs, comma-separated, subnets are not supported).
+A value of 0 disables the limit. Besides the limit, the server keeps a pause equal to the resend timer between code sends
+to one number (from all IPs and sessions) — `cabinet_otp_ttl` (on phone change in the `email` mode — `cabinet_link_ttl`),
+including when `cabinet_otp_phone_sending_limit = 0`. If the provider did not deliver the code, the send attempt is returned
+to the "number + IP" counter and the pause is lifted; the total per-number counter stays used up.
+
+The client IP is taken from `REMOTE_ADDR`. Cabinet trusts the `X-Forwarded-For` header only for the addresses from
+`cabinet_trusted_proxies` (exact IPs, comma-separated, subnets are not supported).
 
 ### Recommendations for login by code
 
@@ -187,7 +181,8 @@ header only for the addresses from `cabinet_trusted_proxies` (exact IPs, comma-s
   are issued per number in 6 hours, 5 attempts per code — that is at most 30 attempts out of 10,000, about a **0.3%**
   chance to guess the code in that time. Each increase of the limits raises this chance proportionally.
 - **Do not set `cabinet_otp_phone_sending_limit = 0`**: it disables the send limit. Then brute force is limited only by
-  5 attempts per each new code, and new codes can be requested without limits — and without a limit on your SMS costs.
+  5 attempts per each new code, and new codes can be requested without a limit on their number — once per `cabinet_otp_ttl`,
+  and without a limit on your SMS costs.
 - **On a production site, enable the threshold captcha**: `cabinet_auth_login_otp_captcha_after` = 2–3 and the provider
   `cabinet_auth_login_otp_captcha` with keys set (see below). The threshold is off (0) by default.
 - A 6-digit code is 100 times harder to guess, but in `call` mode the code is set by the call provider — usually 4 digits.
