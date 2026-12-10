@@ -102,3 +102,5 @@ API-токен является административным секрето�
 Проект бесплатный, лицензия **MIT**. Автор — Александр Палочкин.
 
 [GitHub: rumata-estor/modx3-mcp](https://github.com/rumata-estor/modx3-mcp) · [Релизы](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.8) · [Документация](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/LANGUAGES.md)
+
+[История разработки и архитектура MODX MCP](https://alex-palochkin.ru/proektnaya-deyatelnost/modx-mcp/)

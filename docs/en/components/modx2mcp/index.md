@@ -101,3 +101,5 @@ The API token is an administrative secret: authorized operations run under a MOD
 Free and open source under the **MIT License**. Author: Alexander Palochkin.
 
 [GitHub: rumata-estor/modx3-mcp](https://github.com/rumata-estor/modx3-mcp) · [Releases](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.8) · [Documentation](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/LANGUAGES.md)
+
+[MODX MCP development history and architecture](https://alex-palochkin.com/proektnaya-deyatelnost/modx-mcp/)
