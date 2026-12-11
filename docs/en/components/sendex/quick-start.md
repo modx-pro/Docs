@@ -46,26 +46,7 @@ For the unsubscribe link, use the ready-made `[[+unsubscribe_url]]` placeholder:
 
 :::
 
-If you build the URL yourself, put your own numeric unsubscribe page ID in place of `123`. Required parameters are `sx_action=unsubscribe` and `code`; `newsletter_id` is optional:
-
-::: code-group
-
-```fenom
-{set $args = [
-  'sx_action' => 'unsubscribe',
-  'newsletter_id' => $newsletter.id,
-  'code' => $subscriber.code,
-]}
-<a href="{123 | url : ['scheme' => 'full'] : $args}">Unsubscribe from this newsletter</a>
-```
-
-```modx
-<a href="[[~123?scheme=`full`&sx_action=`unsubscribe`&newsletter_id=`[[+newsletter.id]]`&code=`[[+subscriber.code]]`]]">
-  Unsubscribe from this newsletter
-</a>
-```
-
-:::
+If you build the URL yourself instead of using the placeholder, the required parameters are `sx_action=unsubscribe` and `code`. How to build such a link and the full placeholder list for the letter template are in the [snippet docs](snippets/sendex#letter-template).
 
 The target page must call the Sendex snippet:
 
@@ -81,7 +62,7 @@ The target page must call the Sendex snippet:
 
 :::
 
-Full placeholder list: [snippet docs](snippets/sendex#letter-template).
+A plain GET on the unsubscribe link does not remove the subscriber: the snippet shows a confirmation form, and the unsubscribe runs after the form is submitted. This protects recipients from mail scanners that open email links automatically. Mail clients with RFC 8058 support instead receive a `List-Unsubscribe-Post` header and unsubscribe the address with one POST to the same link. Details: [snippet docs](snippets/sendex#unsubscribe).
 
 ::: tip Demo template from package
 Transport includes template **Sendex** (`template.sendex.tpl`) with all `newsletter`, `subscriber`, `user`, `profile` placeholders and an unsubscribe link example. Use it as a starting point.
@@ -106,7 +87,7 @@ Call the snippet **uncached**: output depends on login state:
 Replace `1` with your newsletter ID.
 
 - Logged-in users see subscribe or unsubscribe
-- Guests enter an email; with confirmation enabled (`sendex_confirm_email`, default **Yes**) they receive an activation link
+- Guests enter an email. With confirmation enabled (`sendex_confirm_email`, default **Yes**), they receive an activation link. The link opens a confirmation form: the subscription completes after that form is submitted, not when the link is opened
 
 ## Step 5. Test subscription
 
@@ -116,7 +97,7 @@ Replace `1` with your newsletter ID.
 
 ## Step 6. Send the newsletter
 
-1. In the manager: **Subscriptions** → newsletter context menu → **Send to subscribers**: builds the queue and sends immediately
+1. In the manager: **Subscriptions** → newsletter context menu → **Send to subscribers**. The action builds the queue and sends it immediately in batches of `sendex_queue_limit` rows. The grid shows a progress indicator and a Cancel button.
 2. Or manually: **Email queue** tab → select newsletter → generate messages → send
 3. For scheduled sending set up cron — see [Email queue](interface/queue#cron)
 

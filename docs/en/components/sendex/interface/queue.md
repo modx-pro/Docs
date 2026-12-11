@@ -15,19 +15,21 @@ The **Email queue** tab in **Components → Sendex** builds and sends letters to
 
 Each subscriber gets an `sxQueue` row. `email_to` and `email_subject` are fixed when the queue is built; `email_from`, `email_from_name`, and `email_reply` are resolved from the newsletter at send time. The body is rendered **at send time** from the newsletter template (compact mode: empty `email_body` in the queue). Legacy rows with a non-empty `email_body` are sent as stored, without rendering.
 
-Duplicates are skipped by row hash.
+Subscribers are processed in batches rather than all at once, so building a long queue does not hold the whole list in memory. Rebuilding the same newsletter queue creates no duplicates: if a row for a "newsletter + subscriber" pair is already queued, it is skipped. When a subscriber unsubscribes, their pending rows are removed from the queue.
 
-Events: `sxOnBeforeAddQueues` (cancellable) and `sxOnAddQueues`.
+The manager asks for confirmation before building, because the action queues a letter for every subscriber of the newsletter.
+
+Building the queue fires `sxOnBeforeAddQueues` (cancellable) and `sxOnAddQueues`.
 
 ## Manual send
-
-![Sending](https://file.modx.pro/files/4/1/a/41ae797ee96de03bf8c634e72e722bc9.png)
 
 | Action | Description |
 | --- | --- |
 | **Send** | Send selected rows |
 | **Send all** | Send the entire queue |
 | **Remove / Remove all** | Drop queue rows without sending |
+
+**Send** and **Send all** work in batches of `sendex_queue_limit` rows. The grid shows progress, and **Cancel** stops sending after the current batch. Each batch returns `sent`, `skipped`, and `failed` counts plus a `remaining` flag ("more rows exist for the next batch"). The manager shows skipped rows (such as a plugin cancel in `sxOnBeforeQueueSend`) as an informational message, not a failure.
 
 Manual send from the manager stops on the first error (`stopOnError: true`).
 
@@ -38,7 +40,7 @@ Manual send from the manager stops on the first error (`stopOnError: true`).
 3. Event `sxOnBeforeQueueSend`: plugin can cancel the send (row removed, no requeue)
 4. Send via PHPMailer
 5. Success — row deleted, event `sxOnQueueSend`
-6. Failure — claim released, event `sxOnQueueSendFailed`, retry on next run
+6. Failure — claim released, event `sxOnQueueSendFailed`. The row waits out a backoff of `attempts × 60` seconds (at most 3600). After the pause it becomes claimable again. After `sendex_queue_max_attempts` attempts (default 5) the row is dropped from the queue with a MODX log entry. Value `0` disables the attempt limit
 
 After a batch — event `sxOnQueueFlushComplete`.
 
@@ -51,16 +53,19 @@ stateDiagram-v2
     Claimed --> Sent: PHPMailer ok
     Claimed --> Skipped: sxOnBeforeQueueSend cancel
     Claimed --> Retry: SMTP error
+    Retry --> Exhausted: attempts >= sendex_queue_max_attempts
+    Exhausted --> [*]: row dropped, error in MODX log
     Sent --> [*]: row deleted
     Skipped --> [*]: row deleted
-    Retry --> Pending: claim released attempts++
+    Retry --> Pending: claim released, attempts++, backoff pause
 ```
 
 | Result | Queue row | Event |
 | --- | --- | --- |
 | Success | deleted | `sxOnQueueSend` |
 | BeforeQueueSend cancel | deleted | — |
-| SMTP error | claim released, retry | `sxOnQueueSendFailed` |
+| SMTP error | claim released, backoff pause, then retry | `sxOnQueueSendFailed` |
+| Attempts exhausted (`sendex_queue_max_attempts`) | deleted, error in MODX log | `sxOnQueueSendFailed` |
 | Plugin skip (`false`) | deleted | — |
 
 Parallel cron workers cannot send the same row twice: atomic DB claim.
@@ -73,9 +78,16 @@ Add a cron job from the MODX site root:
 php core/components/sendex/cron/send.php
 ```
 
-Frequency depends on subscriber count and hosting limits. Default batch size: **100** emails per run.
+Frequency depends on subscriber count and hosting limits. By default one run sends up to **100** emails.
 
-The system setting `sendex_queue_limit` sets the limit. Transport **does not create** this key; add it manually if needed. See [System settings](../settings#settings-not-in-transport).
+The system setting `sendex_queue_limit` sets the batch size. An empty, zero, or negative value is treated as `100`, so a run cannot become unbounded. See [System settings](../settings#settings-from-the-package).
+
+If the MODX core sits outside the web root, pass the path to `config.core.php` as the first argument or in the `MODX_CONFIG_CORE` environment variable:
+
+```bash
+php core/components/sendex/cron/send.php /path/to/config.core.php
+MODX_CONFIG_CORE=/path/to/config.core.php php core/components/sendex/cron/send.php
+```
 
 Example cron entry (every minute):
 
@@ -92,14 +104,11 @@ Cron uses the same pipeline as **Send all**, but **does not stop** on the first 
 | Build queue | yes | manual or **Add to queue** |
 | Send | immediately | on schedule |
 | Stop on error | yes | no |
-| Batch limit | all queue rows | `sendex_queue_limit` (100) |
+| Batch limit | batches of `sendex_queue_limit` (100) until the queue is empty | `sendex_queue_limit` (100) per run |
 
 ## Permissions
 
-| Action | Permission |
-| --- | --- |
-| View the Email queue tab | `view_sendex` or `view_document` |
-| Build, send, and remove queue rows | `edit_document` |
+The same permissions as subscriptions: `sendex_view` for viewing, `sendex_manage` for building and removing rows, `sendex_send` for sending, with MODX fallbacks for policies without Sendex permissions. Full table: [Subscriptions](subscriptions#permissions).
 
 ## Related
 

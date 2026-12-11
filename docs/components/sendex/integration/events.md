@@ -30,9 +30,11 @@ sequenceDiagram
 
     alt Гость с подтверждением email
         User->>Snippet: POST subscribe + email
-        Snippet->>Registry: hash TTL 30 мин
+        Snippet->>Registry: hash, TTL по умолчанию 30 мин
         Snippet->>User: письмо tplActivate
-        User->>Snippet: sx_action=confirm + hash
+        User->>Snippet: sx_action=confirm + hash (GET)
+        Snippet-->>User: форма подтверждения tplConfirm
+        User->>Snippet: отправка формы (POST)
         Snippet->>Events: sxOnBeforeSubscribe
         Events-->>Snippet: cancel?
         Snippet->>DB: save subscriber
@@ -50,7 +52,7 @@ sequenceDiagram
     Snippet->>Events: sxOnUnsubscribe
 ```
 
-Повторная подписка, неверный `code` или несовпадение `newsletter_id`: операция игнорируется, события **не срабатывают**.
+При повторной подписке, неверном `code` или несовпадении `newsletter_id` операция игнорируется, события **не срабатывают**.
 
 ## Подписка и отписка
 
@@ -136,9 +138,13 @@ flowchart TD
 | `sxOnBeforeQueueSend` | `queue`, `message` (массив headers+body, **можно изменить**) |
 | `sxOnQueueSend` | `queue`, `message` |
 | `sxOnQueueSendFailed` | `queue`, `error` (строка) |
-| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`). При глобальном flush (cron или вся очередь) `newsletter_id = 0` |
+| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`, `remaining`). При глобальном flush (cron или вся очередь) `newsletter_id = 0`. `remaining` равен `1`, когда после пакета остались строки для следующего запуска, и `0`, когда очередь пуста |
 
-На `sxOnBeforeQueueSend` плагин может изменить сообщение до отправки через `$modx->event->setParam('message', $message)`. Отмена через `$modx->event->output()`: строка удаляется, повторной постановки **нет**.
+На `sxOnBeforeQueueSend` плагин может изменить сообщение до отправки через `$modx->event->setParam('message', $message)`. При отмене через `$modx->event->output()` строка удаляется, повторной постановки **нет**.
+
+На `sxOnBeforeAddQueues` плагин получает полный список `subscribers` и может его изменить. Если слушателей события нет, список обрабатывается пакетами без материализации целиком.
+
+Ошибка в обработчике `sxOnQueueSend` не превращает доставленное письмо в повторную попытку. Sendex записывает ошибку в лог после отправки, удаляет строку из очереди один раз и считает письмо отправленным в статистике `flush`.
 
 ## События MODX (плагин Sendex)
 

@@ -8,7 +8,7 @@ description: Программный доступ к рассылкам Sendex и
 
 ## Инициализация
 
-Cron и connector подключают bootstrap сами. Свой код подключает его так:
+Cron и connector подключают bootstrap сами. В своём коде подключите его так:
 
 ```php
 $corePath = $modx->getOption('sendex_core_path', null, $modx->getOption('core_path') . 'components/sendex/');
@@ -17,6 +17,8 @@ sendexBootstrap($modx);
 ```
 
 `bootstrap.php` также определяет `sendexCorePath($modx)`, `sendexRegisterAutoload($corePath)` и `sendexEnsureProcessorBase($corePath)`: они используются внутри `sendexBootstrap`.
+
+Сборка пакета, миграции и cron загружают MODX через общий помощник `sxModxBoot` (`model/sendex/sxmodxboot.class.php`). Он разрешает путь к `config.core.php` и для MODX 2, и для MODX 3.
 
 ## sxNewsletter
 
@@ -71,13 +73,15 @@ $stats = sxQueueSender::flush($modx, [
     'stopOnError' => true, // менеджер останавливается на первой ошибке
     'criteria'   => ['newsletter_id' => 1], // опционально
 ]);
-// ['sent' => int, 'skipped' => int, 'failed' => int, 'firstError' => string|null]
+// ['sent' => int, 'skipped' => int, 'failed' => int, 'firstError' => string|null, 'remaining' => int]
 ```
+
+`remaining` равен `1`, когда после этого вызова остались строки для следующего пакета, и `0`, когда claimable-строк больше нет. Код менеджера повторяет вызовы, пока `remaining > 0`.
 
 Опции `flush`:
 
 - `criteria`: условие xPDO;
-- `limit`: максимум записей за вызов;
+- `limit`: максимум записей за вызов. Значение `0` на уровне API означает «без лимита». Процессоры менеджера и cron лимит из настройки не передают напрямую: они читают его через `sxQueueSender::queueLimit()`, где пустое, нулевое или отрицательное значение `sendex_queue_limit` превращается в `100`;
 - `stopOnError`: остановить батч на первой ошибке почты;
 - `logErrors`: логирование ошибок.
 

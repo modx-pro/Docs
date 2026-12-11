@@ -30,9 +30,11 @@ sequenceDiagram
 
     alt Guest with confirm
         User->>Snippet: POST subscribe + email
-        Snippet->>Registry: hash TTL 30 min
+        Snippet->>Registry: hash, TTL 30 min by default
         Snippet->>User: tplActivate mail
-        User->>Snippet: sx_action=confirm + hash
+        User->>Snippet: sx_action=confirm + hash (GET)
+        Snippet-->>User: tplConfirm form
+        User->>Snippet: submit form (POST)
         Snippet->>Events: sxOnBeforeSubscribe
         Events-->>Snippet: cancel?
         Snippet->>DB: save subscriber
@@ -50,7 +52,7 @@ sequenceDiagram
     Snippet->>Events: sxOnUnsubscribe
 ```
 
-Re-subscribe, invalid `code`, or mismatched `newsletter_id`: the operation is ignored, events **do not fire**.
+On re-subscribe, an invalid `code`, or a mismatched `newsletter_id`, the operation is ignored and events **do not fire**.
 
 ## Subscribe and unsubscribe
 
@@ -136,9 +138,13 @@ flowchart TD
 | `sxOnBeforeQueueSend` | `queue`, `message` (headers+body array, **mutable**) |
 | `sxOnQueueSend` | `queue`, `message` |
 | `sxOnQueueSendFailed` | `queue`, `error` (string) |
-| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`). With a global flush (cron or the whole queue), `newsletter_id = 0` |
+| `sxOnQueueFlushComplete` | `newsletter_id`, `stats` (`sent`, `skipped`, `failed`, `firstError`, `remaining`). With a global flush (cron or the whole queue), `newsletter_id = 0`. `remaining` is `1` when rows remain for the next batch and `0` when the queue is empty |
 
-On `sxOnBeforeQueueSend` a plugin may change the message before send via `$modx->event->setParam('message', $message)`. Cancel via `$modx->event->output()`: row is removed with **no** requeue.
+On `sxOnBeforeQueueSend` a plugin may change the message before send via `$modx->event->setParam('message', $message)`. If the plugin cancels with `$modx->event->output()`, the row is removed with **no** requeue.
+
+On `sxOnBeforeAddQueues` the plugin receives the full `subscribers` list and may change it. Without event listeners the list is processed in batches without being loaded whole.
+
+An error in an `sxOnQueueSend` handler does not turn a delivered letter into a retry. Sendex logs the failure after sending, drops the row exactly once, and counts the letter as sent in the `flush` stats.
 
 ## MODX events (Sendex plugin)
 
