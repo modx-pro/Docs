@@ -28,18 +28,23 @@ title: Sendex
 | `&msgClass` | `active` | CSS-класс для `[[+class]]`, когда `[[+message]]` не пуст |
 | `&tplSubscribeAuth` | `tpl.Sendex.subscribe.auth` | Чанк формы для авторизованных |
 | `&tplSubscribeGuest` | `tpl.Sendex.subscribe.guest` | Чанк формы для гостей |
-| `&tplUnsubscribe` | `tpl.Sendex.unsubscribe` | Чанк отписки |
+| `&tplUnsubscribe` | `tpl.Sendex.unsubscribe` | Чанк отписки. Этим же чанком сниппет показывает форму подтверждения при переходе по ссылке отписки из письма |
+| `&tplConfirm` | `tpl.Sendex.confirm` | Чанк формы подтверждения подписки. Показывается при переходе по ссылке из письма подтверждения |
 | `&tplActivate` | `tpl.Sendex.activate` | Чанк письма подтверждения email |
+| `&linkTTL` | `1800` | Срок жизни ссылки подтверждения подписки в секундах |
 
-## Дополнительные параметры (только в коде)
+Транспортный пакет регистрирует эти параметры как свойства элемента. Вы можете задать их в свойствах сниппета в менеджере или в вызове.
 
-Эти параметры работают при вызове, но **не отображаются** в свойствах сниппета MODX:
+## Параметры, переопределяющие системные настройки
+
+Первые четыре параметра при пустом значении берут значение системной настройки:
 
 | Параметр | По умолчанию | Описание |
 | --- | --- | --- |
 | `&confirmEmail` | `sendex_confirm_email` (`1`) | Гостям нужно подтверждение по email |
-| `&confirmRateLimit` | `sendex_confirm_rate_limit` (`0`) | Интервал между письмами подтверждения (сек) |
+| `&confirmRateLimit` | `sendex_confirm_rate_limit` (`60`) | Интервал между письмами подтверждения в секундах; `0` отключает ограничение |
 | `&csrfProtect` | `sendex_csrf_protect` (`1`) | CSRF для POST subscribe/unsubscribe (кроме отписки по `code` из письма) |
+| `&sendex_unsubscribe_require_confirm` | `sendex_unsubscribe_require_confirm` (`1`) | Требовать отправки формы подтверждения для GET-ссылки отписки из письма |
 | `&loadJs` | `1` | Подключить `assets/components/sendex/js/web/sendex.js` |
 | `&widgetKey` | *(пусто)* | Ключ виджета при нескольких формах на странице |
 
@@ -71,9 +76,12 @@ PRG-флаги равны `1` после редиректа с соответс�
 ### Гость с подтверждением (по умолчанию)
 
 1. POST `sx_action=subscribe` + `email`
-2. Sendex создаёт hash в modDbRegister (`/sendex/subscribe/`, TTL 30 мин)
+2. Sendex создаёт hash в modDbRegister (`/sendex/subscribe/`, TTL по умолчанию 30 мин — параметр `&linkTTL`)
 3. Отправляет письмо с чанком `tplActivate` и ссылкой `sx_action=confirm&hash=...&newsletter_id=...`
-4. Переход по ссылке → `confirmEmail()` → подписка с `source=confirm`
+4. Переход по ссылке (GET) → сниппет показывает форму подтверждения из чанка `tplConfirm`
+5. Отправка формы (POST) → `confirmEmail()` потребляет hash и создаёт подписку с `source=confirm`
+
+Гость с уже существующей подпиской получает то же сообщение, что и после запроса письма подтверждения. Второе письмо подтверждения ему не отправляют. Авторизованный пользователь вместо этого видит явное сообщение «уже подписан».
 
 ### Гость без подтверждения
 
@@ -103,6 +111,8 @@ Query-параметры страницы перехода:
 
 Сниппет на странице обрабатывает их автоматически; отдельный вызов не нужен.
 
+Обычное открытие ссылки (GET или HEAD) подписку **не создаёт**: сниппет показывает форму подтверждения. Подписка завершается после отправки формы (POST). Только тогда сниппет потребляет hash. Поэтому почтовые сканеры, открывающие ссылки при доставке, не подтвердят подписку вместо получателя.
+
 ```mermaid
 sequenceDiagram
     participant Guest as Гость
@@ -112,7 +122,9 @@ sequenceDiagram
 
     Guest->>Form: email + subscribe
     Form->>Mail: tplActivate + link
-    Guest->>Landing: sx_action=confirm
+    Guest->>Landing: sx_action=confirm (GET)
+    Landing-->>Guest: форма tplConfirm
+    Guest->>Landing: отправка формы (POST)
     Landing->>Form: confirmEmail
     Form->>Guest: сообщение об успехе
 ```
@@ -148,6 +160,22 @@ Query-параметры:
 | `newsletter_id` | нет | ID рассылки; сниппет определяет рассылку по `code`, если `&id` другой |
 
 Ссылки подтверждения и отписки **не содержат** `sendex_widget_key`. На странице перехода держите один сниппет без `&widgetKey`.
+
+По умолчанию обычный GET по такой ссылке подписчика **не удаляет**: сниппет показывает форму подтверждения из чанка `tpl.Sendex.unsubscribe`. Отписка выполняется после отправки формы (POST). Почтовый сканер, открывший ссылку при доставке, не отпишет получателя.
+
+Отключить форму подтверждения: настройка `sendex_unsubscribe_require_confirm=Нет` или параметр `&sendex_unsubscribe_require_confirm=0` у виджета на странице перехода. Тогда GET сразу отписывает.
+
+Письма также несут заголовки RFC 8058: `List-Unsubscribe` с той же ссылкой и, для HTTPS-ссылок, `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. Почтовый клиент с поддержкой one-click отправляет POST на эту ссылку с телом `List-Unsubscribe=One-Click`. Адресат отписывается без открытия страницы. Запрос проходит по `code` подписчика, поэтому без кода его нельзя подделать.
+
+```mermaid
+flowchart TD
+    SiteForm[Форма на сайте] -->|POST unsubscribe + code| Done[Подписчик отписан]
+    EmailLink[Ссылка из письма GET + code] --> CheckConfirm{sendex_unsubscribe_require_confirm?}
+    CheckConfirm -->|да| ConfirmForm[Форма tpl.Sendex.unsubscribe]
+    ConfirmForm -->|POST unsubscribe + code| Done
+    CheckConfirm -->|нет| Done
+    MailClient[Почтовый клиент, RFC 8058] -->|POST List-Unsubscribe=One-Click без открытия страницы| Done
+```
 
 ## AJAX
 
@@ -195,7 +223,7 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 
 :::
 
-## Шаблон письма {#шаблон-письма}
+## Шаблон письма {#letter-template}
 
 При отправке из очереди MODX-шаблон рассылки получает объекты:
 
@@ -286,14 +314,109 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 | --- | --- |
 | `tpl.Sendex.subscribe.auth` | Форма для авторизованных |
 | `tpl.Sendex.subscribe.guest` | Форма для гостей (email и скрытые поля) |
-| `tpl.Sendex.unsubscribe` | Форма отписки |
+| `tpl.Sendex.unsubscribe` | Форма отписки. Показывается также при переходе по ссылке отписки из письма |
+| `tpl.Sendex.confirm` | Форма подтверждения подписки при переходе по ссылке из письма подтверждения |
 | `tpl.Sendex.activate` | Тело письма подтверждения (`[[+link]]`) |
 
 ### Механизм форм
 
-Все три формы обёрнуты в `<div class="sendex-widget" data-sendex-widget data-sendex-newsletter-id="[[+id]]">` и отправляют POST `sx_action=subscribe` или `unsubscribe` с `newsletter_id`, скрытыми `sendex_widget_key` и `sendex_csrf`. В форме отписки есть скрытое поле `code`, в гостевой — поле `email`. Тексты вводной части и кнопок берутся из лексикона: `sendex_subscribe_intro`, `sendex_unsubscribe_intro`, `sendex_btn_subscribe`, `sendex_btn_unsubscribe`, `sendex_email_placeholder`.
+Формы подписки и отписки обёрнуты в `<div class="sendex-widget" data-sendex-widget data-sendex-newsletter-id="[[+id]]">` и отправляют POST `sx_action=subscribe` или `unsubscribe` с `newsletter_id`, скрытыми `sendex_widget_key` и `sendex_csrf`. В форме отписки есть скрытое поле `code`, в гостевой — поле `email`. Форма подтверждения отправляет POST с `sx_action=confirm`. Тексты вводной части и кнопок берутся из лексикона: `sendex_subscribe_intro`, `sendex_unsubscribe_intro`, `sendex_btn_subscribe`, `sendex_btn_unsubscribe`, `sendex_email_placeholder`.
 
 `tpl.Sendex.activate` выводит заголовок `sendex_subscribe_activate_subject` и ссылку `[[+link]]` с `target="_blank"`.
+
+#### Свой чанк формы для авторизованных
+
+::: code-group
+
+```fenom
+<form action="" method="post" data-sendex-form>
+  <input type="hidden" name="sx_action" value="subscribe">
+  <input type="hidden" name="newsletter_id" value="{$id}">
+  {if $widget_key}
+    <input type="hidden" name="sendex_widget_key" value="{$widget_key}">
+  {/if}
+  {if $csrf_token}
+    <input type="hidden" name="sendex_csrf" value="{$csrf_token}">
+  {/if}
+  <button type="submit">Подписаться</button>
+</form>
+```
+
+```modx
+<form action="" method="post" data-sendex-form>
+  <input type="hidden" name="sx_action" value="subscribe">
+  <input type="hidden" name="newsletter_id" value="[[+id]]">
+  [[+widget_key:notempty=`<input type="hidden" name="sendex_widget_key" value="[[+widget_key]]">`]]
+  [[+csrf_token:notempty=`<input type="hidden" name="sendex_csrf" value="[[+csrf_token]]">`]]
+  <button type="submit">Подписаться</button>
+</form>
+```
+
+:::
+
+#### Свой чанк формы отписки
+
+::: code-group
+
+```fenom
+<form action="" method="post" data-sendex-form>
+  <input type="hidden" name="sx_action" value="unsubscribe">
+  <input type="hidden" name="newsletter_id" value="{$id}">
+  {if $widget_key}
+    <input type="hidden" name="sendex_widget_key" value="{$widget_key}">
+  {/if}
+  {if $csrf_token}
+    <input type="hidden" name="sendex_csrf" value="{$csrf_token}">
+  {/if}
+  <input type="hidden" name="code" value="{$code}">
+  <button type="submit">Отписаться</button>
+</form>
+```
+
+```modx
+<form action="" method="post" data-sendex-form>
+  <input type="hidden" name="sx_action" value="unsubscribe">
+  <input type="hidden" name="newsletter_id" value="[[+id]]">
+  [[+widget_key:notempty=`<input type="hidden" name="sendex_widget_key" value="[[+widget_key]]">`]]
+  [[+csrf_token:notempty=`<input type="hidden" name="sendex_csrf" value="[[+csrf_token]]">`]]
+  <input type="hidden" name="code" value="[[+code]]">
+  <button type="submit">Отписаться</button>
+</form>
+```
+
+:::
+
+#### Свой чанк формы подтверждения подписки
+
+::: code-group
+
+```fenom
+<form action="" method="post" data-sendex-form>
+  <input type="hidden" name="sx_action" value="confirm">
+  <input type="hidden" name="newsletter_id" value="{$id}">
+  {if $widget_key}
+    <input type="hidden" name="sendex_widget_key" value="{$widget_key}">
+  {/if}
+  {if $csrf_token}
+    <input type="hidden" name="sendex_csrf" value="{$csrf_token}">
+  {/if}
+  <input type="hidden" name="hash" value="{$hash}">
+  <button type="submit">Подтвердить подписку</button>
+</form>
+```
+
+```modx
+<form action="" method="post" data-sendex-form>
+  <input type="hidden" name="sx_action" value="confirm">
+  <input type="hidden" name="newsletter_id" value="[[+id]]">
+  [[+widget_key:notempty=`<input type="hidden" name="sendex_widget_key" value="[[+widget_key]]">`]]
+  [[+csrf_token:notempty=`<input type="hidden" name="sendex_csrf" value="[[+csrf_token]]">`]]
+  <input type="hidden" name="hash" value="[[+hash]]">
+  <button type="submit">Подтвердить подписку</button>
+</form>
+```
+
+:::
 
 ### Несколько форм и страница перехода для confirm/unsubscribe
 
@@ -350,7 +473,7 @@ AJAX-запрос определяется по `X-Requested-With: XMLHttpReques
 
 ## Слияние guest → user
 
-Плагин Sendex на `OnUserActivate` и `OnUserSave` прикрепляет guest-строки с тем же email к новому `modUser`. На `OnBeforeUserActivate` слияние **не выполняется**.
+Плагин Sendex на `OnUserActivate` и `OnUserSave` прикрепляет guest-строки с тем же email к новому `modUser`. Прикрепление работает только для активных и незаблокированных пользователей: гость не достаётся учётной записи, которую потом пропускает очередь отправки. На `OnBeforeUserActivate` слияние **не выполняется**.
 
 ## Связанные разделы
 

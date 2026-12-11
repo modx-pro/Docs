@@ -40,10 +40,11 @@ Email newsletter component for MODX Revolution: newsletters and subscribers in t
 ## Features
 
 - **Newsletters in the manager**: letter template, subject, sender, subscribers.
-- **Site subscription**: logged-in users subscribe in one click. Guests confirm by email by default. Confirmation can be disabled with `&confirmEmail=0` or the `sendex_confirm_email` setting.
+- **Site subscription**: logged-in users subscribe in one click. Guests confirm by email by default. Confirmation can be disabled with `&confirmEmail=0` or the `sendex_confirm_email` setting. Confirmation and unsubscribe links from emails open a form: the action runs after the form is submitted, not when the link is opened.
 - **Group subscribe**: add active, unblocked MODX users from a user group.
-- **Send queue**: build, send manually, or flush via cron.
+- **Send queue**: build the queue, send in batches from the manager with a progress indicator, or flush via cron.
 - **Subscriber export**: CSV from the manager.
+- **Manager permissions**: the package installs a `SendexPolicy` policy with `sendex_view`, `sendex_manage`, `sendex_send`, and `sendex_export` permissions.
 - **Guest → user merge**: when a MODX account is created or activated with the same email.
 
 ## Requirements
@@ -51,11 +52,11 @@ Email newsletter component for MODX Revolution: newsletters and subscribers in t
 | Requirement | Description |
 | --- | --- |
 | MODX Revolution | 2.8+ or 3.x |
-| PHP | 7.4–8.4 |
+| PHP | 7.4–8.5 |
 | pdoTools | 2.1.0-pl or newer; if missing, the installer offers to download it automatically |
 | ExtJS | MODX manager (MODX 3: namespace + action) |
 
-Verified on MODX **3.2.0-pl**. xPDO models: global `sx*` classes (not namespaced).
+The component passes integration checks in CI on MODX **2.8.8** and **3.2.4**: package install and reinstall, migrations, manager menu, and every manager action. xPDO models are global `sx*` classes (not namespaced).
 
 ## Installation
 
@@ -98,5 +99,7 @@ The component was originally written as a MODX development demo on bezumkin.ru. 
 - 2.0.0-pl (2026-07-25)
 - 2.0.1-pl (2026-07-30)
 - 2.0.2-pl (2026-12-03)
+- 2.0.3-pl (2026-12-07)
+- 2.1.0-pl (2026-12-11)
 
 Full changelog: [changelog.txt](https://github.com/modx-pro/Sendex/blob/master/core/components/sendex/docs/changelog.txt).

@@ -26,7 +26,9 @@ Open **Components → Sendex** → **Subscriptions**.
 
 ![Creating a newsletter](https://file.modx.pro/files/a/3/0/a3059d34688e43b4c4c17dc0a750c930.png)
 
-Inactive newsletters are hidden on the site unless the snippet is called with `&showInactive=1`.
+Without `&showInactive=1` the snippet does not show an inactive newsletter on the site.
+
+On save the manager validates the fields before writing. The name must be non-empty after trimming whitespace and at most 100 characters. The template must be a positive integer ID (`-5`, `0.5`, and `7.5` are rejected). The From and Reply-To addresses must be valid emails of at most 191 characters. An invalid value returns a processor error instead of being silently truncated or stored.
 
 ## Grid actions
 
@@ -39,7 +41,7 @@ Inactive newsletters are hidden on the site unless the snippet is called with `&
 
 Sending skips inactive and blocked MODX users (`user_id > 0`).
 
-**Send to subscribers** calls `addQueues()` and immediate `flush()` — fine for small lists. For thousands of recipients build the queue separately and use cron — see [Email queue](queue#manager-send-vs-cron).
+**Send to subscribers** calls `addQueues()` and sends the queue in batches via `flush()`: the grid shows progress and a **Cancel** button (cancel stops after the current batch). For thousands of recipients build the queue separately and use cron — see [Email queue](queue#manager-send-vs-cron).
 
 ## Subscribers
 
@@ -77,20 +79,25 @@ Context menu → **Remove**. Calls `unSubscribe` with source `mgr` and fires uns
 
 ## Export subscribers
 
-The **Export** button on the subscribers tab downloads CSV via the manager connector (not a public URL). Requires `edit_document`.
+The **Export** button on the subscribers tab downloads CSV via the manager connector (not a public URL). Export requires the `sendex_export` permission (for a policy without installed Sendex permissions the legacy fallback `edit_document` applies, see below). Without that permission the button is hidden.
 
-Export columns: [`sendex_export_fields`](../settings#settings-from-the-package). Hide the button: [`sendex_hide_export_button`](../settings#settings-from-the-package).
+The file contains a header row and a BOM for Excel. The manager requests rows in chunks (up to 1000 per request, at most 5000 per export), so a large download does not load the whole list into memory at once. Phone numbers with a `+` prefix are written as Excel text cells with a leading tab, so the plus survives. Cells that look like spreadsheet formulas (including values with leading whitespace) are neutralized with a prefix.
+
+Export columns: [`sendex_export_fields`](../settings#settings-from-the-package). Hide the button additionally with [`sendex_hide_export_button`](../settings#settings-from-the-package).
 
 ## Permissions
 
-| Action | Permission |
-| --- | --- |
-| View Sendex page | `view_sendex` or `view_document` |
-| Create newsletter | `new_document` |
-| Edit, subscribers, export, send | `edit_document` |
+The package installs a `SendexPolicyTemplate` policy template with four permissions and a ready-to-use `SendexPolicy`. Assign `SendexPolicy` to a user group under **Users → User groups → Access policies**, or build your own policy from the template.
+
+| Action | Permission | Fallback if the policy has no Sendex permission at all |
+| --- | --- | --- |
+| **Components → Sendex** menu and reads (newsletters, subscribers, queue) | `sendex_view` | `view_document` |
+| Create, edit, and remove newsletters, subscribers, and queue rows | `sendex_manage` | `edit_document` |
+| Send newsletters and queued email | `sendex_send` | `edit_document` |
+| Export subscribers to CSV | `sendex_export` | `edit_document` |
 
 ::: info
-The code checks `view_sendex`, but transport **does not ship** a separate policy. By default `view_document` is enough.
+While a user's policy carries no Sendex permission at all, processors fall back to MODX permissions: `view_document` for reads, `edit_document` for the rest. Existing managers therefore keep access on upgrade. Review the policies assigned to your groups after upgrading anyway. On install and upgrade the permissions are mapped onto existing manager policies that had Sendex access (Administrator groups receive all four). Groups that could send before keep `sendex_send`. Upgrades never overwrite manual changes to the `SendexPolicy` itself.
 :::
 
 ## Related

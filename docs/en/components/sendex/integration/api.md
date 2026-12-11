@@ -8,7 +8,7 @@ Sendex has no public REST API. Use xPDO models and `sx*` classes from MODX conte
 
 ## Bootstrap
 
-Cron and the connector load bootstrap automatically. In custom code:
+Cron and the connector load bootstrap automatically. In your own code, load it like this:
 
 ```php
 $corePath = $modx->getOption('sendex_core_path', null, $modx->getOption('core_path') . 'components/sendex/');
@@ -17,6 +17,8 @@ sendexBootstrap($modx);
 ```
 
 `bootstrap.php` also defines `sendexCorePath($modx)`, `sendexRegisterAutoload($corePath)`, and `sendexEnsureProcessorBase($corePath)` used internally by `sendexBootstrap`.
+
+Package build, migrations, and cron boot MODX through one helper, `sxModxBoot` (`model/sendex/sxmodxboot.class.php`). It resolves the `config.core.php` path on both MODX 2 and 3.
 
 ## sxNewsletter
 
@@ -71,13 +73,15 @@ $stats = sxQueueSender::flush($modx, [
     'stopOnError' => true, // manager stops on the first error
     'criteria'    => ['newsletter_id' => 1], // optional
 ]);
-// ['sent' => int, 'skipped' => int, 'failed' => int, 'firstError' => string|null]
+// ['sent' => int, 'skipped' => int, 'failed' => int, 'firstError' => string|null, 'remaining' => int]
 ```
+
+`remaining` is `1` when claimable rows remain for the next batch after this call, and `0` when none are left. The manager repeats calls while `remaining > 0`.
 
 `flush` options:
 
 - `criteria`: xPDO condition;
-- `limit`: maximum rows per call;
+- `limit`: maximum rows per call. A value of `0` means "no limit" at the API level. Manager processors and cron do not pass the setting value straight through: they read it via `sxQueueSender::queueLimit()`, where an empty, zero, or negative `sendex_queue_limit` becomes `100`;
 - `stopOnError`: stop the batch on the first mail error;
 - `logErrors`: error logging.
 
