@@ -1,14 +1,12 @@
 # pdoMenu
 
-Menu generation snippet. Can replace Wayfinder and allows more flexible parameter specification.
+Menu generation snippet. Replaces Wayfinder with more flexible parameters.
 
-For example, can build a menu from multiple parents at once, showing them together or as separate branches.
-
-Significant speed gain only on first run, after that Wayfinder is not far behind, thanks to proper caching.
+Builds a menu from several parents at once, together or as separate branches.
 
 ## Parameters
 
-Default pdoMenu accepts [general pdoTools parameters][1] and some of its own:
+pdoMenu accepts the [general pdoTools parameters](/en/components/pdotools/general-properties) plus its own parameters:
 
 | Name                | Default         | Description                                                                                                                                                                                                                                                                       |
 |-------------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -18,28 +16,30 @@ Default pdoMenu accepts [general pdoTools parameters][1] and some of its own:
 | **&templates**          |                      | List of template ids to filter results, comma-separated. If template id starts with minus, resources with it are excluded from selection.                                                                                                                                          |
 | **&where**              |                      | JSON-encoded array of extra conditions.                                                                                                                                                                                                               |
 | **&displayStart**       | `0`                  | Include top-level menu nodes. Useful when specifying more than one «parents».                                                                                                                                                                                              |
-| **&context**            |                      | Limit results by resource context.                                                                                                                                                                                                                                     |
+| **&context**            | Current resource | Limit results by resource context. Without the parameter, the current resource context is used; set it explicitly for cross-context menus.                                                                                                                                                                                                                                     |
 | **&showHidden**         | `0`                  | Show resources hidden in menu.                                                                                                                                                                                                                                            |
 | **&showUnpublished**    | `0`                  | Show unpublished resources.                                                                                                                                                                                                                                           |
 | **&previewUnpublished** | `0`                  | Enable preview of unpublished resources, if the user has permission.                                                                                                                                                                                          |
 | **&hideSubMenus**       | `0`                  | Hide inactive menu branches.                                                                                                                                                                                                                                                |
-| **&select**             |                      | Comma-separated list of fields to select. You can specify JSON array string, e.g. `` &select=`{"modResource":"id,pagetitle,content"}` ``                                                                                                                                 |
-| **&sortby**             | `menuindex`          | Any resource field for sort, including TV, if it is listed in the parameter **&includeTVs**, e.g. `` &sortby=`{"tvname":"ASC","pagetitle":"DESC"}` ``. You can specify JSON array string. For random sort specify `` &sortby=`RAND()` `` |
-| **&sortdir**            | `ASC`                | Sort direction: descending or ascending. If you leave &sortby and &sortdir empty, sorting follows resource order in **&resources**.                                                                                                     |
+| **&select**             |                      | Comma-separated list of fields to select, or a JSON array string, e.g. `` &select=`{"modResource":"id,pagetitle,content"}` ``                                                                                                                                 |
+| **&sortby**             | `menuindex`          | Any resource field for sort, including TV, if it is listed in the parameter **&includeTVs**, e.g. `` &sortby=`{"tvname":"ASC","pagetitle":"DESC"}` ``. For random sort specify `` &sortby=`RAND()` `` |
+| **&sortdir**            | `ASC`                | Sort direction. If **&sortby** and **&sortdir** are empty, sorting follows the order of resources in **&resources**.                                                                                                     |
 | **&limit**              | `0`                  | Max number of results.                                                                                                                                                                                                                                    |
 | **&offset**             | `0`                  | Number of results to skip. Must be used together with explicit **&limit**.                                                                                                                                                                                      |
 | **&checkPermissions**   |                      | Specify which permissions to check for user when outputting resources, e.g. `` &checkPermissions=`list` ``.                                                                                                                                                           |
-| **&countChildren**      | `0`                  | Exact count of child resources per category and output to placeholder `[[+children]]`. Makes extra database queries, so disabled by default.                                                                                                      |
+| **&countChildren**      | `0`                  | Count of published, not deleted descendants in placeholder `[[+children]]`. Counted for every resource and only to a depth of 10 levels; makes extra database queries, so disabled by default.                                                                                                      |
 | **&toPlaceholder**      |                      | If not empty, snippet saves data to placeholder with this name instead of outputting.                                                                                                                                                                                 |
-| **&plPrefix**           | `wf.`                | Prefix for pagination placeholders.                                                                                                                                                                                                                                        |
-| **&showLog**            | `0`                  | Log in a placeholder (since 3.0), not HTML. Requires mgr session. [Details](../general-properties#showlog). |
+| **&plPrefix**           | `wf.`                | Prefix for output placeholders.                                                                                                                                                                                                                                        |
+| **&showLog**            | `0`                  | In 3.x the log goes to placeholder `[[+pdoMenuLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoMenuLog">`). Requires an mgr session. [Details](../general-properties#showlog). |
 | **&fastMode**           | `0`                  | Fast chunk processing mode. All unprocessed tags (conditions, snippets, etc.) will be stripped.                                                                                                                                                                             |
 | **&cache**              | `0`                  | Snippet result caching.                                                                                                                                                                                                                                       |
 | **&cacheTime**          | `3600`               | Cache lifetime in seconds.                                                                                                                                                                                                                                           |
-| **&scheme**             | `-1`                 | URL scheme, passed to modX::makeUrl(), see [possible values here](https://docs.modx.com/current/en/extending-modx/modx-class/reference/modx.makeurl). Special type `uri` substitutes the resource uri value without calling the function.            |
+| **&cacheAnonymous**     |                      | Cache the result for anonymous visitors even when **&cache** is off.                                                                                                                                                                                                  |
+| **&scheme**             | | Empty means the `link_tag_scheme` system setting (default `-1`). URL scheme passed to `modX::makeUrl()`. For possible values, see [the modX::makeUrl() documentation](https://docs.modx.com/current/en/extending-modx/modx-class/reference/modx.makeurl). Special type `uri` substitutes the resource uri value without calling the function.            |
 | **&useWeblinkUrl**      | `1`                  | Generate URL considering resource class.                                                                                                                                                                                                                                   |
-| **&rowIdPrefix**        |                      | Prefix for id="" when setting identifier in chunk.                                                                                                                                                                                                                           |
-| **&hereId**             |                      | Id of current resource for the generated menu. Only needed if the script detects it incorrectly, e.g. when outputting menu from chunk of another snippet.                                                                                                                 |
+| **&rowIdPrefix**        |                      | Prefix for `id=""` in the chunk.                                                                                                                                                                                                                           |
+| **&hereId**             |                      | Id of the current resource for the generated menu. Set only if the script detects it incorrectly, e.g. when outputting the menu from a chunk of another snippet. |
+| **&titleOfLinks**     |                      | Resource field for link text (`[[+title]]`). Default `pagetitle`. |
 | **&includeTVs**         |                      | List of TV parameters for selection, comma-separated. For example `` &includeTVs=`action,time` `` yields placeholders `[[+action]]` and `[[+time]]`.                                                                                                                                        |
 | **&prepareTVs**         |                      | List of TV names that use media source files, that need full paths generated. If set `` &prepareTVs=`1` ``, all TVs listed in **&includeTVs** will be prepared.                                                                                 |
 | **&processTVs**         |                      | List of TV names to process and output per Manager settings. If set `` &processTVs=`1` ``, all TVs listed in **&includeTVs** will be processed. Slows execution.                                                                |
@@ -47,21 +47,49 @@ Default pdoMenu accepts [general pdoTools parameters][1] and some of its own:
 
 ### Parameters templates
 
-These parameters set chunks that contain templates for menu generation.
-
 | Name                | Description                                                                                                                                                                                                                     |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **&tplOuter**           | Chunk for the whole menu block. Default: `@INLINE <ul [[+classes]]>[[+wrapper]]</ul>`                                                                                                                                 |
-| **&tpl**                | Chunk for each menu item. If not set, resource fields will be printed to screen. Default: `@INLINE <li [[+classes]]><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>`        |
+| **&tplOuter**           | Chunk for the whole menu block. Default: `@INLINE <ul[[+classes]]>[[+wrapper]]</ul>`                                                                                                                                 |
+| **&tpl**                | Chunk for each menu item. If not set, resource fields will be printed to screen. Default: `@INLINE <li[[+classes]]><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>`        |
 | **&tplHere**            | Chunk for the current menu item.                                                                                                                                                                                        |
-| **&tplStart**           | Chunk for the root item, when is enabled **&displayStart**. Default: `@INLINE <h2 [[+classes]]>[[+menutitle]]</h2>[[+wrapper]]`                                                                       |
+| **&tplStart**           | Chunk for the root item when **&displayStart** is enabled. Default: `@INLINE <h2[[+classes]]>[[+menutitle]]</h2>[[+wrapper]]`                                                                       |
 | **&tplParentRow**       | Chunk for a parent with children, that does not match `&tplCategoryFolder`. For example: `@INLINE <li class="submenu_wrap [[+classnames]]"><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>` |
 | **&tplParentRowHere**   | Chunk for the current document when it has children.                                                                                                                                                               |
 | **&tplParentRowActive** | Chunk for parents with children in the active menu branch.                                                                                                                                                                 |
-| **&tplCategoryFolder**  | Special chunk for category. Category is a parent with children that has empty template or `rel="category"` in `link_attributes` field.                                                             |
-| **&tplInner**           | Chunk for the whole submenu block. If empty - will use **&tplOuter**. For example: `@INLINE <ul class="submenu [[+classnames]]">[[+wrapper]]</ul>`. From **pdoTools 3.1.0+ (MODX 3)** also receives `[[+children]]` (child count). |
+| **&tplCategoryFolder**  | Special chunk for category. Category is a parent with children that has an empty template or the `category` substring in the `link_attributes` field. The misspelled alias `&tplCategoryFolders` also works (compatibility).                                                             |
+| **&tplInner**           | Chunk for the whole submenu block. If empty, uses **&tplOuter**. For example: `@INLINE <ul class="submenu [[+classnames]]">[[+wrapper]]</ul>`. Also receives `[[+children]]` (child count) since **3.1.0+ (MODX 3)** and **2.14.0+ (MODX 2)**. |
 | **&tplInnerRow**        | Chunk for submenu item. For example: `@INLINE <li class="submenu_item [[+classnames]]"><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>`                                                         |
 | **&tplInnerHere**       | Chunk for active submenu item.                                                                                                                                                                                    |
+
+### Wayfinder compatible aliases
+
+The snippet reads legacy Wayfinder parameters as aliases of its own.
+
+| Wayfinder alias | pdoMenu parameter |
+| --- | --- |
+| `startId` | **&parents** |
+| `includeDocs` | **&resources** |
+| `excludeDocs` | **&resources** |
+| `contexts` | **&context** |
+| `ph` | **&toPlaceholder** |
+| `sortOrder` | **&sortdir** |
+| `sortBy` | **&sortby** |
+| `permissions` | **&checkPermissions** |
+| `cacheResults` | **&cache** |
+| `ignoreHidden` | **&showHidden** |
+| `outerTpl` | **&tplOuter** |
+| `rowTpl` | **&tpl** |
+| `parentRowTpl` | **&tplParentRow** |
+| `parentRowHereTpl` | **&tplParentRowHere** |
+| `hereTpl` | **&tplHere** |
+| `innerTpl` | **&tplInner** |
+| `innerRowTpl` | **&tplInnerRow** |
+| `innerHereTpl` | **&tplInnerHere** |
+| `activeParentRowTpl` | **&tplParentRowActive** |
+| `categoryFoldersTpl` | **&tplCategoryFolder** |
+| `startItemTpl` | **&tplStart** |
+
+Wayfinder calls using these parameters keep working after renaming the snippet to `pdoMenu`.
 
 ### CSS class parameters
 
@@ -76,14 +104,14 @@ These parameters set placeholder values `[[+classnames]]` and `[[+classes]]` for
 | **&rowClass**     | Menu item class.                                                                   |
 | **&outerClass**   | Menu block wrapper class.                                                            |
 | **&innerClass**   | Submenu block wrapper class.                                                 |
-| **&levelClass**   | Menu level class. For example if you specify «level», then you get «level1», «level2», etc. |
+| **&levelClass**   | Menu level class. For example, `level` gives `level1`, `level2`, etc. |
 | **&selfClass**    | Current resource class in menu.                                                       |
 | **&webLinkClass** | Web link resource class.                                                                |
 
 ## Row placeholders {#row-placeholders}
 
 ::: tip Available in pdoTools 3.1.0+ (MODX 3)
-Boolean flags as `0` / `1` in menu item chunks. Existing `tpl*` chunks still apply when set; you can branch on these placeholders instead of (or together with) CSS classes.
+Boolean flags as `0` / `1` in menu item chunks. Existing `tpl*` chunks still apply when set. Branch on these placeholders instead of or together with CSS classes.
 :::
 
 | Placeholder | Meaning |
@@ -109,7 +137,16 @@ Example:
 
 ## Examples
 
-Regular menu output from site root in one level:
+Menu from the site root, one level:
+
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => 0,
+  'level' => 1
+]}
+```
 
 ```modx
 [[pdoMenu?
@@ -118,7 +155,9 @@ Regular menu output from site root in one level:
 ]]
 ```
 
-Output with exclusion of certain parents and user permission check:
+:::
+
+Menu with excluded parents and a permission check:
 
 ```modx
 [[pdoMenu?
@@ -128,7 +167,7 @@ Output with exclusion of certain parents and user permission check:
 ]]
 ```
 
-Output menu from two parents with root nodes shown:
+Menu from two parents with root nodes:
 
 ```modx
 [[pdoMenu?
@@ -137,7 +176,7 @@ Output menu from two parents with root nodes shown:
 ]]
 ```
 
-Output two levels of resources with nested count:
+Two menu levels with child counts:
 
 ```modx
 [[pdoMenu?
@@ -148,5 +187,3 @@ Output two levels of resources with nested count:
   &countChildren=`1`
 ]]
 ```
-
-[1]: /en/components/pdotools/general-properties

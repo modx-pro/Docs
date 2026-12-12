@@ -2,7 +2,7 @@
 
 Snippet outputs site document archive grouped by year, month and day.
 
-[![](https://file.modx.pro/files/d/e/f/def118c83e28abc62f41e094f9f337f6s.jpg)](https://file.modx.pro/files/d/e/f/def118c83e28abc62f41e094f9f337f6.png)
+![](/components/pdotools/screenshots/pdoarchive.png)
 
 ## Chunks
 
@@ -30,34 +30,44 @@ Snippet outputs site document archive grouped by year, month and day.
 @INLINE <li><h5>[[+day]] <sup>([[+count]])</sup></h5><ul>[[+wrapper]]</ul></li>
 ```
 
-- **tplWrapper** - Wrapper chunk for all results. Accepts one placeholder: `[[+output]]`.
+- **tplWrapper** - Wrapper chunk for all results. Accepts `[[+output]]` and extra call parameters not in the snippet properties.
+
+Row chunks also receive `[[+idx]]` (the ordinal number within the day) and `[[+month]]` (the month number). An empty `[[+menutitle]]` falls back to `pagetitle`.
 
 *To hide year, month or day output, pass empty strings for those chunks.*
 
+```mermaid
+flowchart TD
+  W[tplWrapper: wraps all results] --> Y[tplYear: year and document count]
+  Y --> M[tplMonth: month and document count]
+  M --> D[tplDay: day and document count]
+  D --> R[tpl: document row]
+```
+
 ## Parameters
 
-Snippet **accepts** [general pdoTools parameters][1].
+Snippet **accepts** [general pdoTools parameters](/en/components/pdotools/general-properties).
 
 | Parameter            | Default | Description                                                                                                                                                                                                                                 |
 |---------------------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **tplWrapper**      |              | Wrapper chunk for all results. Accepts one placeholder: `[[+output]]`.                                                                                                                                              |
+| **tplWrapper**      |              | Wrapper chunk for all results. Accepts `[[+output]]` and extra call parameters not in the snippet properties.                                                                                                                                              |
 | **wrapIfEmpty**     |              | Enables wrapper chunk output (tplWrapper) even when no results.                                                                                                                                                                     |
 | **dateField**       | `createdon`  | Resource field for date: createdon, publishedon or editedon.                                                                                                                                                          |
-| **dateFormat**      | `%H:%M`      | Date format for strftime()()                                                                                                                                                                                                       |
-| **showLog**         | `0`          | Log in a placeholder (since 3.0), not HTML. Requires mgr session. [Details](../general-properties#showlog). |
+| **dateFormat**      | `%H:%M`      | Date format for strftime()                                                                                                                                                                                                       |
+| **showLog**         | `0`          | In 3.x the log goes to placeholder `[[+pdoArchiveLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoArchiveLog">`). Requires an mgr session. [Details](../general-properties#showlog). |
 | **sortby**          | `createdon`  | Any resource field for sort, including TV if listed in "includeTVs". JSON for multiple fields. Use "RAND()" for random.                                       |
 | **sortbyTV**        |              | Sort by TV param. If not in &includeTVs, it is added automatically.                                                                                                                                           |
 | **sortbyTVType**    |              | TV sort type: string, integer, decimal or datetime. If empty, TV is sorted by its type.                                                      |
 | **sortdir**         | `DESC`       | Sort direction: descending or ascending.                                                                                                                                                                                     |
-| **sortdirTV**       | `ASC`        | TV sort direction: descending or ascending. If not set, equals parameter &sortdir.                                                                                                                               |
-| **limit**           |              | Max number of results. You can use "0".                                                                                                                                                                      |
-| **offset**          |              | Number of results to skip.                                                                                                                                                                                                           |
+| **sortdirTV**       | `ASC` | TV sort direction: descending or ascending. If not set, `&sortdir` is used (through the snippet properties the value is usually set — `ASC`).                                                                                                                               |
+| **limit**           | `0` | Max number of results. `0` is allowed.                                                                                                                                                                      |
+| **offset**          | `0` | Number of results to skip.                                                                                                                                                                                                           |
 | **depth**           | `10`         | Depth of child resources from the parent.                                                                                                                                                                                            |
 | **outputSeparator** | `\n`         | Optional string to separate results.                                                                                                                                                                                 |
 | **toPlaceholder**   |              | If set, the snippet stores all data in a placeholder with this name instead of outputting.                                                                                                                                          |
-| **parents**         |              | Comma-separated list of parent IDs for the search. By default the search is limited to the current parent. Use 0 for no limit. If a parent ID starts with minus, it and its children are excluded. |
+| **parents**         |              | Comma-separated list of parent IDs for the search. By default, the search is limited to the current parent. Use 0 for no limit. If a parent ID starts with minus, its children are excluded; the parent itself is excluded only with `&includeParents`. |
 | **includeContent**  |              | Include "content" field.                                                                                                                                                                                                       |
-| **includeTVs**      |              | List of TVs to include, via comma. For example: "action,time" yields placeholders `[[+action]]` and `[[+time]]`.                                                                                                                 |
+| **includeTVs**      |              | List of TVs to include, comma-separated. For example, "action,time" yields the placeholders `[[+tv.action]]` and `[[+tv.time]]` (with the `tv.` prefix pdoArchive uses by default).                                                                                                                 |
 | **prepareTVs**      | `1`          | TVs to prepare before output. Default "1" = all TVs from &includeTVs.                                                                            |
 | **processTVs**      |              | TVs to process before output. "1" = all from &includeTVs. Empty by default.                                                                 |
 | **tvPrefix**        | `tv.`        | Prefix for TV placeholders.                                                                                                                                                                                                               |
@@ -67,21 +77,29 @@ Snippet **accepts** [general pdoTools parameters][1].
 | **showHidden**      | `1`          | Include resources hidden from menu.                                                                                                                                                                                                      |
 | **hideContainers**  |              | Exclude containers (resources with isfolder = 1).                                                                                                                                                                           |
 | **context**         |              | Limit results by resource context.                                                                                                                                                                                               |
-| **totalVar**        | `total`      | Placeholder name for total result count.                                                                                                                                                                           |
+| **totalVar**        | `total`      | Placeholder name for the total result count. Works with `&setTotal` on (inside pdoPage it is enabled automatically).                                                                                                                                                                           |
 | **resources**       |              | Comma-separated list of resource IDs to include. Prefix with minus to exclude from results.                                                                                                       |
 | **select**          |              | Comma-separated list of fields to select. JSON array allowed, e.g. {"modResource":"id,pagetitle,content"}.                                                                                                        |
 | **scheme**          |              | Link scheme: "uri" for fast uri substitution or param for modX::makeUrl().                                                                                                                     |
-| **useWeblinkUrl**   | `1`          | Generate link based on resource class.                                                                                                                                                                                             |
+| **useWeblinkUrl**   | `1`          | Generate a link based on the resource class. With this parameter off, the `[[+link]]` placeholder is always empty.                                                                                                                                                                                             |
 
 ## Examples
 
 Basic call:
+
+::: code-group
 
 ```modx
 [[!pdoArchive?
   &parents=`0`
 ]]
 ```
+
+```fenom
+{'!pdoArchive' | snippet : ['parents' => 0]}
+```
+
+:::
 
 Via pdoPage:
 
@@ -121,4 +139,4 @@ Ticket output example (as in page header image):
 ]]
 ```
 
-[1]: /en/components/pdotools/general-properties
+The example above is illustrative: a `leftJoin` without an `on` condition and the `class_key` value for Ticket depend on the MODX line and the installed Tickets package — verify on a live site.

@@ -1,10 +1,8 @@
 # pdoSitemap
 
-Fast snippet for generating a sitemap for search engines (sitemap.xml). Accepts parameters from [GoogleSitemap][1] snippet (converts them to its own) and can replace it.
+Snippet for generating a sitemap for search engines (sitemap.xml). Accepts parameters from [GoogleSitemap](https://docs.modx.com/current/en/extras/googlesitemap) snippet (converts them to its own) and can replace it.
 
-Main advantage is much higher speed compared to alternatives. On [bezumkin.ru][2] with 1700 pages, generation time dropped to ***12x*** faster, from 8.4 sec to 0.7.
-
-By default permission check for document access is disabled. You can enable it with the parameter **&checkPermissions** (Warning: slows execution!):
+By default, permission checks for document access are disabled. To enable them, use **&checkPermissions** (slows execution):
 
 ```modx
 [[!pdoSitemap?
@@ -12,17 +10,44 @@ By default permission check for document access is disabled. You can enable it w
 ]]
 ```
 
-Prefer excluding resources from the map via snippet parameters.
+Exclude resources from the map with snippet parameters when possible.
 
 ## Parameters
 
-*pdoSitemap* accepts all [pdoTools][3] parameters and some of its own:
+*pdoSitemap* accepts all [pdoTools](/en/components/pdotools/general-properties) parameters and some of its own:
 
 | Parameter           | Default                                    | Description                                                                                                           |
 |--------------------|-------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
-| **&sitemapSchema** | `<http://www.sitemaps.org/schemas/sitemap/0.9>` | Sitemap schema.                                                                                                 |
+| **&sitemapSchema** | `http://www.sitemaps.org/schemas/sitemap/0.9`   | Sitemap schema.                                                                                                 |
 | **&forceXML**      | `1`                                             | Force output as XML.                                                                           |
-| **&priorityTV**    |                                                 | Extra field that stores [priority][4] of the document. Add it to the parameter **&includeTVs** |
+| **&priorityTV**    |                                                 | Extra field that stores [priority](http://www.sitemaps.org/ru/protocol.html#prioritydef) of the document. The snippet adds this field to the TV selection itself; it does not need to be added to **&includeTVs**. |
+| **&cacheKey**      |                                                 | Explicit cache key for the snippet result. By default the key is computed automatically (`sitemap/<md5>` from the call properties). |
+
+The snippet reads obsolete GoogleSiteMap parameters as aliases of its own:
+
+| GoogleSiteMap alias | pdoSitemap parameter |
+|---|---|
+| `itemTpl` | `tpl` |
+| `containerTpl` | `tplWrapper` |
+| `allowedtemplates` | `templates` |
+| `maxDepth` | `depth` |
+| `hideDeleted` | `showDeleted` (value inverted) |
+| `published` | `showUnpublished` (value inverted) |
+| `searchable` | `showUnsearchable` (does not work: the key is never read) |
+| `googleSchema` | `sitemapSchema` |
+| `excludeResources` | `resources` (each id with a minus) |
+| `excludeChildrenOf` | `parents` (each id with a minus) |
+| `startId` | `parents` (appended to the list) |
+| `sortBy` | `sortby` |
+| `sortDir` | `sortdir` |
+| `priorityTV` | `includeTVs` (value appended to the TV list) |
+| `itemSeparator` | `outputSeparator` |
+
+GoogleSiteMap calls using these parameters keep working after renaming the snippet to `pdoSitemap`. The item list is additionally passed into the wrapper (`&tplWrapper`) as the `[[+items]]` placeholder.
+
+The `searchable` alias does not work: the snippet writes it to the non-existent `showUnsearchable` key instead of `hideUnsearchable`. Use `&hideUnsearchable` directly.
+
+By default, documents hidden from the menu (`hidemenu=1`) are excluded, except `Ticket` and `Article` class resources. The `&showHidden=`1`` parameter removes this filter. Unsearchable documents are also hidden by default: `&hideUnsearchable` is on in the snippet properties.
 
 ### Templates
 
@@ -43,31 +68,59 @@ Prefer excluding resources from the map via snippet parameters.
 
 :::
 
-Priority and [update frequency][5] for search engines are set from the document last-modified date:
+Beginning of a finished sitemap (a synthetic example from the default templates; dates and priorities are illustrative):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+  <loc>https://example.com/news/</loc>
+  <lastmod>2026-12-10T12:00:00+00:00</lastmod>
+  <changefreq>daily</changefreq>
+  <priority>1.0</priority>
+</url>
+<url>
+  <loc>https://example.com/about/</loc>
+  <lastmod>2026-01-15T09:30:00+00:00</lastmod>
+  <changefreq>monthly</changefreq>
+  <priority>0.25</priority>
+</url>
+</urlset>
+```
+
+Priority and [update frequency](http://www.sitemaps.org/ru/protocol.html#changefreqdef) for search engines depend on the document last-modified date:
 
 | Time since last update | Priority | Update frequency |
 |-------------------------------------------|-----------|--------------------|
-| Less than a day ago                         | 1.0       | daily              |
-| More than a day, less than a week          | 0.75      | weekly             |
-| More than a week, less than a month         | 0.5       | weekly             |
-| More than a month ago                        | 0.25      | monthly            |
+| At most 1 day ago (`datediff` ≤ 1)                         | 1.0       | daily              |
+| 2–7 days ago          | 0.75      | weekly             |
+| 8–30 days ago         | 0.5       | weekly             |
+| More than 30 days ago                        | 0.25      | monthly            |
 
 ### How to create sitemap.xml
 
-1. Create a new document in the site root. On the ***Document*** tab choose an empty template, set any title, and alias ***sitemap***. Ensure "Published" and "Hide from menu" are set as needed.
+1. Create a new document in the site root. On the ***Document*** tab, choose an empty template, set a title, and set the alias to ***sitemap***. Enable "Published" and "Hide from menu".
 2. Go to ***Settings*** and set "Content type" to "XML".
 3. Uncheck "Use HTML editor" and save.
-4. In the resource content, call only the pdoSitemap snippet (see Examples below).
+4. In the resource content, leave only the pdoSitemap snippet call (see examples below).
 
 ## Examples
 
-Standard sitemap output for the current context. In most cases that is enough:
+Sitemap for the current context:
+
+::: code-group
 
 ```modx
 [[pdoSitemap]]
 ```
 
-Generate sitemap only from specific containers:
+```fenom
+{'pdoSitemap' | snippet}
+```
+
+:::
+
+Sitemap from specific containers only:
 
 ```modx
 [[pdoSitemap?
@@ -83,7 +136,7 @@ Exclude resources with id 15 and 25, including their children:
 ]]
 ```
 
-Exclude id 15 with children and 25 without:
+Exclude id 15 with children and id 25 without children:
 
 ```modx
 [[pdoSitemap?
@@ -92,7 +145,7 @@ Exclude id 15 with children and 25 without:
 ]]
 ```
 
-Add another context:
+Selecting contexts (the current context is replaced by the list):
 
 ```modx
 [[pdoSitemap?
@@ -102,7 +155,7 @@ Add another context:
 ]]
 ```
 
-View the sitemap query log:
+Sitemap query log (in 3.x via the `[[+pdoSitemapLog]]` placeholder, in 2.x appended to the HTML):
 
 ```modx
 [[pdoSitemap?
@@ -113,9 +166,3 @@ View the sitemap query log:
   &forceXML=`0`
 ]]
 ```
-
-[1]: http://rtfm.modx.com/extras/revo/googlesitemap
-[2]: http://bezumkin.ru/sitemap.xml
-[3]: /en/components/pdotools/general-properties
-[4]: http://www.sitemaps.org/ru/protocol.html#prioritydef
-[5]: http://www.sitemaps.org/ru/protocol.html#changefreqdef

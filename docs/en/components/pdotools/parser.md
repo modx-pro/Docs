@@ -1,29 +1,39 @@
 # Parser pdoTools
 
-Parser pdoTools is a separate class, set in MODX system settings and intercepts page tag processing.
+Parser pdoTools is a separate class. You set it in MODX system settings, and it intercepts page tag processing.
 
-In older versions, parser had to be enabled during install, but since version 2.1.1-pl it is enabled by default. If for some reason this does not suit you - remove system settings
+The setting differs per component line:
 
-- `parser_class` - parser class name
-- `parser_class_path` - path to parser class
+- **pdoTools 2.x (MODX 2)**: the parser is enabled by the `parser_class` (parser class name) and `parser_class_path` (path to the parser class) system settings. Since version 2.1.1-pl they are set automatically on install. To disable the parser, remove these settings or set `parser_class` to `modParser`.
+- **pdoTools 3.x (MODX 3)**: the parser is assigned to the `modParser.class` system setting with the value `\ModxPro\PdoTools\Parsing\Parser`. The 3.x build ships no separate parser resolver, so check the setting value after install.
 
-MODX has no such settings by default, needed only for third-party parser, as in our case.
+In a stock MODX its own parser works; after installing pdoTools its parser is active until the setting is overridden (see per line above).
 
 ## How it works
 
 pdoParser is used in two cases:
 
-- when rendering chunk by snippet - this always happens in all snippets, using pdoTools, regardless of system settings.
-- when rendering page - only if parser is enabled in system settings.
+- when rendering a chunk by a snippet. pdoTools' own processing always happens in all snippets that use pdoTools, regardless of system settings; the remainder is handled by the parser from the settings.
+- when rendering a page. Only if the parser is enabled in system settings.
 
 ## Chunk processing
 
-pdoTools has 2 methods for this, similar to those in modX:
+pdoTools has 2 methods for this, similar to the ones in modX:
 
-- `getChunk` - full chunk processing, may use native MODX parser
-- `parseChunk` - only replace placeholders with values, modParser is not called
+- `getChunk`: full chunk processing, may use the native MODX parser
+- `parseChunk`: only replaces placeholders with values, modParser is not called
 
-Main feature of these methods is that, that chunk loading uses protected method `_loadChunk`, which can load chunk from DB, and convert arbitrary strings to it.
+Both methods load chunks through the protected `_loadElement` method. It can load a chunk from the database and also turn an arbitrary string into a chunk.
+
+```mermaid
+flowchart TD
+  load[Chunk loading] --> fenom["Fenom inside the chunk, if enabled"]
+  fenom --> simple[pdoParser: simple placeholders and tags]
+  simple --> remain{Any MODX tags left?}
+  remain -->|no| output[Output]
+  remain -->|yes| modparser[modParser]
+  modparser --> output
+```
 
 ### Chunk variants
 
@@ -31,7 +41,9 @@ Both pdoTools methods support these chunk name types:
 
 > @INLINE or @CODE
 
-One of the most popular options - specify chunk body directly on page. For example:
+You can specify the chunk body directly on the page. For example:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -40,9 +52,18 @@ One of the most popular options - specify chunk body directly on page. For examp
 ]]
 ```
 
-This has a nuance, that many people overlook - all placeholders in chunk are processed by parser **before** snippet call.
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@INLINE <p>[[+id]] - [[+pagetitle]]</p>',
+]}
+```
 
-I.e. if you call snippet like this:
+:::
+
+This has a nuance: the parser processes all placeholders inside the chunk **before** the snippet call.
+
+If you call a snippet like this:
 
 ```modx
 [[!pdoResources?
@@ -51,7 +72,7 @@ I.e. if you call snippet like this:
 ]]
 ```
 
-and placeholders are set in system memory `[[+id]]` or `[[+pagetitle]]`, snippet will receive already processed chunk and you get identical lines on page, e.g.:
+and the system memory already has `[[+id]]` or `[[+pagetitle]]` set, the snippet receives an already processed chunk. You get identical lines on the page:
 
 ```
 15 - test
@@ -60,12 +81,12 @@ and placeholders are set in system memory `[[+id]]` or `[[+pagetitle]]`, snippet
 ```
 
 ::: v-pre
-Just values set by another snippet earlier. That is why in example we use unusual placeholders - `{{+}}` instead of `[[+]]`. System parser leaves them alone, pdoTools replaces them during processing.
+These are values set by another snippet earlier. That is why the example uses `{{+}}` instead of `[[+]]`. The system parser leaves them alone, and pdoTools replaces them with normal `[[+]]` during processing.
 :::
 
-You can use curly braces for placeholders in all pdoTools chunks - it will convert them to `[[+]]` on load.
+You can use curly braces as placeholder wrappers in all pdoTools chunks. On load, pdoTools converts them to `[[+]]`.
 
-For this reason snippet and filter calls never work in INLINE chunks. **This will not work**:
+For the same reason, snippet and filter calls do not work in INLINE chunks. **This will not work**:
 
 ```modx
 [[!pdoResources?
@@ -83,13 +104,13 @@ But this works fine
 ]]
 ```
 
-Remember this when using INLINE chunks.
+Keep this in mind when using INLINE chunks.
 
 > @FILE
 
-Many blame MODX for, not storing chunks in files and requiring DB access. This is inconvenient for version control, and slower.
+MODX does not store regular chunks in files and requires database access. This is inconvenient for version control and slower.
 
-Since version 2.2 MODX [offers static elements for this][3], but for various reasons this may still be less convenient, than direct file access.
+Since version 2.2 MODX [offers static elements for this](https://docs.modx.com/current/en/building-sites/elements/static-elements), but in some cases direct file work is more convenient.
 
 pdoTools enables this with @FILE:
 
@@ -100,9 +121,9 @@ pdoTools enables this with @FILE:
 ]]
 ```
 
-For security, only files with extension `html` and `tpl`, and only from predefined directory in setting `pdotools_elements_path`.
+For security, you can use only `html` and `tpl` files, and only from a predefined directory set in `pdotools_elements_path`.
 
-You can specify custom directory via param `&elementsPath`:
+You can specify a custom directory with the `&elementsPath` parameter. This works **only in pdoTools 2.x (MODX 2)**, and the parameter is deprecated there. In 3.x the passed value is ignored: the path comes only from the `pdotools_elements_path` system setting:
 
 ```modx
 [[!pdoResources?
@@ -134,7 +155,7 @@ If empty template and selected records have field `template` with id or template
 ]]
 ```
 
-This is analogous to snippet [renderResources][4].
+This is analogous to snippet [renderResources](https://docs.modx.com/current/en/extras/renderresources/index).
 
 When outputting template you can specify param set (as with snippets):
 
@@ -174,7 +195,7 @@ These chunk loading methods work in **all pdoTools snippets** and others that us
 Method signature:
 
 ```php
-getChunk(string $chunkName, array $properties, bool $fastMode = false)
+getChunk($name = '', array $properties = [], $fastMode = false)
 ```
 
 Method loads chunk (following @BINDING if any) and processes it, replacing placeholders with values ($properties).
@@ -186,7 +207,7 @@ Third param `fastMode` strips unprocessed placeholders to avoid stray tags on pa
 Method signature:
 
 ```php
-parseChunk(string $name, array $properties, string $prefix = '[[+', string $suffix = ']]')
+parseChunk($name = '', array $properties = [], $prefix = '[[+', $suffix = ']]')
 ```
 
 It also creates chunk from given name, parsing @BINDING if any, then replaces placeholders with values, without extra processing.
@@ -197,15 +218,15 @@ Simplest and fastest way to format data for chunks.
 
 If pdoParser is enabled, it is called for whole page output to user.
 
-With this parser all chunks and MODX extras process a bit faster. Only "a bit" because it handles no conditions/filters, only simple tags like `[[+id]]` and `[[~15]]`. But faster than modParser since it creates no extra objects.
+Simple tags without conditions (`?`) are handled by pdoParser's fast path itself, including output filters via `Tag`; tags with parameters go to the parser from the settings.
 
 Besides speed, you get extra options for outputting data from different resources.
 
 ### Tags fastField
 
-In late 2012 [a small plugin][5] added new tags to MODX parser, which grew into [fastField component][1].
+In late 2012 [a small plugin](http://habrahabr.ru/post/161843/) added new tags to MODX parser, which grew into [fastField component](http://modx.com/extras/package/fastfield).
 
-It adds extra placeholder handling like `[[#15.pagetitle]]`. [With author permission][2], this is included in pdoParser and extended.
+It adds extra placeholder handling like `[[#15.pagetitle]]`. [With author permission](https://github.com/argnist/fastField/issues/5), this is included in pdoParser and extended.
 
 All fastField tags start with `#` and then contain either **resource id** or **global array name**.
 
@@ -223,7 +244,7 @@ Resource TVs:
 [[#20.some_tv]]
 ```
 
-miniShop2 product fields:
+Product fields (a miniShop2 example for MODX 2; the FastField mechanism is common to `modResource`):
 
 ```modx
 [[#21.price]]
@@ -237,6 +258,8 @@ Resource and product arrays:
 [[#15.size.1]]
 ```
 
+A nested index (`[[#15.size.1]]`) works only for an array-valued resource field.
+
 Superglobal arrays:
 
 ```modx
@@ -248,6 +271,8 @@ Superglobal arrays:
 [[#FILES.key]]
 [[#COOKIE.some_key]]
 ```
+
+A FastField string result passes through `strip_tags`: HTML in values is not output.
 
 You can specify any fields in arrays:
 
@@ -271,34 +296,45 @@ fastField tags can be combined with MODX tags:
 [[#[[++site_start]]]]
 ```
 
-### Fenom templating engine
+### Fenom templating engine {#shablonizator-fenom}
 
-Fenom support [added in pdoTools 2.0][6], since then it requires PHP 5.3+.
+Fenom support [added in pdoTools 2.0](https://modx.pro/components/5598-pdotools-2-0-0-beta-c-templating-fenom/), since then it required PHP 5.3+ (historically; see the package for current requirements).
 
-It works much faster than native modParser, and if you rewrite your chunk so it has no MODX tags, modParser will not run at all. Of course, simultaneous use of old and new tags in one chunk **is allowed**.
+If you rewrite your chunk so it has no MODX tags, modParser will not run at all. Of course, simultaneous use of old and new tags in one chunk **is allowed**.
 
 Templating engine is controlled by these system settings:
 
-- `pdotools_fenom_default` - Fenom processing for pdoTools chunks. Enabled by default.
-- `pdotools_fenom_parser` - enables templating engine for all site pages. That is, not only chunks but also templates.
-- `pdotools_fenom_php` - PHP functions in templates. Very dangerous - any manager gets direct PHP access.
-- `pdotools_fenom_modx` - adds system variables `{$modx}` and `{$pdoTools}` to Fenom templates. Very dangerous - any manager can control MODX objects from chunks.
-- `pdotools_fenom_options` - JSON options per [official docs][7]. E.g. `{"auto_escape":true,"force_include":true}`
-- `pdotools_fenom_cache` - cache compiled templates. Use only for complex chunks on production. Off by default.
-- `pdotools_cache_path` - directory for pdoTools/Fenom file cache. Default `{core_path}cache/pdotools`. **pdoTools 3.1.0+ (MODX 3)**. Create the system setting in the manager if the package did not add it; CoreTools reads this key.
-- `pdotools_filter_path` - strip `../` from `@FILE` paths.
+| Setting | What it enables | Default | Line |
+|---|---|---|---|
+| `pdotools_fenom_default` | Processing pdoTools chunks through Fenom | On | both |
+| `pdotools_fenom_parser` | Processing site pages (content and templates) through Fenom | Off | both |
+| `pdotools_fenom_php` | Executing PHP functions in templates (`{$.php.function()}`) — dangerous | Off | both |
+| `pdotools_fenom_modx` | `{$modx}` and `{$pdoTools}` variables in templates — dangerous | Off | both |
+| `pdotools_fenom_options` | JSON string of Fenom options | Empty | both |
+| `pdotools_fenom_cache` | Caching the compiled template (including for pages; the page processing result is not cached) | Off | both |
+| `pdotools_cache_path` | pdoTools/Fenom file cache directory | 3.x: `{core_path}cache/pdotools`; 2.x: `{core_path}cache/default/pdotools` | both (since 3.1.0+/2.14.0+) |
+| `pdotools_filter_path` | Strip `../` from `@FILE` paths | On; always in 2.x | 3.x only |
+| `pdotools_fenom_save_on_errors` | Save the chunk source code on a compilation error, for debugging in the MODX cache | Off | both |
+| `pdotools_file_chunk_extensions` | `@FILE` extensions: `html,tpl` for chunks, `php` for snippets | `html,tpl` | both |
+| `pdotools_fenom_syntax` | Fenom syntax (regex) | Regex default in code | both |
+| `pdotools_remove_user_sensitive_data` | Remove sensitive user data from selections | On | both |
+| `pdotools_fenom_safe_input` | Safe input for `$.get`, `$.post` and similar Fenom calls | On | 3.x only (3.1.1+) |
+| `pdotools_sanitize_request` | Request sanitization sources: `get`, `post`, `cookie` (unknown values are silently ignored) | `get` | 3.x only (3.1.1+) |
+| `pdotools_sanitize_skip_keys` | Request keys excluded from sanitization | Empty | 3.x only (3.1.1+) |
+| `pdotools_allow_subqueries` | Allow subqueries in `select` / `groupby` in pdoFetch | Off | 3.x only (3.1.1+) |
+| `pdotools_denied_classes` | xPDO classes denied for selections | `modSession`, `modSystemSetting`, `modUserSetting` and similar service classes | 3.x only (3.1.1+) |
 
 By default Fenom is on only for chunks processed by pdoTools. Safe; managers get no extra powers except better syntax and speed.
 
 Enabling **pdotools_fenom_parser** allows Fenom in document/template content, but curly braces in MODX can confuse Fenom.
 
-Often on first Fenom use you see raw code instead of result; usually because JavaScript has curly braces. Wrap scripts in `{ignore}` `{/ignore}` - {[ignore][8]}.
+Often on first Fenom use you see raw code instead of result; usually because JavaScript has curly braces. Wrap scripts in `{ignore}` `{/ignore}` - {[ignore](https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/ignore.md)}.
 
 If enabling Fenom globally, verify it works on all pages.
 
 #### Syntax
 
-Start with [official Fenom docs][9], then we cover MODX usage.
+Start with [official Fenom docs](https://github.com/fenom-template/fenom/blob/master/docs/ru/syntax.md), then we cover MODX usage.
 
 All snippet variables pass to chunk as-is; rewriting chunks to Fenom syntax is straightforward.
 
@@ -360,7 +396,7 @@ You are in context {$_modx->context.key}
 {$_modx->makeUrl($_modx->resource.id)}
 ```
 
-`{$_modx->lexicon}` - **modLexicon** object (not array) for loading lexicons:
+`{$_modx->lexicon}` - a wrapper over the MODX lexicon (not an array) for loading lexicons:
 
 ```fenom
 {$_modx->lexicon->load('ms2gallery:default')}
@@ -381,44 +417,47 @@ Where `27` is **resource id**, `pagetitle` - field to output.
 
 Anonymous system variable starts with `$.` and gives access to globals and system info:
 
-- `$.env` — `$_ENV`
-- `$.get` — `$_GET`
-- `$.post` — `$_POST`
-- `$.files` — `$_FILES`
-- `$.cookie` — `$_COOKIE`
-- `$.server` — `$_SERVER`
-- `$.session` — `$_SESSION`
-- `$.globals` — `$GLOBALS`
-- `$.request` — `$_REQUEST`
-- `$.tpl.name` — current template name
-- `$.tpl.basename` — template name without scheme
-- `$.tpl.scm` — template scheme
+- `$.env`: `$_ENV`
+- `$.get`: `$_GET`
+- `$.post`: `$_POST`
+- `$.files`: `$_FILES`
+- `$.cookie`: `$_COOKIE`
+- `$.server`: `$_SERVER`
+- `$.session`: `$_SESSION`
+- `$.globals`: `$GLOBALS`
+- `$.request`: `$_REQUEST`
+- `$.tpl.name`: current template name
+- `$.tpl.basename`: template name without scheme
+- `$.tpl.scm`: template scheme
 - `$.tpl.options` returns template parameters as integer.
 - `$.tpl.depends` returns array of templates the current template depends on.
 - `$.tpl.time` returns timestamp when template was last modified
 - `$.version` returns version Fenom.
 - `$.const` access to PHP constant: `$.const.PHP_EOL` access to `PHP_EOL`. Supports namespaced names with dot: `$.const.Storage.FS::DIR_SEPARATOR` access to `Storage\FS::DIR_SEPARATOR`; if not found, `Storage\FS\DIR_SEPARATOR` is used.
 - `$.call` access to static method. `$.call.Storage.FS::put($filename, $data)` calls `Storage\FS::put($filename, $data)`. Setting `disable_call` disables `$.call`. You can also restrict the list of callable classes and functions.
+
+In 3.1.1 the `$.get`, `$.post`, `$.request`, `$.cookie`, `$.server`, and `$.files` accessors are escaped by safe input when `pdotools_fenom_safe_input` is enabled: templates receive escaped values instead of raw input.
+
 - `$.block` check existence of blocks defined before accessor. Example: `{$.blocks.BLOCK_NAME}`. You can also add your own or remove existing system variables and functions.
 
 #### Operators
 
 Like any programming/templating language, Fenom supports many operators:
 
-- Arithmetic — `+, -, *, /, %`
-- Logical — `||, &&, !$var, and, or, xor`
-- Comparison — `>, >=,<, <=, ==, !=, !==, <>`
-- Bitwise — `|, &, , ~$var, >>,<<`
-- Assignment — `=, +=, -=, *=, /=, %=, &=, |=, =, >>=,<<=`
-- String — `$str1 ~ $str2`
-- Ternary — `$a ? $b : $c, $a ! $b : $c, $a ?: $c, $a !: $c`
-- Checking — `$var?, $var!`
-- Testing — `is, is not`
-- Containment — `in, not in`
+- Arithmetic: `+, -, *, /, %`
+- Logical: `||, &&, !$var, and, or, xor`
+- Comparison: `>, >=,<, <=, ==, !=, !==, <>`
+- Bitwise: `|, &, ^, ~$var, >>, <<`
+- Assignment: `=, +=, -=, *=, /=, %=, &=, |=, ^=, >>=, <<=`
+- String: `$str1 ~ $str2`
+- Ternary: `$a ? $b : $c, $a ! $b : $c, $a ?: $c, $a !: $c`
+- Checking: `$var?, $var!`
+- Testing: `is, is not`
+- Containment: `in, not in`
 
 #### Placeholders with dot or hyphen
 
-MODX uses placeholders that cannot be used in Fenom, as they don't match [PHP variable naming rules][17].
+MODX uses placeholders that cannot be used in Fenom, as they don't match [PHP variable naming rules](http://php.net/manual/ru/language.variables.basics.php).
 E.g. placeholders with dot (MODX often outputs array data that way) or hyphen (TV parameters).
 
 Use the **{$\_pls}** variable to access these placeholders:
@@ -493,9 +532,16 @@ Read a placeholder that a snippet set in the same template with `$_modx->getPlac
 {'total' | placeholder}             {* the same *}
 ```
 
+```mermaid
+flowchart LR
+  A[A snippet runs] --> B[Sets a placeholder]
+  B --> C["getPlaceholder / the placeholder modifier sees the value"]
+  D["$_pls — a snapshot taken at parse start"] -.->|"does not see"| C
+```
+
 #### Output snippets and chunks
 
-Variable `{$_modx}` is a simple and safe [microMODX class][10]
+Variable `{$_modx}` is a small, safe MODX adapter: the `microMODX` class in 2.x ([source](https://github.com/modx-pro/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php)), and the `App` class (`ModxPro\PdoTools\Parsing\Fenom\Support\App`) in 3.x.
 
 So snippets and chunks are called like this:
 
@@ -594,9 +640,9 @@ As there is no user object in `{$_modx}`, auth and permission methods are in the
 **Since version 2.1.4** you can use `{$_modx->getInfo(string, bool, string)}` to get system performance data.
 Three parameters:
 
-- **string** - output specific key from data array (empty, default)
-- **bool** - output all data as string, not array (`true`, default)
-- **string** - format output in chunk; any pdoTools chunk type (`@INLINE {$key}: ${value}`).
+- **string**: output specific key from data array (empty, default)
+- **bool**: output all data as string, not array (`true`, default)
+- **string**: format output in chunk; any pdoTools chunk type (`@INLINE {$key}: {$value}`).
 
 Default output (string with all data):
 
@@ -607,6 +653,7 @@ Default output (string with all data):
 // queryTime: 0.0069 s
 // phpTime: 0.0998 s
 // source: database
+// log: (pdoTools log entries)
 ```
 
 Output specific value:
@@ -644,6 +691,7 @@ Total time: {$info.totalTime}
 Query time: {$info.queryTime}
 Queries: {$info.queries}
 Source: {$info.source}
+Log: {$info.log}
 ```
 
 Output info only to manager users:
@@ -685,7 +733,7 @@ You can get and output resources without snippets:
 {/foreach}
 ```
 
-New methods are added periodically; see [source file][18]
+New methods are added periodically; see [source file](https://github.com/modx-pro/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php)
 
 ### Modifiers
 
@@ -699,7 +747,7 @@ E.g. with **dateAgo** installed, you can use it for date output:
 ]]
 ```
 
-Also works with **Jevix** and other MODX filter snippets accepting `$input` and `$options` per [docs][19].
+Also works with **Jevix** and other MODX filter snippets accepting `$input` and `$options` per [docs](/en/system/basics/modifiers/).
 
 ```modx
 [[!pdoResources?
@@ -723,7 +771,7 @@ If modifier not found, variable stays unchanged and error is logged.
 
 ### Array merge
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3)
+::: tip Available in pdoTools 3.1.0+ (MODX 3) and 2.14.0+ (MODX 2)
 The PHP function `array_merge` is allowed in Fenom by default (no extra `pdotools_fenom_options` entry).
 :::
 
@@ -754,14 +802,85 @@ Cast a value with the matching PHP function.
 
 Currently available Fenom modifiers (synonyms in parentheses):
 
-- **date_format** - date formatting via `strftime`. If variable empty, current time is used.
+| Modifier | Synonyms | Group |
+|---|---|---|
+| `date_format` | — | Built-in modifiers |
+| `date` | — | Built-in modifiers |
+| `escape` | e | Built-in modifiers |
+| `unescape` | — | Built-in modifiers |
+| `truncate` | ellipsis | Built-in modifiers |
+| `strip` | — | Built-in modifiers |
+| `length` | len, strlen | Built-in modifiers |
+| `in` | — | Built-in modifiers |
+| `iterable` | — | Built-in modifiers |
+| `replace` | — | Built-in modifiers |
+| `ereplace` | — | Built-in modifiers |
+| `match` | — | Built-in modifiers |
+| `ematch` | — | Built-in modifiers |
+| `split` | — | Built-in modifiers |
+| `esplit` | — | Built-in modifiers |
+| `join` | — | Built-in modifiers |
+| `number` | number_format | Built-in modifiers |
+| `rand` | — | Built-in modifiers |
+| `md5, sha1, crc32` | — | Built-in modifiers |
+| `urldecode, urlencode, rawurldecode` | — | Built-in modifiers |
+| `base64_decode, base64_encode` | — | Built-in modifiers |
+| `json_encode` | toJSON | Built-in modifiers |
+| `json_decode` | fromJSON | Built-in modifiers |
+| `http_build_query` | — | Built-in modifiers |
+| `print_r` | — | Built-in modifiers |
+| `var_dump` | dump | Built-in modifiers |
+| `nl2br` | — | Built-in modifiers |
+| `lower` | low, lcase, lowercase, strtolower | Built-in modifiers |
+| `upper` | up, ucase, uppercase, strtoupper | Built-in modifiers |
+| `ucwords` | — | Built-in modifiers |
+| `ucfirst` | — | Built-in modifiers |
+| `htmlent` | htmlentities | Built-in modifiers |
+| `limit` | — | Built-in modifiers |
+| `esc` | tag | Built-in modifiers |
+| `notags` | striptags, stripTags, strip_tags | Built-in modifiers |
+| `stripmodxtags` | — | Built-in modifiers |
+| `cdata` | — | Built-in modifiers |
+| `reverse` | strrev | Built-in modifiers |
+| `wordwrap` | — | Built-in modifiers |
+| `wordwrapcut` | — | Built-in modifiers |
+| `fuzzydate` | — | Built-in modifiers |
+| `declension` | decl | Built-in modifiers |
+| `ismember` | memberof, mo | Built-in modifiers |
+| `isloggedin, isnotloggedin` | — | Built-in modifiers |
+| `url` | — | Built-in modifiers |
+| `lexicon` | — | Built-in modifiers |
+| `user` | userinfo | Built-in modifiers |
+| `resource` | — | Built-in modifiers |
+| `print` | — | Built-in modifiers |
+| `reset / end` | — | Built-in modifiers |
+| `setOption` | — | Built-in modifiers |
+| `config` | — | Built-in modifiers |
+| `option` | getOption | Built-in modifiers |
+| `setPlaceholder` | toPlaceholder | Built-in modifiers |
+| `placeholder` | fromPlaceholder | Built-in modifiers |
+| `cssToHead` | — | Built-in modifiers |
+| `htmlToHead` | — | Built-in modifiers |
+| `htmlToBottom` | — | Built-in modifiers |
+| `jsToHead` | — | Built-in modifiers |
+| `jsToBottom` | — | Built-in modifiers |
+| `preg_quote` | — | PCRE modifiers |
+| `preg_match` | — | PCRE modifiers |
+| `preg_get` | — | PCRE modifiers |
+| `preg_get_all` | — | PCRE modifiers |
+| `preg_grep` | — | PCRE modifiers |
+| `preg_replace` | — | PCRE modifiers |
+| `preg_filter` | — | PCRE modifiers |
+| `preg_split` | — | PCRE modifiers |
+
+- **date_format**: date formatting (via `strftime` in 2.x; in the 3.x bundle the format is automatically converted to `date()`). If variable empty, current time is used.
 
     ```fenom
     {'2015-01-10 12:45' | date_format : '%d.%m.%Y'} // 10.01.2015
     {'' | date_format : '%Y'} // current year
     ```
 
-- **date** - date formatting via `date`. If variable empty, current time is used.
+- **date**: date formatting via `date`. If variable empty, current time is used.
 
     ```fenom
     {'2015-01-10 12:45' | date : 'd.m.Y'} // 10.01.2015
@@ -774,7 +893,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {'+1 days' | date : 'Y-m-d'} // tomorrow
     ```
 
-- **escape (e)** - variable escaping. First parameter accepts mode, second - encoding.
+- **escape (e)**: variable escaping. First parameter accepts mode, second - encoding.
 
     ```fenom
     {'<p>value</p>' | escape : 'html' : 'utf-8'} // &lt;p&gt;value&lt;/p&gt;
@@ -782,7 +901,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {['key' => 'value'] | escape : 'js'}
     ```
 
-- **unescape** - variable decoding
+- **unescape**: variable decoding
 
     ```fenom
     {'&lt;p&gt;value&lt;/p&gt;' | unescape : 'html' : 'utf-8'} // <p>value</p>
@@ -790,10 +909,10 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {'{"key":"value"}' | unescape : 'js'}
     ```
 
-- **truncate (ellipsis)** - Truncates variable to specified length, by default - 80 characters.
+- **truncate (ellipsis)**: Truncates variable to specified length, by default - 80 characters.
     As optional second parameter, you can pass string text, which is displayed at end of truncated variable.
     Characters of this string are not included in total length truncated string. Default, truncate attempts to truncate string between words.
-    If you want to truncate string strictly at specified length, pass to third optional parameter value true.
+    By default truncation happens between words; the trim switches are the parameters after the ending string.
 
     ```fenom
     {var $str = 'very very long string'}
@@ -801,20 +920,20 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {$str | truncate : 5 : ' ... ' : true : true} // very ... string
     ```
 
-- **strip** - removes spaces at start and end text. If additional parameter specified, then removed and all repeated spaces in text.
+- **strip**: removes spaces at start and end text. If additional parameter specified, then removed and all repeated spaces in text.
 
     ```fenom
     {'text     with      spaces' | strip : true} // text with spaces
     ```
 
-- **length (len, strlen)** - outputs variable length. Accepts string or array.
+- **length (len, strlen)**: outputs variable length. Accepts string or array.
 
     ```fenom
     {'var' | length} // 3
     {['key' => 'value'] | len} // 1
     ```
 
-- **in** - operator checking substring in string or value in array
+- **in**: operator checking substring in string or value in array
 
     ```fenom
     {var $key = '10'}
@@ -826,7 +945,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {$key | in : [1, 3, 42] ? 'key found' : 'not found'}
     ```
 
-- **iterable** - check iterability variable
+- **iterable**: check iterability variable
 
     ```fenom
     {var $array = ['key' => 'value']}
@@ -837,19 +956,19 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {/if}
     ```
 
-- **replace** - replaces all occurrences search string with replacement string
+- **replace**: replaces all occurrences search string with replacement string
 
     ```fenom
     {$fruits | replace : "pear" : "orange"} // all pear replaced with orange
     ```
 
-- **ereplace** - performs search and replace by regex.
+- **ereplace**: performs search and replace by regex.
 
     ```fenom
     {'April 15, 2014' | ereplace : '/(\w+) (\d+), (\d+)/i' : '${1}1, $3'} // April1, 2014
     ```
 
-- **match** - checks string match with pattern, via function `fnmatch`. You can use simple masks:
+- **match**: checks string match with pattern, via function `fnmatch`. You can use simple masks:
 
     ```fenom
     {if $color | match : '*gr[ae]y'}
@@ -857,7 +976,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {/if}
     ```
 
-- **ematch** - performs check against regex
+- **ematch**: performs check against regex
 
     ```fenom
     {if $color | ematch : '/^(.*?)gr[ae]y$/i'}
@@ -865,7 +984,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {/if}
     ```
 
-- **split** - splits string and returns array, using first parameter as delimiter (by default `,`).
+- **split**: splits string and returns array, using first parameter as delimiter (by default `,`).
 
     ```fenom
     {var $fruits = 'banana,apple,pear' | split} // ["banana", "apple", "pear"]
@@ -879,7 +998,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {var $fruits = 'banana; apple; pear' | esplit : '/;\s/'} // ["banana", "apple", "pear"]
     ```
 
-- **join** - joins array elements into string, using first parameter as joiner (by default `,`).
+- **join**: joins array elements into string, using first parameter as joiner (by default `,`).
 
     ```fenom
     {var $fruits1 = ["banana", "apple", "pear"]}
@@ -887,20 +1006,20 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {$fruits1 | join : 'is not'} // banana is not apple is not pear
     ```
 
-- **number (number_format)** - number formatting PHP function `number_format()`
+- **number (number_format)**: number formatting PHP function `number_format()`
 
     ```fenom
     {var $number = 10000}
     {$number | number : 0 : '.' : ' '} // outputs 10 000
     ```
 
-- **rand** - random number generation via PHP function `rand()`
+- **rand**: random number generation via PHP function `rand()`
 
     ```fenom
     {rand(1, 10)} // outputs random number from 1 to 10
     ```
 
-- **md5, sha1, crc32** - checksum string by different algorithms
+- **md5, sha1, crc32**: checksum string by different algorithms
 
     ```fenom
     {'text' | md5} // 1cb251ec0d568de6a929b520c4aed8d1
@@ -908,14 +1027,14 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {'text' | crc32} // 999008199
     ```
 
-- **urldecode, urlencode, rawurldecode** - string processing corresponding PHP function.
+- **urldecode, urlencode, rawurldecode**: string processing corresponding PHP function.
 
     ```fenom
     {'http://site.com/?key=value' | urlencode} // http%3A%2F%2Fsite.com%2F%3Fkey%3Dvalue
     {'http%3A%2F%2Fsite.com%2F%3Fkey%3Dvalue' | urldecode} // http://site.com/?key=value
     ```
 
-- **base64_decode, base64_encode** - encoding and decoding string by algorithm base 64
+- **base64_decode, base64_encode**: encoding and decoding string by algorithm base 64
 
     ```fenom
     {'text' | base64_encode} // dGV4dA==
@@ -929,103 +1048,103 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {["key" => "value"] | toJSON} // {"key":"value"}
     ```
 
-- **http_build_query** - URL-encoded string generation string from array
+- **http_build_query**: URL-encoded string generation string from array
 
     ```fenom
     {['foo'=>'bar','baz'=>'boom'] | http_build_query} // foo=bar&baz=boom
     ```
 
-- **print_r** - prints variable via PHP function. If parameter passed, then result can be saved.
+- **print_r**: prints variable via PHP function. If parameter passed, then result can be saved.
 
     ```fenom
     {var $printed = (['key' => 'value'] | print_r : true)} // Array ( [key] => value )
     ```
 
-- **var_dump (dump)** - prints variable with type
+- **var_dump (dump)**: prints variable with type
 
-- **nl2br** - inserts HTML line break before each line break
+- **nl2br**: inserts HTML line break before each line break
 
-- **lower (low, lcase, lowercase, strtolower)** - string to lower case
+- **lower (low, lcase, lowercase, strtolower)**: string to lower case
 
     ```fenom
     {'Text for check' | lower} // text for check
     ```
 
-- **upper (up, ucase, uppercase, strtoupper)** - string to upper case
+- **upper (up, ucase, uppercase, strtoupper)**: string to upper case
 
     ```fenom
     {'Text for check' | upper} // TEXT FOR CHECK
     ```
 
-- **ucwords** - converts to upper case first character of each word in string, and rest to lower
+- **ucwords**: converts to upper case first character of each word in string, and rest to lower
 
     ```fenom
     {'teXt For checK' | ucwords} // Text For Check
     ```
 
-- **ucfirst** - converts to upper case first character first word in string, and rest to lower
+- **ucfirst**: converts to upper case first character first word in string, and rest to lower
 
     ```fenom
     {'teXt For checK' | ucfirst} // Text for check
     ```
 
-- **htmlent (htmlentities)** - converts all characters in HTML entities
+- **htmlent (htmlentities)**: converts all characters in HTML entities
 
     ```fenom
-    {'<b>Text for check</b>' | htmlent} // &lt;b&gt;Text for check&lt;/b&gt;gt;
+    {'<b>Text for check</b>' | htmlent} // &lt;b&gt;Text for check&lt;/b&gt;
     ```
 
-- **limit** - string truncation to specified number characters
+- **limit**: string truncation to specified number characters
 
     ```fenom
     {'Hello, how are you' | limit : 6} // Hello
     ```
 
-- **esc (tag)** - HTML escaping and MODX tags
+- **esc (tag)**: HTML escaping and MODX tags
 
     ```fenom
     {'Hello, [[+username]]' | esc} // username tag will not be processed
     ```
 
-- **notags (striptags, stripTags, strip_tags)** - removal HTML tags from string
+- **notags (striptags, stripTags, strip_tags)**: removal HTML tags from string
 
     ```fenom
     {'<b>Hello!</b>' | notags} // Hello!
     ```
 
-- **stripmodxtags** - removal tags MODX from string
+- **stripmodxtags**: removal tags MODX from string
 
     ```fenom
     {'Hello, [[+username]]' | stripmodxtags} // Hello,
     ```
 
-- **cdata** - wraps output in CDATA tags. Usually needed for value escaping in XML markup.
-- **reverse (strrev)** - reverses string character by character
+- **cdata**: wraps output in CDATA tags. Usually needed for value escaping in XML markup.
+- **reverse (strrev)**: reverses string character by character
 
     ```fenom
     {'mirrortext' | reverse} // txetrorrim
     ```
 
-- **wordwrap** - inserts line break after each nth character (words not split)
+- **wordwrap**: inserts line break after each nth character (words not split)
 
     ```fenom
     {'very very long text' | wordwrap : 3} // very<br />very<br />long<br />text
     ```
 
-- **wordwrapcut** - inserts line break after each nth character, even if character is inside word
+- **wordwrapcut**: inserts line break after each nth character, even if character is inside word
 
     ```fenom
     {'very very long text' | wordwrapcut : 3} // ver<br />y<br />ver<br />y<br />lon<br />g<br />tex<br />t
     ```
 
-- **fuzzydate** - outputs date relative to today and yesterday, using system lexicons. If more than 2 days passed, then formats date via `strftime`.
+- **fuzzydate**: outputs date relative to today and yesterday, using system lexicons. If more than 2 days passed, then formats the date (via `strftime` in 2.x, via `formatDateTime` in 3.x).
 
     ```fenom
     {'2016-03-20 13:15' | fuzzydate : '%d.%m.%Y'} // 20.03.2016
     {'' | date : 'Y-m-d 13:15' | fuzzydate} // today in 01:15 PM
     ```
 
-- **declension (decl)** - declines word, following number by Russian grammar rules. For example: 1 item, 2 items, 10 items. Second parameter specifies whether to output number itself, by default outputs only matching word form. Form separator can be set third parameter, by default `|`.
+- **declension (decl)**: declines word, following number by Russian grammar rules. For example: 1 item, 2 items, 10 items. Second parameter specifies whether to output number itself, by default outputs only matching word form. Form separator can be set third parameter, by default `|`.
 
     ```fenom
     {6 | declension : 'item|items'} // items
@@ -1033,83 +1152,87 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {101 | decl : 'item,items' : false : ','} // item
     ```
 
-- **ismember (memberof, mo)** - check membership user to group or groups MODX users. If variable empty, then check conducted for current user.
+- **ismember (memberof, mo)**: check membership user to group or groups MODX users. If variable empty, then check conducted for current user.
 
     ```fenom
     {1 | ismember : 'Administrator'} // true
     {0 | ismember : ['Administrator', 'Manager']} // false
     ```
 
-- **isloggedin, isnotloggedin** - auth check current user in the. If context not specified, then current checked.
+- **isloggedin, isnotloggedin**: auth check current user in the. If context not specified, then current checked.
 
     ```fenom
     {'' | isloggedin : 'web'} // true
     {'' | isnotloggedin : 'web'} // false
     ```
 
-- **url** - URL generation to system document via `modX::makeUrl`.
+- **url**: URL generation to system document via `modX::makeUrl`.
 
     ```fenom
     {10 | url}
     {10 | url : ['scheme' => 'full'] : ['param' => 'value']}
     ```
 
-- **lexicon** - output of entry from lexicons system via `modX::lexicon`. Some lexicons need to be loaded first.
+- **lexicon**: output of entry from lexicons system via `modX::lexicon`. Some lexicons need to be loaded first.
 
     ```fenom
     {$_modx->lexicon->load('en:core:default')}
     {'action_err_nfs' | lexicon : ['id' => 25] : 'en'} // No action with 25 found.
     ```
 
-- **user (userinfo)** - output of field system user
+- **user (userinfo)**: output of field system user
 
     ```fenom
     {1 | user : 'fullname'} // Administrator
     ```
 
-- **resource** - output of field system document. Can output TV parameters
+- **resource**: output of field system document. Can output TV parameters
 
     ```fenom
     {1 | resource : 'longtitle'} // Home page
     {1 | resource : 'my_tv'} // My_tv value
     ```
 
-- **print** - print function and escaping any variables. Very useful for debugging when you need to know, that is inside. Single parameter specifies, whether to wrap data in tag `<pre>` (default - yes).
+- **print**: print function and escaping any variables. Very useful for debugging when you need to know, that is inside. Single parameter specifies, whether to wrap data in tag `<pre>` (default - yes).
 
     ```fenom
     {1 | resource | print} // prints array with data of entire resource
     {0 | user : 'extended' | print : false} // prints array field extended current user in one line
     ```
 
-- **setOption** - setting value in array `modX::config`. Must specify key value in array.
+- **reset / end**: the PHP `reset()` and `end()` array functions — first and last elements (both lines).
+
+- **setOption**: setting value in array `modX::config`. Must specify key value in array. **pdoTools 2.x (MODX 2) only**, and deprecated there: using it writes a log entry. Removed in 3.x.
 
     ```fenom
     {'New site name' | setOption : 'site_name'}
     ```
 
-- **option (getOption)** - getting value from array `modX::config`
+- **config**: alias of the **option** modifier for reading a value from `modX::config` (both lines).
+
+- **option (getOption)**: getting value from array `modX::config`
 
     ```fenom
     {'site_name' | option} // New site name
     ```
 
-- **setPlaceholder (toPlaceholder)** - setting value in array `modX::placeholders`. Must specify key value in array.
+- **setPlaceholder (toPlaceholder)**: setting value in array `modX::placeholders`. Must specify key value in array.
 
     ```fenom
     {'My text' | setPlaceholder : 'my_text'}
     ```
 
-- **placeholder (fromPlaceholder)** - getting value from array `modX::placeholders`.
+- **placeholder (fromPlaceholder)**: getting value from array `modX::placeholders`.
 
     ```fenom
     {'my_text' | placeholder} // My text
     ```
 
-- **cssToHead** - registration CSS code in page head page
-- **htmlToHead** - registration of arbitrary HTML in page head page
-- **htmlToBottom** - registration of arbitrary HTML in footer page
-- **jsToHead** - registration of javascript file in page head page. If pass parameter `true`, then can register code directly.
-- **jsToBottom** - registration of javascript in footer page. If pass parameter `true`, then can register code directly.
+- **cssToHead**: registration CSS code in page head page
+- **htmlToHead**: registration of arbitrary HTML in page head page
+- **htmlToBottom**: registration of arbitrary HTML in footer page
+- **jsToHead**: registration of javascript file in page head page. If pass parameter `true`, then can register code directly.
+- **jsToBottom**: registration of javascript in footer page. If pass parameter `true`, then can register code directly.
 
     ```fenom
     {'<script>alert();</script>' | jsToBottom : true} // On page load will be javascript alert
@@ -1121,13 +1244,13 @@ For registration functions on page must have tags head and `body`
 
 #### PCRE modifiers
 
-- **preg_quote** - adds backslash before each special character. Useful when, if template composition involves string variables, value of which during script execution may change in regex special are considered following characters:
+- **preg_quote**: adds backslash before each special character. Useful when, if template composition involves string variables, value of which during script execution may change in regex special are considered following characters:
 
     ```php
     . \ + * ? [ ^ ] $ ( ) { } = ! < > | : -
     ```
 
-- **preg_match** - performs check against regex
+- **preg_match**: performs check against regex
 
     For example, output _email_ if matches regex:
 
@@ -1137,16 +1260,16 @@ For registration functions on page must have tags head and `body`
     {/if}
     ```
 
-- **preg_get** - performs search by regex, result contains first set of matches
+- **preg_get**: performs search by regex, result contains first set of matches
 
     For example, get first image from field _content_:
 
     ```fenom
-    {set $image = $_modx->resource.content|preg_get : '!http://.+\.(?:jpe?g|png|gif)!Ui}
+    {set $image = $_modx->resource.content|preg_get : '!http://.+\.(?:jpe?g|png|gif)!Ui'}
     ```
 
-- **preg_get_all** - performs search by regex, result contains set of all matches
-- **preg_grep** - returns array matches, that match pattern
+- **preg_get_all**: performs search by regex, result contains set of all matches
+- **preg_grep**: returns array matches, that match pattern
 
     For example, get only _dates_:
 
@@ -1154,7 +1277,7 @@ For registration functions on page must have tags head and `body`
     {["26-04-1974", "John", "27-11-1977", "Jane"] | preg_grep : "/(\d{2})-(\d{2})-(\d{4})/" | print_r : true}
     ```
 
-- **preg_replace** - performs search and replace by regex
+- **preg_replace**: performs search and replace by regex
 
     For example, output name site without _http_:
 
@@ -1162,9 +1285,9 @@ For registration functions on page must have tags head and `body`
     Website: {'http://site.name'|preg_replace : '~^https?://~': ''}
     ```
 
-- **preg_filter** - performs search and replace by regex identical to _preg_replace_ except that, that returns only values, in where match found
+- **preg_filter**: performs search and replace by regex identical to _preg_replace_ except that, that returns only values, in where match found
 
-- **preg_split** - splits string by regex
+- **preg_split**: splits string by regex
 
     For example:
 
@@ -1291,9 +1414,9 @@ output "text here"
 
 ### Extending templates
 
-Usage template engine Fenom allows including one chunks (templates in others) and even extend them.
+Fenom lets you include one chunk (or template) into another and extend templates.
 
-For example, you can simply load chunk content:
+For example, you can load chunk content:
 
 ```fenom
 Regular chunk {include 'chunk name'}
@@ -1303,9 +1426,9 @@ Chunk with parameter set
 {include 'template:Name@propertySet'}
 ```
 
-More about {[include][11]} read in official docs.
+More about {[include](https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/include.md)} read in official docs.
 
-More interesting feature - {[extends][12]} templates, requires enabled system setting **pdotools_fenom_parser**.
+A more powerful feature is template {[extends](https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/extends.md)}. On pages it additionally requires the **pdotools_fenom_parser** system setting enabled (verify on a live site).
 
 Write base template "Fenom Base":
 
@@ -1357,10 +1480,10 @@ Now write "Fenom Extended":
 
 Thus you can write one base template and extend it with children.
 
-Similarly you can write and extend chunks, only note, that for modTemplate must specify prefix **template:**, for chunks no — they work by default in all `{include}` and `{extends}`.
+You can write and extend chunks the same way. For modTemplate, specify the **template:** prefix. Chunks do not need a prefix and work by default in all `{include}` and `{extends}` calls.
 
 ::: warning
-Important! On inheritance Fenom requires declaring at least one block to template. I.e. simply inheriting base template with line `{extends 'template:Fenom Base'}` is not allowed, will cause 502 error at level PHP. Sufficient to declare any block or override from base:
+When extending templates, Fenom requires at least one block in the template. You cannot inherit a base template with only `{extends 'template:Fenom Base'}`. That causes a 502 error at the PHP level. Declare any block or override a block from the base template:
 :::
 
 ```fenom
@@ -1369,6 +1492,10 @@ Important! On inheritance Fenom requires declaring at least one block to templat
 ```
 
 ### Testing performance
+
+The measurements below are the author's historical stand (1000 resources, his hardware and versions); numbers on your site will differ — check with `&showLog`.
+
+::: details Historical benchmark scripts and tables
 
 Create new site and add to it 1000 resources with this console script:
 
@@ -1491,25 +1618,28 @@ Now, let us complicate chunks - add to them URL generation for resource and outp
 As you see, chunk processing via pdoTools is faster in all cases.
 Notice, that Fenom chunks have some startup minimum, due to template compilation need.
 
+:::
+
 ## Disabling
 
-Parser pdoTools well tested and not found in any errors, but you suspect it - since 2.8.1 you can easily enable native MODX parser.
+If you need to return to the native MODX parser temporarily, you can do it since version 2.8.1.
 
-Change exactly one system setting: **parser_class** - set to **modParser**.
+It depends on the component line:
 
-To enable pdoParser set its name back in this setting.
+- **pdoTools 2.x (MODX 2)**: set the **parser_class** system setting to **modParser**. To enable pdoParser again, set its name back in this setting.
+- **pdoTools 3.x (MODX 3)**: set the **modParser.class** system setting to **modParser** (the standard MODX parser). To enable pdoParser again, restore the value `\ModxPro\PdoTools\Parsing\Parser`.
 
 ## Problems and solutions
 
-When using pdoParser, and fenom template engine, developers often encounter with white screen instead of pages site. John Shlohov in in his article — [Why ignore tag does not work][22], details mechanics of pdo parser and explains, what causes the error.
+When you use pdoParser with the Fenom template engine, the site may show a white screen instead of a page. Sergey Shlokov explains the cause in [Why ignore tag does not work](https://modzone.ru/blog/2017/10/06/why-doesnt-work-tag-ignore/).
 
-If front-end fell (white page or 500 error), and logs show similar errors:
+If the front end returns a white page or a 500 error and the log contains an entry like this:
 
 ```php
 (ERROR @ /public_html/core/components/pdotools/model/pdotools/pdotools.class.php : 582) Unexpected token 'm' in expression in file:chunks/metrika.tpl line 3, near '{(m' <- there
 ```
 
-this means, that fenom parser tries to process tag in curly braces and does not find it. Use one of solutions below to avoid this.
+Fenom tried to process a construct in curly braces and did not recognize it. Use one of the solutions below.
 
 ### Spaces around curly braces
 
@@ -1531,7 +1661,7 @@ Often inconvenient to add spaces around braces, as code may be large, it may gro
 
 Note, that fenom does not work inside this tag.
 Tag {ignore} must be in iteration, after which no more Fenom tags. Unfortunately not always achievable.
-In new pdoTools version this error is fixed, but still occurs with file elements.
+The situation still occurs with file elements.
 
 ### From modzone site author
 
@@ -1602,7 +1732,6 @@ Usage:
   'toPlaceholder' => 'result'
 ])}
 
-
 {$_modx->getPlaceholder('result')}
 {$_modx->getPlaceholder('page.total')}
 {$_modx->getPlaceholder('page.nav')}
@@ -1637,7 +1766,7 @@ Condition:
 <p>Main page</p>
 {else}
 <p>Not main</p>
-{/if}>
+{/if}
 ```
 
 #### IF with ternary operator
@@ -1668,11 +1797,11 @@ Getting value TV for arbitrary resource:
 
 **7** — id resource
 
-#### Vendor info in miniShop2
+#### Vendor info in miniShop2 (MODX 2 with miniShop2 only)
 
 ```fenom
 {$_modx->makeUrl($_pls['vendor.resource'])}
-{$_pls['vendor.name']})
+{$_pls['vendor.name']}
 {$_modx->getPlaceholder('vendor.name')}
 ```
 
@@ -1761,7 +1890,7 @@ Many SEO experts, believe that logo on main page should not link to itself, you 
 Often carousels are used only on main page and to avoid separate template for main, output slider in separate chunk and call with such construct:
 
 ```fenom
-{if $_modx->resource.id = 1}{include 'slider'}{/if}
+{if $_modx->resource.id == 1}{include 'slider'}{/if}
 ```
 
 ### Output chunks by template ID
@@ -1825,23 +1954,4 @@ Let's summarize capabilities of parser pdoTools:
 - Extending templates
 - Safe access to advanced functions MODX
 
-Currently pdoTools downloaded over 114,000 times from [official repo][13] and over 25,000 from [modstore.pro repo][14], enabling widespread adoption of new templating tech in MODX.
-
-[1]: http://modx.com/extras/package/fastfield
-[2]: https://github.com/argnist/fastField/issues/5
-[3]: https://rtfm.modx.com/revolution/2.x/administering-your-site/upgrading-modx/upgrading-to-2.2.x#Upgradingto2.2.x-StaticElements
-[4]: https://rtfm.modx.com/extras/revo/renderresources
-[5]: http://habrahabr.ru/post/161843/
-[6]: https://modx.pro/components/5598-pdotools-2-0-0-beta-c-templating-fenom/
-[7]: https://github.com/fenom-template/fenom/blob/master/docs/ru/configuration.md
-[8]: https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/ignore.md
-[9]: https://github.com/fenom-template/fenom/blob/master/docs/ru/syntax.md
-[10]: https://github.com/bezumkin/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php
-[11]: https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/include.md
-[12]: https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/extends.md
-[13]: http://modx.com/extras/package/pdotools
-[14]: https://modstore.pro/pdotools
-[17]: http://php.net/manual/ru/language.variables.basics.php
-[18]: https://github.com/bezumkin/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php
-[19]: /en/system/basics/modifiers/
-[22]: https://modzone.ru/blog/2017/10/06/why-doesnt-work-tag-ignore/
+pdoTools is distributed from the [official repo](http://modx.com/extras/package/pdotools) and the [modstore.pro repo](https://modstore.pro/pdotools), which allows hoping for wider development of templating technology in MODX.

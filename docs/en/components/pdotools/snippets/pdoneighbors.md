@@ -2,43 +2,47 @@
 
 pdoNeighbors outputs previous and next documents for a given resource.
 
-Can output multiple neighbors, checks status (deleted, published) and supports custom sort.
+It outputs several neighbors in each direction, checks their status (deleted, published), and supports custom sort. By default, neighbors are only children of the same parent as the given document (`up` is the parent itself).
 
-You can get prev/next by menuindex, publish date or any other resource field.
+Prev/next documents can be selected by `menuindex`, publish date, or any other resource field.
 
 ## Parameters
 
-Accepts all [pdoTools][1] params (except chunk templates) plus:
+Accepts all [pdoTools](/en/components/pdotools/general-properties) params (except chunk templates) plus:
 
 | Parameter        | Default           | Description |
 |------------------|-------------------|-------------|
 | **&id**          | Current document  | Resource ID for neighbor calculation. |
 | **&loop**        | Yes               | Enable or disable loop output. |
+| **&limit**       | `1`               | Number of neighboring documents in each direction. Empty value and `0` are treated as `1`: `0` does not disable the limit. |
 | **&tplPrev**     | see below         | Chunk for previous document link. |
 | **&tplUp**       | see below         | Chunk for parent document link. |
 | **&tplNext**     | see below         | Chunk for next document link. |
-| **&tplWrapper**  | see below         | Wrapper chunk. Placeholders: `[[+prev]]`, `[[+top]]`, `[[+next]]`, `[[+log]]`. Not used with **&toSeparatePlaceholders**. |
-| **&toPlaceholder** |                  | If set, snippet stores data in placeholder instead of outputting. |
+| **&tplWrapper**  | see below         | Wrapper chunk. Placeholders: `[[+prev]]`, `[[+up]]`, `[[+next]]`. The log (`&showLog`) is not passed into the wrapper: it is appended after the wrapper, or goes to a separate placeholder with **&toSeparatePlaceholders**. Not used with **&toSeparatePlaceholders**. |
+| **&wrapIfEmpty**   |              | Outputs the **&tplWrapper** chunk even when there are no results. |
+| **&toPlaceholder** |                  | If set, snippet stores data in placeholder instead of outputting. Not applied when **&toSeparatePlaceholders** is set. |
 | **&showLog**     | `0`               | Appends the log to HTML (exception in 3.x). Requires mgr session. [Details](../general-properties#showlog). |
+
+Note on `&parents`: the string form is parsed by the snippet — the current resource parent is added to the list forcibly, and its negative value (if present) is removed; `parents` is not passed to the final query.
 
 ### Templates
 
 | Template       | Default                                                                           |
 |----------------|-----------------------------------------------------------------------------------|
-| **&tplPrev**   | `@INLINE <span class="link-prev"><a href="/[[+uri]]">&larr; [[+menutitle]]</a></span>` |
-| **&tplUp**     | `@INLINE <span class="link-up">&uarr; <a href="/[[+uri]]">[[+menutitle]]</a></span>`   |
-| **&tplNext**   | `@INLINE <span class="link-next"><a href="/[[+uri]]">[[+menutitle]] &rarr;</a></span>` |
-| **&tplWrapper**| `@INLINE <div class="neighbors">[[+prev]][[+up]][[+next]]</div>`                   |
+| **&tplPrev**   | `@INLINE <span class="link-prev"><a href="[[+link]]" class="btn btn-light">&larr; [[+menutitle]]</a></span>` |
+| **&tplUp**     | `@INLINE <span class="link-up"><a href="[[+link]]" class="btn btn-light">&uarr; [[+menutitle]]</a></span>`   |
+| **&tplNext**   | `@INLINE <span class="link-next"><a href="[[+link]]" class="btn btn-light">[[+menutitle]] &rarr;</a></span>` |
+| **&tplWrapper**| `@INLINE <div class="neighbors d-flex justify-content-between">[[+prev]][[+up]][[+next]]</div>`                   |
 
 ## Examples
 
-By default neighbors follow resource tree (menuindex):
+By default, neighbors follow the resource tree (`menuindex`):
 
 ```modx
 [[pdoNeighbors]]
 ```
 
-Neighbors are from current document by default; you can pass another id:
+By default, neighbors are selected from the current document, but another id can be set:
 
 ```modx
 [[pdoNeighbors?
@@ -46,7 +50,7 @@ Neighbors are from current document by default; you can pass another id:
 ]]
 ```
 
-Good for neighboring news links (sort by publish date):
+Links to neighboring news (sorted by publish date):
 
 ```modx
 [[pdoNeighbors?
@@ -55,7 +59,7 @@ Good for neighboring news links (sort by publish date):
 ]]
 ```
 
-Neighboring products with thumbnail:
+Neighboring products with thumbnail. The snippet always works with `modResource`: the `'snippet' => 'msProducts'` key in the example is ignored, and the selection is customized through `leftJoin`, with filters and order set by the common `&where`, `&parents`, `&sortby` and `&sortdir`. The example is illustrative: the `chunks/product/item_prev.tpl` chunk file is not in the package, the `small` preview appears only with MiniShop3 data on a live site, and `{$prev}` in the wrapper requires Fenom.
 
 ```fenom
 {'!pdoNeighbors' | snippet: [
@@ -69,6 +73,4 @@ Neighboring products with thumbnail:
 ]}
 ```
 
-[![](https://file.modx.pro/files/0/b/0/0b0f9549bbf2d026243a71c5908f4f26s.jpg)](https://file.modx.pro/files/0/b/0/0b0f9549bbf2d026243a71c5908f4f26.png)
-
-[1]: /en/components/pdotools/general-properties
+![](/components/pdotools/screenshots/pdoneighbors.jpg)

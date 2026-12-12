@@ -1,6 +1,6 @@
 # pdoTools
 
-Main class of the component; all other classes inherit from it (except pdoParser, which extends modParser).
+The main component class. `pdoFetch`/`Fetch` extends it; `pdoParser`/`Parser` extends `modParser`, while `pdoMenu`/`pdoPage` (2.x) and Support classes (3.x) are standalone.
 
 ## Initialization
 
@@ -10,33 +10,36 @@ Simple initialization:
 $pdoTools = $modx->getService('pdoTools');
 ```
 
-This always returns the original pdoTools.
+**pdoTools 2.x (MODX 2)** uses global classes initialized through services, as below. **pdoTools 3.x (MODX 3)** puts classes in the `ModxPro\PdoTools` namespace (`CoreTools`, `Fetch`, `Parsing\Parser`); the package has no `model/` directory, and `getService('pdoTools')` takes no config argument: services read config from `pdotools_config`. Details: [Classes](index).
+
+The method returns an instance of the pdoTools core class. With a substitution class set in system settings, the service returns its instance in 3.x; in 2.x snippets use the substitution through the `pdoTools.class` setting.
 
 To use a custom or extended class, set its path in system settings and initialize like this:
 
 ```php
 $fqn = $modx->getOption('pdoTools.class', null, 'pdotools.pdotools', true);
+$path = $modx->getOption('pdotools_class_path', null, MODX_CORE_PATH . 'components/pdotools/model/', true);
 if ($pdoClass = $modx->loadClass($fqn, '', false, true)) {
   $pdoTools = new $pdoClass($modx, $scriptProperties);
 }
-elseif ($pdoClass = $modx->loadClass($fqn, MODX_CORE_PATH . 'components/pdotools/model/', false, true)) {
+elseif ($pdoClass = $modx->loadClass($fqn, $path, false, true)) {
   $pdoTools = new $pdoClass($modx, $scriptProperties);
 }
 else {
-  $modx->log(modX::LOG_LEVEL_ERROR, 'Could not load pdoTools from "MODX_CORE_PATH/components/pdotools/model/".');
+  $modx->log(modX::LOG_LEVEL_ERROR, 'Could not load pdoTools from "' . $path . '".');
   return false;
 }
 $pdoTools->addTime('pdoTools loaded');
 ```
 
-This pattern is used in all pdoTools snippets, so you can replace their behavior with your own pdoTools class.
+This pattern is used in pdoTools 2.x snippets, so you can change their behavior with your own pdoTools class. In 3.x snippets get classes through services and fully qualified names, without `loadClass`.
 
 ## Logging
 
 pdoTools can log what it does. Methods:
 
-- **addTime(string $message)** — add a new log entry
-- **getTime(bool $string [true])** — add final time and return either a formatted string (default) or an array of time => message
+- **addTime($message, $delta = null)** — add a new log entry; with an empty `$delta` or `0`, the duration is computed automatically
+- **getTime($string=true)** — add final time and return either a formatted string (default) or a list of `['time' => …, 'message' => …]` entries
 
 Example:
 
@@ -50,8 +53,8 @@ Output:
 
 ```
 0.0000150: pdoTools initialized
-0.0000272: Total time
-1 572 864: Memory usage
+0.0000272: <b>Total time</b>
+1 572 864: <b>Memory usage</b>
 ```
 
 You can load pdoTools in your own snippet just for logging. Built-in snippets in 3.x put timing after **&showLog**=`1` into a placeholder, e.g. `[[+pdoResourcesLog]]`. See [showLog](../general-properties#showlog).
@@ -60,10 +63,10 @@ You can load pdoTools in your own snippet just for logging. Built-in snippets in
 
 pdoTools can cache arbitrary data for the request. You can use this too.
 
-- **setStore**(string $name, mixed $object, string $type ["data"]) — add data to the temporary store.
-- **getStore**(string $name, string $type ["data"]) — get data or null.
+- **setStore**($name, $object, $type = "data") — add data to the temporary store.
+- **getStore**($name, $type = "data") — get data or null.
 
-Example: cache user names during the snippet so you don't query every time. Check cache first; if missing, load and store:
+Example: cache user names during the snippet so you don't query every time. Check the cache first. If missing, load and store:
 
 ```php
 foreach ($users as $id) {
@@ -83,16 +86,16 @@ foreach ($users as $id) {
 }
 ```
 
-Here we use namespace `user` so we don't clash with other snippets. The cache can return `null` (not loaded yet) or `false` (not found). In any case, only one DB query per user.
+Here we use the separate type `user` so we don't clash with other snippets. The cache can return `null` (not loaded yet) or `false` (not found). In any case, only one DB query per user.
 
 pdoTools uses this for chunk calls. Data is kept only for the request; it is not written to disk.
 
 For persistent cache, use MODX-style methods:
 
-- **setCache**(mixed $data, array $options) — save `$data` to cache; key is built from `$options`
-- **getCache**(array $options) — get data by `$options`
+- **setCache**($data=[], $options=[]) — save `$data` to cache; key is built from `$options`
+- **getCache**($options = []) — get data by `$options`
 
-Cache is written to disk; you can pass cache time in the options array:
+Cache is written to disk. You can pass cache time in the options array:
 
 ```php
 $pdo = $modx->getService('pdoTools');
@@ -118,7 +121,7 @@ else {
 print_r($data);
 ```
 
-So different user and page get different cached data.
+So a different user and page get different cached data.
 
 First run may show:
 
@@ -148,9 +151,13 @@ pdoTools logs cache operations, so you don't have to.
 
 Two methods.
 
-**makePlaceholders**(array $data, string $plPrefix, string $prefix ['[[+'], string $suffix [']]'], bool $uncacheable [true])
+**makePlaceholders**(array $array = [], $plPrefix = '', $prefix = '[[+', $suffix = ']]', $uncacheable = true)
 
-Takes key => value array and returns two arrays (placeholders => values) for templating. First param is the data array; then you can set prefix for placeholders, opening/closing delimiters, and disable uncacheable placeholder generation.
+Takes a key => value array and returns two arrays (placeholders => values) for templating. First param is the data array; then you can set prefix for placeholders, opening/closing delimiters, and disable uncacheable placeholder generation.
+
+Two more core utilities sit nearby: `makeUrl()` builds resource URLs through the core, and `clearFileCache()` clears the compiled template file cache. Core config: a public `config` property in 2.x, a `config()` method in 3.x; exact cache keys in 3.x come from `getExactCache()` and `setExactCache()`.
+
+Other public core methods: `getFenom()` returns the Fenom templating engine, `defineChunk()` picks a chunk by row properties, `fastProcess()` processes tags one by one (see `&fastMode` below), `debugParserModifier()` and `debugParserMethod()` debug parser modifiers and methods; 2.x also has a `fenom()` method. The public `idx` property counts selection rows. In 2.x the `$parser`, `$fenom` and `$ignores` properties are public; in 3.x they do not exist, and `$config`, `$store`, `$timings` and `$modx` are protected (config via `config()`).
 
 ```php
 $data = array(
@@ -191,7 +198,7 @@ Then process HTML:
 $html = str_replace($pls['pl'], $pls['vl'], $html);
 ```
 
-- **buildTree**(array $resources) — build a tree from a flat resource array; used by [pdoMenu][1].
+- **buildTree**($resources, $id = 'id', $parent = 'parent', array $roots = []) — builds a tree from a flat resource array; used by [pdoMenu](/en/components/pdotools/snippets/pdomenu).
 
 ```php
 $pdo = $modx->getService('pdoFetch');
@@ -200,13 +207,13 @@ $tree = $pdo->buildTree($resources);
 print_r($tree);
 ```
 
-You get the site resource tree. Note: **getCollection()** requires [pdoFetch][2].
+You get the site resource tree. Note: **getCollection()** requires [pdoFetch](/en/components/pdotools/classes/pdofetch).
 
 ## Chunk handling (templating)
 
-The main method is **getChunk()**; the implementation is tuned for speed and features.
+The main method is **getChunk()**: it loads a chunk and replaces placeholders with full processing. Simpler tools sit next to it: `parseChunk()` only substitutes values without full processing, and `runSnippet()` executes a snippet by name or from a file.
 
-[pdoParser][3] processes all placeholders it can. One rule: the placeholder must have no conditions or filters. So:
+[pdoParser](/en/components/pdotools/classes/pdoparser) processes all placeholders it can. One rule: the placeholder must have no conditions (no `?`); output filters are handled by pdoParser. So:
 
 - `[[%tag]]` — lexicon string
 - `[[~id]]` — link
@@ -217,7 +224,7 @@ The main method is **getChunk()**; the implementation is tuned for speed and fea
 getChunk also supports chunk types:
 
 - @**INLINE**, @**CODE** — chunk from string
-- @**FILE** — chunk from file. For security, only .html and .tpl are allowed; directory is set by **pdotools_elements_path**
+- @**FILE** - chunk from a file. By default, `html` and `tpl` files are allowed for chunks and `php` for snippets (the chunk extension list is changed by the `pdotools_file_chunk_extensions` setting), and the directory is set by the **pdotools_elements_path** system setting; in 2.x the path can be overridden with the deprecated `tplPath`/`elementsPath` parameters.
 - @**TEMPLATE** — chunk from site template (by id or name)
 - @**CHUNK** or plain string (no @) — chunk from DB
 
@@ -234,9 +241,9 @@ print_r($pdo->getTime());
 print_r($res);
 ```
 
-That’s 10,000 rows in about **0.17** seconds. Same speed for a normal chunk. With `$modx->getChunk()` it’s about **8** seconds — so in this example MODX is roughly **3000** times slower. So keep chunks simple, avoid conditions where possible, and use pdoTools.
+This code historically printed 10,000 rows noticeably faster than `$modx->getChunk()` then (the chunk type — @INLINE or regular — did not matter at the time). Keep chunks simple, avoid conditions where possible, and use pdoTools.
 
-For simple “empty / not empty” you can use “fast placeholders”:
+For simple “empty / not empty” you can use “fast placeholders”. **pdoTools 2.x (MODX 2) only**: the mechanism was removed in 3.x, and the `<!--pdotools_…-->` comment stays in the output as is:
 
 1. Chunk has a tag, e.g. `[[+tag]]`.
 2. Chunk has an HTML comment:
@@ -269,18 +276,15 @@ echo $pdo->getChunk($tpl, $pls);
 Output:
 
 ```
+<p>1</p>
 1 - value when tag not empty
 
+<p>0</p>
 value when tag is empty (since 1.9.3)
 ```
 
 You can put other placeholders or the tag value inside the fast placeholder. Less powerful than MODX filters, but much faster.
 
-**&fastMode** — do not pass placeholders to the native MODX parser; whatever pdoParser doesn’t handle is stripped. In recent pdoTools versions it’s rarely needed: if pdoParser handled everything and no `[[+tag]]` remains, the result is returned without calling modParser. You can turn it on to force simpler chunks (no complex MODX constructs).
+**&fastMode** — bypasses full chunk processing by the native parser: each tag still goes through `processTag()` one by one, and unprocessed tags are stripped. In recent pdoTools versions it is rarely needed: if no `[[` remains after pdoParser processing, the result is returned without full `modChunk::process` handling.
 
-Since 2.0 pdoTools includes the [Fenom][4] template engine, so you can avoid MODX tags and use more logic in chunks. See [pdoParser][3] for Fenom.
-
-[1]: /en/components/pdotools/snippets/pdomenu
-[2]: /en/components/pdotools/classes/pdofetch
-[3]: /en/components/pdotools/classes/pdoparser
-[4]: https://github.com/fenom-template/fenom/tree/master/docs/ru#readme
+Since 2.0 pdoTools includes the [Fenom](https://github.com/fenom-template/fenom/tree/master/docs/ru#readme) template engine, so you can avoid MODX tags and use more logic in chunks. See [pdoParser](/en/components/pdotools/classes/pdoparser) for Fenom.
