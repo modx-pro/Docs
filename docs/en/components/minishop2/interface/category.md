@@ -141,6 +141,6 @@ From the action menu you can:
 Required options are shown in bold.
 Quick edit of default values and drag-and-drop sort are available.
 
-[0]: http://rtfm.modx.com/revolution/2.x/developing-in-modx/advanced-development/custom-resource-classes
+[0]: https://docs.modx.com/current/en/building-sites/resources/custom-resources
 [1]: /en/components/minishop2/development/product-plugins
 [2]: /en/components/minishop2/interface/settings

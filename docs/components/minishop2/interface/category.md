@@ -163,6 +163,6 @@
 Обязательные свойств выделяются жирным начертанием.
 Также доступно быстрое редактирование значений по умолчанию и сортировка свойств перетаскиванием.
 
-[0]: http://rtfm.modx.com/revolution/2.x/developing-in-modx/advanced-development/custom-resource-classes
+[0]: https://docs.modx.com/current/ru/building-sites/resources/custom-resources
 [1]: /components/minishop2/development/product-plugins
 [2]: /components/minishop2/interface/settings
