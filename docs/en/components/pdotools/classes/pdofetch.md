@@ -193,6 +193,8 @@ One resource, several files. So for each record in the resources table there are
 
 We select resources and attach the first gallery image with a **120x90** thumbnail to each:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -218,6 +220,34 @@ We select resources and attach the first gallery image with a **120x90** thumbna
   &sortdir=`ASC`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'class' => 'modResource',
+  'loadModels' => 'ms2gallery',
+  'leftJoin' => [
+    'Image' => [
+      'class' => 'msResourceFile',
+      'on' => 'modResource.id = Image.resource_id AND Image.parent = 0',
+    ],
+    'Thumb' => [
+      'class' => 'msResourceFile',
+      'on' => "Image.id = Thumb.parent AND Thumb.path LIKE '%120x90%'",
+    ],
+  ],
+  'select' => [
+    'modResource' => '*',
+    'Image' => 'Image.url as image',
+    'Thumb' => 'Thumb.url as thumb',
+  ],
+  'showLog' => 1,
+  'sortby' => 'id',
+  'sortdir' => 'ASC',
+]}
+```
+
+:::
 
 Here we join the msResourceFile table twice: first as `Image`, second as `Thumb`. msResourceFile is not a native MODX class, as indicated by its **ms** prefix instead of **mod**, so we need to load the **ms2gallery** model.
 
@@ -254,6 +284,8 @@ You can safely specify different parameters for resource selection (&parents, &s
 
 And the last example with the same gallery. Now we select all large images with 120x90 thumbnails and resource titles:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &class=`msResourceFile`
@@ -281,6 +313,36 @@ And the last example with the same gallery. Now we select all large images with 
   &sortdir=`ASC`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'class' => 'msResourceFile',
+  'loadModels' => 'ms2gallery',
+  'where' => [
+    'msResourceFile.parent' => 0,
+  ],
+  'leftJoin' => [
+    'Resource' => [
+      'class' => 'modResource',
+      'on' => 'msResourceFile.resource_id = Resource.id',
+    ],
+    'Thumb' => [
+      'class' => 'msResourceFile',
+      'on' => "msResourceFile.id = Thumb.parent AND Thumb.path LIKE '%120x90%'",
+    ],
+  ],
+  'select' => [
+    'msResourceFile' => '*',
+    'Resource' => 'pagetitle',
+    'Thumb' => 'Thumb.url as thumb',
+  ],
+  'showLog' => 1,
+  'sortby' => 'id',
+  'sortdir' => 'ASC',
+]}
+```
+
+:::
 
 And we get all images with pagetitle from resource added to their properties, and thumb with the thumbnail address.
 
@@ -314,6 +376,8 @@ This method adds grouping to the query. It's only needed if you use Join and one
 
 Usually grouping is needed to count right-side rows. For example, let's output the count of large gallery images for each resource:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -335,6 +399,30 @@ Usually grouping is needed to count right-side rows. For example, let's output t
   &sortdir=`ASC`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'class' => 'modResource',
+  'loadModels' => 'ms2gallery',
+  'leftJoin' => [
+    'Image' => [
+      'class' => 'msResourceFile',
+      'on' => 'modResource.id = Image.resource_id AND Image.parent = 0',
+    ],
+  ],
+  'select' => [
+    'modResource' => '*',
+    'Image' => 'COUNT(Image.id) as images',
+  ],
+  'groupby' => 'modResource.id',
+  'showLog' => 1,
+  'sortby' => 'id',
+  'sortdir' => 'ASC',
+]}
+```
+
+:::
 
 Without grouping by modResource.id, MySQL will decide we're counting total images for all rows and return exactly one result (standard SQL behavior; check the log on your server).
 

@@ -54,7 +54,7 @@ Parameters as JSON. Second parent and its longtitle:
 [[*id:pdofield=`{"top":2,"field":"longtitle"}`]]
 ```
 
-Regular call is faster and clearer:
+Fenom has no such form: the `pdofield` modifier is not registered, so use the regular snippet call:
 
 ::: code-group
 

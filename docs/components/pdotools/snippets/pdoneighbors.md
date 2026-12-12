@@ -38,11 +38,21 @@
 
 По умолчанию сниппет выводит соседей в порядке дерева ресурсов, то есть по `menuindex`:
 
+::: code-group
+
 ```modx
 [[pdoNeighbors]]
 ```
 
+```fenom
+{'pdoNeighbors' | snippet}
+```
+
+:::
+
 По умолчанию соседи выбираются от текущего документа, но можно указать другой id:
+
+::: code-group
 
 ```modx
 [[pdoNeighbors?
@@ -50,7 +60,17 @@
 ]]
 ```
 
+```fenom
+{'pdoNeighbors' | snippet : [
+  'id' => 55,
+]}
+```
+
+:::
+
 Ссылки на соседние новости (сортировка по дате публикации):
+
+::: code-group
 
 ```modx
 [[pdoNeighbors?
@@ -59,7 +79,30 @@
 ]]
 ```
 
-Соседние товары с превью. Сниппет всегда работает с `modResource`: ключ `'snippet' => 'msProducts'` в примере игнорируется. Выборку настраивает присоединение через `leftJoin`, а фильтры и порядок — общие `&where`, `&parents`, `&sortby` и `&sortdir`. Пример иллюстративный: чанка `chunks/product/item_prev.tpl` в пакете нет, превью `small` появится только с данными MiniShop3 на работающем сайте. `{$prev}` в обёртке требует включённого Fenom.
+```fenom
+{'pdoNeighbors' | snippet : [
+  'sortby' => 'publishedon',
+  'sortdir' => 'asc',
+]}
+```
+
+:::
+
+Соседние товары с превью. Сниппет всегда работает с `modResource`: ключ `'snippet' => 'msProducts'` в примере игнорируется. Выборку настраивает присоединение через `leftJoin`, а фильтры и порядок — общие `&where`, `&parents`, `&sortby` и `&sortdir`. Пример иллюстративный: чанка `chunks/product/item_prev.tpl` в пакете нет, превью `small` появится только с данными MiniShop3 на работающем сайте. В Fenom-варианте обёртка использует `{$prev}`, в MODX — `[[+prev]]`.
+
+::: code-group
+
+```modx
+[[!pdoNeighbors?
+  &snippet=`msProducts`
+  &sortby=`publishedon`
+  &sortdir=`ASC`
+  &leftJoin=`{ "thumbs": { "class":"msProductData","alias":"thumbs", "on": "thumbs.id = modResource.id" }}`
+  &select=`{ "thumbs":"thumbs.thumb as small" }`
+  &tplWrapper=`@INLINE [[+prev]]`
+  &tplPrev=`@FILE chunks/product/item_prev.tpl`
+]]
+```
 
 ```fenom
 {'!pdoNeighbors' | snippet : [
@@ -73,5 +116,7 @@
 ]}
 
 ```
+
+:::
 
 ![](/components/pdotools/screenshots/pdoneighbors.jpg)

@@ -125,6 +125,8 @@ flowchart TD
 
 Стандартный чанк `tpl.Tickets.comments.wrapper` из компонента Tickets (в поставку pdoTools не входит):
 
+::: code-group
+
 ```modx
 <div class="comments">
   [[+modx.user.id:isloggedin:is=`1`:then=`
@@ -149,8 +151,6 @@ flowchart TD
 </div>
 ```
 
-Он же, переписанный для Fenom (нужна включённая настройка `pdotools_fenom_modx`):
-
 ```fenom
 <div class="comments">
   {if $modx->user->isAuthenticated($modx->context->key)}
@@ -174,3 +174,7 @@ flowchart TD
   </div>
 </div>
 ```
+
+:::
+
+Fenom-вариант требует включённой настройки `pdotools_fenom_modx`.

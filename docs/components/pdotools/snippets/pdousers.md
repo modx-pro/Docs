@@ -80,6 +80,8 @@
 
 Совместно с pdoPage\getPage:
 
+::: code-group
+
 ```modx
 [[!pdoPage?
   &element=`pdoUsers`
@@ -89,7 +91,20 @@
 ]]
 ```
 
+```fenom
+{'!pdoPage' | snippet : [
+  'element' => 'pdoUsers',
+  'groups' => 'Authors',
+  'tpl' => 'tpl.Authors.author',
+  'sortdir' => 'asc',
+]}
+```
+
+:::
+
 Встроенные чанки:
+
+::: code-group
 
 ```modx
 [[!pdoUsers?
@@ -99,6 +114,17 @@
   &sortdir=`asc`
 ]]
 ```
+
+```fenom
+{'!pdoUsers' | snippet : [
+  'roles' => 'Member',
+  'tpl' => '@INLINE <p>Имя - {$fullname}, ID - {$id}</p>',
+  'sortby' => 'id',
+  'sortdir' => 'asc',
+]}
+```
+
+:::
 
 ## Демо
 

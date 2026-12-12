@@ -101,6 +101,8 @@ MODX не умеет хранить обычные чанки в файлах: �
 
 pdoTools даёт такую возможность через @FILE:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -108,9 +110,20 @@ pdoTools даёт такую возможность через @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@FILE resources/mychunk.tpl',
+]}
+```
+
+:::
+
 В целях безопасности доступны только файлы с расширением `html` и `tpl`, и только из директории, заданной в настройке `pdotools_elements_path`.
 
 Свою директорию для файлов можно задать параметром `&elementsPath`. Это работает **только в pdoTools 2.x (MODX 2)**, где параметр помечен deprecated. В 3.x переданное значение игнорируется: путь берётся только из системной настройки `pdotools_elements_path`:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -120,11 +133,23 @@ pdoTools даёт такую возможность через @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@FILE resources/mychunk.tpl',
+  'elementsPath' => '/core/elements',
+]}
+```
+
+:::
+
 Файл `/core/elements/resources/mychunk.tpl` будет загружен от корня сайта.
 
 > @TEMPLATE
 
 Этот тип чанка позволяет оформлять вывод шаблонами системы (объектами modTemplate).
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -133,7 +158,18 @@ pdoTools даёт такую возможность через @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@TEMPLATE Base Template',
+]}
+```
+
+:::
+
 Если указан пустой шаблон, а в выбранных записях есть поле `template` с id или именем шаблона, запись будет обёрнута в этот шаблон:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -142,9 +178,20 @@ pdoTools даёт такую возможность через @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@TEMPLATE',
+]}
+```
+
+:::
+
 Это аналог сниппета [renderResources](https://docs.modx.com/current/ru/extras/renderresources/index).
 
 При выводе шаблона можно указать набор параметров (как у сниппетов):
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -153,11 +200,22 @@ pdoTools даёт такую возможность через @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@TEMPLATE Base Template@MyPropertySet',
+]}
+```
+
+:::
+
 Тогда значения из этого набора будут вставлены в шаблон.
 
 #### Обычные чанки
 
 Это режим по умолчанию. Чанк загружается из базы данных:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -166,7 +224,18 @@ pdoTools даёт такую возможность через @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => 'MyChunk',
+]}
+```
+
+:::
+
 Поддерживаются и наборы параметров:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -174,6 +243,15 @@ pdoTools даёт такую возможность через @FILE:
   &tpl=`MyChunk@MyPropertySet`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => 'MyChunk@MyPropertySet',
+]}
+```
+
+:::
 
 Эти способы загрузки чанков работают **во всех родных сниппетах pdoTools** и в любых других, которые используют методы pdoTools `getChunk` и `parseChunk`.
 
@@ -727,6 +805,8 @@ flowchart LR
 Fenom умеет использовать сниппеты MODX в качестве модификаторов.
 Например, установив компонент **dateAgo**, вы сразу можете использовать его для вывода дат:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -734,7 +814,18 @@ Fenom умеет использовать сниппеты MODX в качест�
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle} {$createdon | dateago}</p>',
+]}
+```
+
+:::
+
 Так же работают **Jevix** и любые другие сниппеты-фильтры MODX, которые принимают параметры `$input` и `$options`, согласно [документации](/system/basics/modifiers/).
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -744,7 +835,19 @@ Fenom умеет использовать сниппеты MODX в качест�
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'includeContent' => 1,
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle} {$createdon | dateago} {$content | jevix}</p>',
+]}
+```
+
+:::
+
 Модификаторы могут работать последовательно:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -753,6 +856,16 @@ Fenom умеет использовать сниппеты MODX в качест�
   &tpl=`@INLINE <p>{$id} - {$pagetitle} {$createdon | date_format:"%Y-%m-%d %H:%M:%S" | dateago}</p>`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'includeContent' => 1,
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle} {$createdon | date_format:"%Y-%m-%d %H:%M:%S" | dateago}</p>',
+]}
+```
+
+:::
 
 Если модификатор не найден, переменная останется необработанной, а в логе ошибок появится запись.
 

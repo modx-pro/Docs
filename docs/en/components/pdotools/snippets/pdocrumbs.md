@@ -76,13 +76,34 @@ Generate breadcrumbs for current page:
 
 Generate with an item limit:
 
+::: code-group
+
+```fenom
+{'pdoCrumbs' | snippet : [
+  'limit' => 2,
+]}
+```
+
 ```modx
 [[pdoCrumbs?
   &limit=`2`
 ]]
 ```
 
+:::
+
 Called from pdoResources, in a chunk like this:
+
+::: code-group
+
+```fenom
+<h3>{$pagetitle}</h3>
+<p>{$introtext}</p>
+{'pdoCrumbs' | snippet : [
+  'to' => $id,
+  'showCurrent' => 0,
+]}
+```
 
 ```modx
 <h3>[[+pagetitle]]</h3>
@@ -93,9 +114,13 @@ Called from pdoResources, in a chunk like this:
 ]]
 ```
 
+:::
+
 Generate [Schema.org](http://Schema.org) microdata in JSON-LD format
 
-This example assumes a Fenom stand: JSON validity depends on field values (`{$link}`, `{$menutitle}`), verify it on your data.
+JSON validity depends on field values (`{$link}`, `{$menutitle}` in Fenom and `[[+link]]`, `[[+menutitle]]` in MODX), verify it on your data.
+
+::: code-group
 
 ```fenom
 {'!pdoCrumbs' | snippet: [
@@ -141,6 +166,53 @@ This example assumes a Fenom stand: JSON validity depends on field values (`{$li
   ',
 ]}
 ```
+
+```modx
+[[!pdoCrumbs?
+  &showHome=`1`
+  &tplWrapper=`@INLINE
+    <script type="application/ld+json">
+      {
+        "@context": "http://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [ [[+output]] ]
+      }
+    </script>
+  `
+  &tplHome=`@INLINE
+    {
+      "@type": "ListItem",
+      "position": [[+idx]],
+      "item": {
+        "@id": "[[+link]]",
+        "name": "[[+menutitle]]"
+      }
+    },
+  `
+  &tplCurrent=`@INLINE
+    {
+      "@type": "ListItem",
+      "position": [[+idx]],
+      "item": {
+        "@id": "[[+link]]",
+        "name": "[[+menutitle]]"
+      }
+    }
+  `
+  &tpl=`@INLINE
+    {
+      "@type": "ListItem",
+      "position": [[+idx]],
+      "item": {
+        "@id": "[[+link]]",
+        "name": "[[+menutitle]]"
+      }
+    },
+  `
+]]
+```
+
+:::
 
 ## Demo
 

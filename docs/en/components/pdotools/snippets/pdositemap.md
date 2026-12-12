@@ -4,11 +4,21 @@ Snippet for generating a sitemap for search engines (sitemap.xml). Accepts param
 
 By default, permission checks for document access are disabled. To enable them, use **&checkPermissions** (slows execution):
 
+::: code-group
+
 ```modx
 [[!pdoSitemap?
   &checkPermissions=`list`
 ]]
 ```
+
+```fenom
+{'!pdoSitemap' | snippet : [
+  'checkPermissions' => 'list',
+]}
+```
+
+:::
 
 Exclude resources from the map with snippet parameters when possible.
 
@@ -122,13 +132,25 @@ Sitemap for the current context:
 
 Sitemap from specific containers only:
 
+::: code-group
+
 ```modx
 [[pdoSitemap?
   &parents=`10`
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'parents' => 10,
+]}
+```
+
+:::
+
 Exclude resources with id 15 and 25, including their children:
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -136,7 +158,17 @@ Exclude resources with id 15 and 25, including their children:
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'parents' => '10, -15,-25',
+]}
+```
+
+:::
+
 Exclude id 15 with children and id 25 without children:
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -145,7 +177,18 @@ Exclude id 15 with children and id 25 without children:
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'resources' => '-25',
+  'parents' => '-15,10',
+]}
+```
+
+:::
+
 Selecting contexts (the current context is replaced by the list):
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -155,7 +198,19 @@ Selecting contexts (the current context is replaced by the list):
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'resources' => '-25',
+  'parents' => '-15,10',
+  'context' => 'web,catalog',
+]}
+```
+
+:::
+
 Sitemap query log (in 3.x via the `[[+pdoSitemapLog]]` placeholder, in 2.x appended to the HTML):
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -166,3 +221,15 @@ Sitemap query log (in 3.x via the `[[+pdoSitemapLog]]` placeholder, in 2.x appen
   &forceXML=`0`
 ]]
 ```
+
+```fenom
+{'pdoSitemap' | snippet : [
+  'resources' => '-25',
+  'parents' => '-15,10',
+  'context' => 'web,catalog',
+  'showLog' => 1,
+  'forceXML' => 0,
+]}
+```
+
+:::

@@ -151,6 +151,21 @@ flowchart TD
 
 Since **1.10** pdoPage loads pages via ajax. Wrap the call in this markup:
 
+::: code-group
+
+```fenom
+<div id="pdopage">
+  <div class="rows">
+    {'!pdoPage' | snippet : [
+      'parents' => 0,
+      'ajaxMode' => 'default',
+    ]}
+  </div>
+
+  {$_modx->getPlaceholder('page.nav')}
+</div>
+```
+
 ```modx
 <div id="pdopage">
   <div class="rows">
@@ -164,6 +179,8 @@ Since **1.10** pdoPage loads pages via ajax. Wrap the call in this markup:
 </div>
 ```
 
+:::
+
 By default, `[[+page.nav]]` contains a `<ul class="pagination">` block.
 
 The identifiers of this markup are set by **ajaxElemWrapper**, **ajaxElemRows**, **ajaxElemPagination** and **ajaxElemLink**; defaults are in the parameter table.
@@ -173,6 +190,21 @@ The last two selectors assume the default **&tplPageWrapper** layout. JS comes f
 ### Load more button
 
 In button mode, the user scrolls down and loads more items. The pagination block moves. Place it at the top:
+
+::: code-group
+
+```fenom
+<div id="pdopage">
+  {$_modx->getPlaceholder('page.nav')}
+  <div class="rows">
+    {'!pdoPage' | snippet : [
+      'parents' => 0,
+      'ajaxMode' => 'button',
+      'limit' => 5,
+    ]}
+  </div>
+</div>
+```
 
 ```modx
 <div id="pdopage">
@@ -187,6 +219,8 @@ In button mode, the user scrolls down and loads more items. The pagination block
 </div>
 ```
 
+:::
+
 Same selectors apply, plus:
 
 The same selectors are used, plus **ajaxElemMore** (default `#pdopage .btn-more`). The button template is set by **ajaxTplMore**: it must include the selector from **&ajaxElemMore**.
@@ -196,6 +230,20 @@ A click loads &limit items into the results. If none remain, the button hides. T
 ### Load on scroll
 
 Like button mode, but without a button. Pages load automatically on scroll.
+
+::: code-group
+
+```fenom
+<div id="pdopage">
+  {$_modx->getPlaceholder('page.nav')}
+  <div class="rows">
+    {'!pdoPage' | snippet : [
+      'parents' => 0,
+      'ajaxMode' => 'scroll',
+    ]}
+  </div>
+</div>
+```
 
 ```modx
 <div id="pdopage">
@@ -208,6 +256,8 @@ Like button mode, but without a button. Pages load automatically on scroll.
   </div>
 </div>
 ```
+
+:::
 
 ### History API
 
@@ -255,6 +305,17 @@ Since 2.2.2, **&pageLinkScheme** sets the page URL pattern with 2 placeholders:
 
 Example:
 
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'parents' => 0,
+  'pageLinkScheme' => '/[[+pageVarKey]]-[[+page]]',
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
 ```modx
 [[!pdoPage?
   &parents=`0`
@@ -263,6 +324,8 @@ Example:
 
 [[!+page.nav]]
 ```
+
+:::
 
 Links will look like:
 
@@ -335,6 +398,17 @@ By default, pdoPage calls pdoResources and outputs child resources:
 
 Output all published, not deleted site documents:
 
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
 ```modx
 [[!pdoPage?
   &tpl=`@INLINE <p>[[+idx]] <a href="/[[+uri]]">[[+pagetitle]]</a></p>`
@@ -344,7 +418,21 @@ Output all published, not deleted site documents:
 [[!+page.nav]]
 ```
 
+:::
+
 Pagination with page gaps. Advanced mode applies only while the page count exceeds `pageLimit`; otherwise standard pagination applies.
+
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+  'pageLimit' => 7,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
 
 ```modx
 [[!pdoPage?
@@ -356,7 +444,23 @@ Pagination with page gaps. Advanced mode applies only while the page count excee
 [[!+page.nav]]
 ```
 
+:::
+
 Cache for 30 minutes:
+
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+  'pageLimit' => 7,
+  'cache' => 1,
+  'cacheTime' => 1800,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
 
 ```modx
 [[!pdoPage?
@@ -370,7 +474,24 @@ Cache for 30 minutes:
 [[!+page.nav]]
 ```
 
+:::
+
 Maximum limit. Any user-set URL limit caps the page at 10 results.
+
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+  'pageLimit' => 7,
+  'cache' => 1,
+  'cacheTime' => 1800,
+  'maxLimit' => 10,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
 
 ```modx
 [[!pdoPage?
@@ -384,3 +505,5 @@ Maximum limit. Any user-set URL limit caps the page at 10 results.
 
 [[!+page.nav]]
 ```
+
+:::

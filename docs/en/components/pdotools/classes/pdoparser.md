@@ -103,6 +103,8 @@ flowchart TD
 
 Standard chunk `tpl.Tickets.comments.wrapper` from Tickets (not part of pdoTools):
 
+::: code-group
+
 ```modx
 <div class="comments">
   [[+modx.user.id:isloggedin:is=`1`:then=`
@@ -127,8 +129,6 @@ Standard chunk `tpl.Tickets.comments.wrapper` from Tickets (not part of pdoTools
 </div>
 ```
 
-Same chunk rewritten for Fenom (requires `pdotools_fenom_modx` on):
-
 ```fenom
 <div class="comments">
   {if $modx->user->isAuthenticated($modx->context->key)}
@@ -152,3 +152,7 @@ Same chunk rewritten for Fenom (requires `pdotools_fenom_modx` on):
   </div>
 </div>
 ```
+
+:::
+
+The Fenom version requires `pdotools_fenom_modx` on.

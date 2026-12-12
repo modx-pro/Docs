@@ -80,6 +80,8 @@ Output users in Authors group:
 
 With pdoPage/getPage:
 
+::: code-group
+
 ```modx
 [[!pdoPage?
   &element=`pdoUsers`
@@ -89,7 +91,20 @@ With pdoPage/getPage:
 ]]
 ```
 
+```fenom
+{'!pdoPage' | snippet : [
+  'element' => 'pdoUsers',
+  'groups' => 'Authors',
+  'tpl' => 'tpl.Authors.author',
+  'sortdir' => 'asc',
+]}
+```
+
+:::
+
 Inline chunk:
+
+::: code-group
 
 ```modx
 [[!pdoUsers?
@@ -99,6 +114,17 @@ Inline chunk:
   &sortdir=`asc`
 ]]
 ```
+
+```fenom
+{'!pdoUsers' | snippet : [
+  'roles' => 'Member',
+  'tpl' => '@INLINE <p>Name - {$fullname}, ID - {$id}</p>',
+  'sortby' => 'id',
+  'sortdir' => 'asc',
+]}
+```
+
+:::
 
 ## Demo
 

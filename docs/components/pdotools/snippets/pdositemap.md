@@ -4,11 +4,21 @@
 
 По умолчанию проверка прав на доступ к документам отключена. Для включения укажите **&checkPermissions** (замедляет работу):
 
+::: code-group
+
 ```modx
 [[!pdoSitemap?
   &checkPermissions=`list`
 ]]
 ```
+
+```fenom
+{'!pdoSitemap' | snippet : [
+  'checkPermissions' => 'list',
+]}
+```
+
+:::
 
 Ресурсы лучше исключать из карты параметрами сниппета.
 
@@ -122,13 +132,25 @@
 
 Карта сайта только из определённых контейнеров:
 
+::: code-group
+
 ```modx
 [[pdoSitemap?
   &parents=`10`
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'parents' => 10,
+]}
+```
+
+:::
+
 Исключение ресурсов с id = 15 и 25 вместе с потомками:
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -136,7 +158,17 @@
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'parents' => '10, -15,-25',
+]}
+```
+
+:::
+
 Исключение id = 15 с потомками, а 25 без потомков:
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -145,7 +177,18 @@
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'resources' => '-25',
+  'parents' => '-15,10',
+]}
+```
+
+:::
+
 Выбор контекстов (текущий контекст заменяется списком):
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -155,7 +198,19 @@
 ]]
 ```
 
+```fenom
+{'pdoSitemap' | snippet : [
+  'resources' => '-25',
+  'parents' => '-15,10',
+  'context' => 'web,catalog',
+]}
+```
+
+:::
+
 Лог выборки карты (в 3.x — плейсхолдер `[[+pdoSitemapLog]]`, в 2.x дописывается в HTML):
+
+::: code-group
 
 ```modx
 [[pdoSitemap?
@@ -166,3 +221,15 @@
   &forceXML=`0`
 ]]
 ```
+
+```fenom
+{'pdoSitemap' | snippet : [
+  'resources' => '-25',
+  'parents' => '-15,10',
+  'context' => 'web,catalog',
+  'showLog' => 1,
+  'forceXML' => 0,
+]}
+```
+
+:::

@@ -114,6 +114,8 @@ Since version 2.2 MODX [offers static elements for this](https://docs.modx.com/c
 
 pdoTools enables this with @FILE:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -121,9 +123,20 @@ pdoTools enables this with @FILE:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@FILE resources/mychunk.tpl',
+]}
+```
+
+:::
+
 For security, you can use only `html` and `tpl` files, and only from a predefined directory set in `pdotools_elements_path`.
 
 You can specify a custom directory with the `&elementsPath` parameter. This works **only in pdoTools 2.x (MODX 2)**, and the parameter is deprecated there. In 3.x the passed value is ignored: the path comes only from the `pdotools_elements_path` system setting:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -133,11 +146,23 @@ You can specify a custom directory with the `&elementsPath` parameter. This work
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@FILE resources/mychunk.tpl',
+  'elementsPath' => '/core/elements',
+]}
+```
+
+:::
+
 File will be loaded from `/core/elements/resources/mychunk.tpl` from site root.
 
 > @TEMPLATE
 
 This chunk type allows using system templates (i.e. modTemplate objects) for output display.
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -146,7 +171,18 @@ This chunk type allows using system templates (i.e. modTemplate objects) for out
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@TEMPLATE Base Template',
+]}
+```
+
+:::
+
 If empty template and selected records have field `template` with id or template name, record will be wrapped in this template:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -155,9 +191,20 @@ If empty template and selected records have field `template` with id or template
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@TEMPLATE',
+]}
+```
+
+:::
+
 This is analogous to snippet [renderResources](https://docs.modx.com/current/en/extras/renderresources/index).
 
 When outputting template you can specify param set (as with snippets):
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -166,11 +213,22 @@ When outputting template you can specify param set (as with snippets):
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@TEMPLATE Base Template@MyPropertySet',
+]}
+```
+
+:::
+
 Then values from this set will be inserted into template.
 
 #### Regular chunks
 
 Default mode loads chunk from DB:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -179,7 +237,18 @@ Default mode loads chunk from DB:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => 'MyChunk',
+]}
+```
+
+:::
+
 Param sets are also supported:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -187,6 +256,15 @@ Param sets are also supported:
   &tpl=`MyChunk@MyPropertySet`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => 'MyChunk@MyPropertySet',
+]}
+```
+
+:::
 
 These chunk loading methods work in **all pdoTools snippets** and others that use `getChunk` and `parseChunk`.
 
@@ -740,6 +818,8 @@ New methods are added periodically; see [source file](https://github.com/modx-pr
 Fenom can use MODX snippets as modifiers.
 E.g. with **dateAgo** installed, you can use it for date output:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -747,7 +827,18 @@ E.g. with **dateAgo** installed, you can use it for date output:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle} {$createdon | dateago}</p>',
+]}
+```
+
+:::
+
 Also works with **Jevix** and other MODX filter snippets accepting `$input` and `$options` per [docs](/en/system/basics/modifiers/).
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -757,7 +848,19 @@ Also works with **Jevix** and other MODX filter snippets accepting `$input` and 
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'includeContent' => 1,
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle} {$createdon | dateago} {$content | jevix}</p>',
+]}
+```
+
+:::
+
 Modifiers can be chained:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -766,6 +869,16 @@ Modifiers can be chained:
   &tpl=`@INLINE <p>{$id} - {$pagetitle} {$createdon | date_format:"%Y-%m-%d %H:%M:%S" | dateago}</p>`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'includeContent' => 1,
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle} {$createdon | date_format:"%Y-%m-%d %H:%M:%S" | dateago}</p>',
+]}
+```
+
+:::
 
 If modifier not found, variable stays unchanged and error is logged.
 
