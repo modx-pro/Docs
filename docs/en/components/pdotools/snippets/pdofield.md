@@ -1,26 +1,32 @@
 # pdoField
 
-This snippet combines [getResourceField][1] and [UltimateParent][2]: it outputs any field of a specified resource or its parent, including TV parameters.
+The snippet outputs a field of a specified resource or its parent, including TV parameters. It historically combines ideas from [getResourceField](http://rtfm.modx.com/extras/revo/getresourcefield) and [UltimateParent](http://modx.com/extras/package/ultimateparent).
 
-Unlike those, it works with documents in any context and allows extra select parameters (e.g. to exclude fields of hidden resources). With **&class** you can get a field of any MODX object. Can be used as [output filter][3].
+Unlike those snippets, it works with documents in any context and supports extra select parameters: `&where` (visibility conditions such as `&showHidden` are not applied). With **&class**, it can return a field of a MODX object; in 3.x pass the class as a fully qualified name. It can also be used as an [output filter](/en/system/basics/output-filters).
 
 ## Parameters
 
-Accepts [general pdoTools select and output parameters][4] plus:
+Accepts [general pdoTools select and output parameters](/en/components/pdotools/general-properties) plus:
 
 | Parameter        | Default           | Description |
 |------------------|-------------------|-------------|
-| **&id**          | Current document  | Resource ID. |
-| **&field**       | `pagetitle`       | Resource field. |
-| **&top**         |                   | Selects parent of **&id** at level **&top**. |
-| **&topLevel**    |                   | Selects parent of **&id** at **&topLevel** from context root. |
-| **&default**     |                   | Resource field to return if **&field** is empty. Faster than *:default=* filter. |
-| **&output**      |                   | String to return if both **&default** and **&field** are empty. |
-| **&toPlaceholder** |                 | If set, snippet stores data in placeholder instead of outputting. |
+| **&id**          | Current document  | Resource ID. Without `&id` and a current resource, an error string `You must specify an id of …` is returned. |
+| **&field**       | `pagetitle`       | Resource field, including a TV parameter. TV names must be lowercase: the value is lowercased with `strtolower`, so TVs with uppercase letters are not found. |
+| **&top**         |                   | Selects the parent of **&id**: without **&ultimate**, the ancestor at level **&top** (climb that many levels); with **&ultimate**, the ancestor whose ID equals **&top**. Without **&ultimate**, a set `&topLevel` takes priority over **&top**. |
+| **&topLevel**    |                   | Selects the parent of **&id** at **&topLevel** from the context root; without **&ultimate** it takes priority over **&top**, with **&ultimate** it sets the minimum ancestor depth. |
+| **&ultimate**    | `0`               | UltimateParent mode: returns the `&field` value of the selected ancestor. The ancestor is picked by `&top` / `&topLevel`; without either of them this parameter is ignored and the field of `&id` itself is returned. |
+| **&default**     |                   | Resource field to return if **&field** is empty. Faster than the *:default=* filter. A set **&output** takes priority over this field. |
+| **&output**      |                   | String returned instead of the field value: used when the field is empty, and it suppresses the default field (**&default**). |
+| **&toPlaceholder** |                 | If set, the snippet stores the value in a placeholder with this name instead of outputting. |
+| **&options**       |                  | Call parameters in one string: a JSON object adds keys to the snippet properties; any other string sets `&field`. |
 
-*If **&top** or **&topLevel** is used and **&context** is not set, an extra DB query will determine the context.*
+::: info
+If **&top** or **&topLevel** is used and **&context** is not set, an extra database query determines the context.
+:::
 
-Snippet does not support chunks; it returns only one field value.
+<!-- MEDIA: diagram | nice | Resource selection: &id → mode (&top, &topLevel, &ultimate) → &field of the chosen resource | build a Mermaid diagram from snippet.pdofield.php: without &ultimate either &topLevel or N levels up applies, with &ultimate the climb goes to the ancestor with ID = &top, limited by &topLevel depth -->
+
+The snippet does not support chunks because it returns only one field value.
 
 ## Examples
 
@@ -38,6 +44,8 @@ Parameters as JSON. Second parent and its longtitle:
 
 Regular call is faster and clearer:
 
+::: code-group
+
 ```modx
 [[pdoField?
   &id=`[[*id]]`
@@ -46,7 +54,12 @@ Regular call is faster and clearer:
 ]]
 ```
 
-[1]: http://rtfm.modx.com/extras/revo/getresourcefield
-[2]: http://modx.com/extras/package/ultimateparent
-[3]: /en/system/basics/output-filters
-[4]: /en/components/pdotools/general-properties
+```fenom
+{'pdoField' | snippet : [
+  'id' => $_modx->resource.id,
+  'field' => 'longtitle',
+  'top' => 2
+]}
+```
+
+:::

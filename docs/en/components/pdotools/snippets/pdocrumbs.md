@@ -2,33 +2,34 @@
 
 Snippet for building breadcrumb navigation.
 
-Replaces [BreadCrumb][1] well, works with documents from any contexts and allows specifying various conditions for resource selection.
-
-Snippet has high performance by selecting all needed elements from the database in a single query.
+Replaces [BreadCrumb](http://rtfm.modx.com/extras/revo/breadcrumb). Works with documents from any context and accepts resource selection conditions.
 
 ## Parameters
 
-Accepts all [pdoTools][2] parameters and some of its own:
+Accepts all [pdoTools](/en/components/pdotools/general-properties) parameters and its own parameters:
 
 | Parameter             | Default | Description                                                                                                                                                 |
 |----------------------|--------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **&showLog**         | `0`          | Log in a placeholder (since 3.0), not HTML. Requires mgr session. [Details](../general-properties#showlog). |
+| **&showLog**         | `0`          | In 3.x the log goes to placeholder `[[+pdoCrumbsLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoCrumbsLog">`). Requires an mgr session. [Details](../general-properties#showlog). |
 | **&from**            | `0`          | Resource id from which to build breadcrumbs. Usually the site root, i.e. «0».                                                                    |
 | **&to**              |              | Resource id for which breadcrumbs are built. Default is current page id.                                                                   |
+| **&parents**         |              | Explicit parent chain, comma-separated — unlike the general parameters this is not a parent filter. In 3.x the string is parsed as-is (order is not reversed, unlike **&customParents**); in 2.x the string form is not parsed. Without it, the chain is built by `getParentIds()` for **&to**. |
+| **&limit**           | `10`         | Depth of the parent chain in `getParentIds()` and the row limit of the query. `0`: in 3.x it locally becomes 10 for the depth while no SQL `LIMIT` is applied; in 2.x it disables parents. |
 | **&exclude**         |              | List of resource IDs to exclude from selection.                                                                                                  |
 | **&toPlaceholder**   |              | If set, the snippet stores all data in a placeholder with this name instead of outputting.                                                          |
 | **&outputSeparator** | `\n`         | Separator between crumbs                                                                                                                               |
-| **&tpl**             |              | Name chunk for displaying resource. If not set, resource fields will be printed to screen.                                                |
+| **&tpl**             |              | Chunk name for a resource row. By default the @INLINE chunk from the template table below is used; an explicitly empty value wraps fields in `<pre>`.                                                |
 | **&tplCurrent**      |              | Chunk for formatting current document in navigation.                                                                                                          |
-| **&tplMax**          |              | Chunk added at the start of results if there are more than **&limit**.                                                                           |
+| **&tplMax**          |              | Prefix chunk added to the results when the selection counter (`idx`) reaches **&limit** (at the end for `rtl`).                                                                           |
 | **&tplHome**         |              | Chunk for formatting link to home page.                                                                                                              |
-| **&tplWrapper**      |              | Wrapper chunk for all results. Accepts one placeholder: `[[+output]]`. Does not work with the parameter **&toSeparatePlaceholders**. |
-| **&wrapIfEmpty**     |              | Enables wrapper chunk output **&tplWrapper** even when no results.                                                                                  |
+| **&tplWrapper**      |              | Wrapper chunk for all results. Placeholders `[[+output]]` and `[[+crumbs]]` are available — two names for the same value. Does not work with **&toSeparatePlaceholders**. |
+| **&wrapIfEmpty**     |              | Outputs the **&tplWrapper** chunk even when there are no results.                                                                                  |
 | **&showCurrent**     | `1`          | Output current document in navigation.                                                                                                                   |
 | **&showHome**        | `0`          | Output link to home at start of navigation.                                                                                                           |
+| **&customParents**   |              | Explicit parent list (comma-separated ids) instead of the current resource parent chain. The order in the list is reversed.                                       |
 | **&showAtHome**      | `1`          | Show breadcrumbs on the site home page.                                                                                                     |
 | **&hideSingle**      | `0`          | Don't output result if it is the only one.                                                                                                        |
-| **&direction**       | `ltr`        | Navigation direction: left to right «ltr» or right to left «rtl», e.g. for Arabic.                                                        |
+| **&direction**       | `ltr`        | Navigation direction: left to right (`ltr`) or right to left (`rtl`), e.g. for Arabic.                                                        |
 
 ## Row placeholders {#row-placeholders}
 
@@ -47,21 +48,33 @@ Each crumb row gets these flags as `0` / `1`. Existing **&tpl** / **&tplCurrent*
 
 | Template          | Default                                              |
 |-----------------|-----------------------------------------------------------|
-| **&tpl**        | `@INLINE <li><a href="[[+link]]">[[+menutitle]]</a></li>` |
-| **&tplCurrent** | `@INLINE <li class="active">[[+menutitle]]</li>`          |
-| **&tplMax**     | `@INLINE <li class="disabled">&nbsp;...&nbsp;</li>`       |
+| **&tpl**        | `@INLINE <li class="breadcrumb-item"><a href="[[+link]]">[[+menutitle]]</a></li>` |
+| **&tplCurrent** | `@INLINE <li class="breadcrumb-item active">[[+menutitle]]</li>`          |
+| **&tplMax**     | `@INLINE <li class="breadcrumb-item disabled">&nbsp;...&nbsp;</li>`       |
 | **&tplHome**    |                                                           |
-| **&tplWrapper** | `@INLINE <ul class="breadcrumb">[[+output]]</ul>`         |
+| **&tplWrapper** | `@INLINE <ol class="breadcrumb">[[+output]]</ol>`         |
+
+## BreadCrumb compatible aliases
+
+The snippet reads legacy BreadCrumb parameters as aliases of its own: `maxCrumbs`, `containerTpl`, `currentCrumbTpl`, `linkCrumbTpl`, `maxCrumbTpl`, `showBreadCrumbsAtHome`, `showHomeCrumb`, `showCurrentCrumb`, `showUnPub`, `showContainer`, and `siteStart`. BreadCrumb calls using these parameters keep working after renaming the snippet to `pdoCrumbs`.
 
 ## Examples
 
 Generate breadcrumbs for current page:
 
+::: code-group
+
+```fenom
+{'pdoCrumbs' | snippet}
+```
+
 ```modx
 [[pdoCrumbs]]
 ```
 
-Generate with limit on number of items:
+:::
+
+Generate with an item limit:
 
 ```modx
 [[pdoCrumbs?
@@ -69,7 +82,7 @@ Generate with limit on number of items:
 ]]
 ```
 
-Snippet works well when called from pdoResources. For example, this chunk:
+Called from pdoResources, in a chunk like this:
 
 ```modx
 <h3>[[+pagetitle]]</h3>
@@ -81,6 +94,8 @@ Snippet works well when called from pdoResources. For example, this chunk:
 ```
 
 Generate [Schema.org](http://Schema.org) microdata in JSON-LD format
+
+This example assumes a Fenom stand: JSON validity depends on field values (`{$link}`, `{$menutitle}`), verify it on your data.
 
 ```fenom
 {'!pdoCrumbs' | snippet: [
@@ -129,10 +144,6 @@ Generate [Schema.org](http://Schema.org) microdata in JSON-LD format
 
 ## Demo
 
-Working example of [breadcrumb generation in search results][3] mSearch2.
+[Breadcrumb generation in search results](https://modx.pro/search?query=pdotools) (mSearch2):
 
 ![Demo](https://file.modx.pro/files/a/f/4/af4033fffb71ad040e3ff2f6c01d9bf5.png)
-
-[1]: http://rtfm.modx.com/extras/revo/breadcrumb
-[2]: /en/components/pdotools/general-properties
-[3]: https://modx.pro/search?query=pdotools

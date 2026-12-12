@@ -1,6 +1,6 @@
 # File elements
 
-pdoTools can load and use elements from files, using methods `getChunk` and `runSnippet` with the `@FILE` binding.
+pdoTools can load and use elements from files through `getChunk`, `parseChunk` and `runSnippet` with the `@FILE` binding.
 
 You can do this via API:
 
@@ -12,9 +12,15 @@ if ($pdoTools = $modx->getService('pdoTools')) {
 }
 ```
 
-All elements are loaded from the directory specified in system setting **pdotools_elements_path**.
+`parseChunk` loads the file and fills in the placeholders right away:
 
-You can specify an arbitrary directory directly when calling the method:
+```php
+$chunk = $pdoTools->parseChunk('@FILE chunks/my_chunk.tpl', array('placeholder' => 'value'));
+```
+
+By default, all elements are loaded from the directory specified in the system setting **pdotools_elements_path**.
+
+You can specify an arbitrary directory directly when calling the method with the `elementsPath` parameter. This works in **pdoTools 2.x (MODX 2) only**, and is deprecated there. In 2.x the deprecated `tplPath` alias also works and takes priority; in 3.x both parameters are ignored: the path comes only from the `pdotools_elements_path` system setting:
 
 ```php
 $chunk = $pdoTools->getChunk('@FILE chunks/my_chunk.tpl', array(
@@ -23,23 +29,36 @@ $chunk = $pdoTools->getChunk('@FILE chunks/my_chunk.tpl', array(
 ));
 ```
 
-Element loading is only allowed from files with extension `.tpl`, `.html` and `.php`.
+How the elements directory is chosen:
+
+```mermaid
+flowchart TD
+  A["@FILE chunks/my_chunk.tpl"] --> B{"pdoTools version"}
+  B -->|"2.x"| C{"tplPath passed?"}
+  C -->|"yes"| D["Directory from tplPath"]
+  C -->|"no"| E{"elementsPath passed?"}
+  E -->|"yes"| F["Directory from elementsPath"]
+  E -->|"no"| G["Directory from pdotools_elements_path"]
+  B -->|"3.x"| G
+```
+
+Extensions depend on the element type: `.html` and `.tpl` by default for chunks (the list is changed by the `pdotools_file_chunk_extensions` setting), `.php` only for snippets; `@FILE` does not work for templates.
 
 ## Working with Fenom
 
-To load chunks and snippets in Fenom you can use this syntax for chunks:
+In Fenom, use this syntax for chunks. The `elementsPath` parameter in the examples below works only in 2.x: in 3.x it is ignored and the path comes from the `pdotools_elements_path` system setting, and constants in Fenom are available only as `$.const.<name>`:
 
 ```fenom
 {$_modx->getChunk('@FILE chunks/my_chunk.tpl', [
   'placeholder' => 'value',
-  'elementsPath' => MODX_ASSETS_PATH . 'mydir/',
+  'elementsPath' => $.const.MODX_ASSETS_PATH . 'mydir/',
 ])}
 
 // or
 
 {'@FILE chunks/my_chunk.tpl' | chunk : [
   'placeholder' => 'value',
-  'elementsPath' => MODX_ASSETS_PATH . 'mydir/',
+  'elementsPath' => $.const.MODX_ASSETS_PATH . 'mydir/',
 ]}
 ```
 
@@ -48,14 +67,14 @@ and for snippets:
 ```fenom
 {$_modx->runSnippet('@FILE snippets/my_snippet.php', [
   'param' => 'value',
-  'elementsPath' => MODX_ASSETS_PATH . 'mydir/',
+  'elementsPath' => $.const.MODX_ASSETS_PATH . 'mydir/',
 ])}
 
 // or
 
 {'@FILE snippets/my_snippet.php' | snippet: [
   'param' => 'value',
-  'elementsPath' => MODX_ASSETS_PATH . 'mydir/',
+  'elementsPath' => $.const.MODX_ASSETS_PATH . 'mydir/',
 ]}
 ```
 
@@ -63,12 +82,13 @@ and for snippets:
 
 File-based snippets are not cached, but you can enable caching of compiled Fenom templates using setting **pdotools_fenom_cache**.
 
-When this setting is enabled, all compiled chunks loaded via `@FILE` will be saved in MODX cache.
-By default, this is directory `MODX_CORE_PATH . 'cache/default/pdotools'`.
+When this setting is enabled, the compiled template code is saved to the MODX cache under the key `pdotools/<binding>/<chunk name or id>` (content hash for INLINE chunks and pages). The Fenom file cache directory is set by the `pdotools_cache_path` option (the package does not create it — add it manually in the manager if needed) (default in 2.x is `MODX_CORE_PATH . 'cache/default/pdotools'`, in 3.x it is `MODX_CORE_PATH . 'cache/pdotools'`; compiled files live in its `file` subdirectory).
 When clearing the site cache, this directory is also cleared.
 
-Note that the procedure of caching chunks via the `@FILE` binding in MODX is somewhat redundant, since Fenom is designed to work with file-based templates.
-To fully use this advantage (and Fenom's native file cache) you need to load elements via the `file` source and Fenom syntax.
+Caching chunks via the `@FILE` binding in MODX is somewhat redundant: Fenom is designed to work with file-based templates.
+To fully use this advantage and Fenom's native file cache, load elements via the `file` source and Fenom syntax.
+
+Note: if the elements directory does not exist, the `file:` source silently reads from `core/cache` — check the path in the log.
 
 Simple template loading:
 
@@ -108,7 +128,7 @@ If no source is specified, a regular chunk from the database is loaded:
 
 Caching is disabled by default.
 
-You can also cache only files without caching regular chunks from the database.
+You can also try to cache only files without caching regular chunks from the database (verify the `auto_reload` behavior inside Fenom on a live site).
 To do this, disable pdotools_fenom_cache and pass parameters directly to Fenom via setting **pdotools_fenom_options**:
 
 ```json
@@ -130,21 +150,21 @@ For full functionality you need to enable system setting **pdotools_fenom_parser
 
 #### Templates
 
-Create the needed number of templates in the system and assign them to resources. In the templates themselves write simply:
+Create as many templates as you need and assign them to resources. In the templates themselves, write:
 
 ```fenom
 {include 'file:templates/my_template1.tpl'}
 ```
 
-After that your template will load from disk and update without cache clearing.
+After that your template will load from disk and — with `auto_reload` — update without cache clearing (verify on a live site).
 
-Unfortunately, you cannot fully avoid creating templates in the database, even with a single line, since they are assigned to resources by `id`.
+You cannot fully avoid creating templates in the database, even with a single line, since they are assigned to resources by `id`.
 
 #### Chunks
 
-Chunks are much easier to use. They can be freely called and extended from anywhere.
+Chunks are easier: they can be called and extended from anywhere.
 
-For example, we can write in our template `templates/my_template1.tpl`:
+For example, in the template `templates/my_template1.tpl` write:
 
 ```fenom
 {include 'file:chunks/head.tpl'}
@@ -152,23 +172,23 @@ For example, we can write in our template `templates/my_template1.tpl`:
 {include 'file:chunks/footer.tpl'}
 ```
 
-and the entire template will be loaded from these file-based chunks.
+Then the entire template loads from these file-based chunks.
 
 #### Snippets
 
-The same with snippets. Nothing besides files needs to be created. Since this is PHP code, use pdoTools method:
+The same with snippets: nothing besides files needs to be created. Since this is PHP code, use the pdoTools method:
 
 ```fenom
 {$_modx->runSnippet('@FILE snippets/my_snippet.php')}
 ```
 
-When returning data from a snippet use `return`;
+When returning data from a snippet, use `return`.
 
 #### Plugins
 
 Plugins, like templates, need to be created in the database first, to **assign them events** they will react to.
 
-After that, simply call your file-based snippet from this plugin via API:
+After that, call your file-based snippet from this plugin via API:
 
 ```php
 <?php
@@ -191,7 +211,24 @@ switch ($modx->event->name) {
 }
 ```
 
-*This plugin needs to be assigned event **OnLoadWebDocument**.*
+*This plugin needs to be assigned event **OnLoadWebDocument**. Event behavior and `$modx->event` inside a nested `runSnippet` depend on the MODX core — verify on a live site.*
+
+The resulting file layout under `pdotools_elements_path`:
+
+```text
+pdotools_elements_path/
+├── chunks/
+│   ├── head.tpl
+│   ├── body.tpl
+│   ├── footer.tpl
+│   └── my_chunk.tpl
+├── snippets/
+│   └── my_snippet.php
+├── plugins/
+│   └── my_plugin.php
+└── templates/
+    └── my_template1.tpl
+```
 
 ### Conclusion
 
