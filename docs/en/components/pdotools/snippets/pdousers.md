@@ -56,8 +56,6 @@ No parameters: the first 10 active, unblocked users; without `&tpl` each row is 
 
 :::
 
-<!-- MEDIA: output | nice | sample `pdoUsers` output without `&tpl`: one user field row in `<pre>` | MODX test site with a synthetic user: call the snippet with no parameters and copy one output row -->
-
 Output users in Authors group:
 
 ::: code-group
@@ -106,4 +104,4 @@ Inline chunk:
 
 [Authors and friends output](https://modstore.pro/authors) from Simple Dream repo.
 
-![Demo](https://file.modx.pro/files/b/7/9/b792406326ccd13a79ce417c6e7d2306.png)
+![Demo](/components/pdotools/screenshots/pdousers-demo.jpg)

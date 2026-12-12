@@ -66,7 +66,7 @@ These two methods add TV params to the query and configure filtering by them.
 
 The **addTVs** method works only for `modResource` and its extensions (the gallery has no TVs, so it does not apply there); **addTVFilters** does not check the class and builds conditions from the `&tvFilters` format for any class.
 
-Method **addTVFilters()** converts parameter [&tvFilters from getResources](http://rtfm.modx.com/extras/revo/getresources) to pdoFetch params: **where** and **includeTVs**. That is, it does little itself: it parses the request format and passes it on.
+Method **addTVFilters()** converts parameter [&tvFilters from getResources](https://docs.modx.com/current/en/extras/getresources) to pdoFetch params: **where** and **includeTVs**. That is, it does little itself: it parses the request format and passes it on.
 
 **If you know how to use the where parameter, tvFilters is not needed.**
 
@@ -85,11 +85,11 @@ How do we select users together with their profiles? Join one table to another.
 
 Now let's look at join types:
 
-<!-- MEDIA: table | nice | Table "Join type | What is selected | Rows without a match": leftJoin, rightJoin, innerJoin | no stand needed: turn the three bullets below into a table, keeping the TV note for leftJoin -->
-
-- **leftJoin** - all records from the first (left) table are selected, even if they don't match records in the second (right) table. This is used for joining TV parameters to resources, because we don't know if they exist or not, but we always need to select the resource.
-- **rightJoin** - here it is the opposite: all records from the second (right) table are selected, even if they don't match records in the first (left) table.
-- **innerJoin** - inner join of two tables. If there's no match in the other table for a row from one table, that row is excluded. That is, innerJoin always returns data from both tables.
+| Type | What is selected | Rows without a match |
+|---|---|---|
+| `leftJoin` | All left-table rows plus matching right-table rows | Kept (right side empty); this is how TV params join — the resource is always needed |
+| `rightJoin` | All right-table rows plus matching left-table rows | Kept |
+| `innerJoin` | Only matching pairs from both tables | Excluded |
 
 How to specify params for joining in pdoFetch?
 

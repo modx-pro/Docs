@@ -1,6 +1,6 @@
 # pdoSitemap
 
-Сниппет генерации карты сайта для поисковых систем (sitemap.xml). Понимает параметры сниппета [GoogleSitemap](http://rtfm.modx.com/extras/revo/googlesitemap) (конвертирует в собственные) и заменяет его.
+Сниппет генерации карты сайта для поисковых систем (sitemap.xml). Понимает параметры сниппета [GoogleSitemap](https://docs.modx.com/current/ru/extras/googlesitemap) (конвертирует в собственные) и заменяет его.
 
 По умолчанию проверка прав на доступ к документам отключена. Для включения укажите **&checkPermissions** (замедляет работу):
 
@@ -23,11 +23,29 @@
 | **&priorityTV**    |                                                 | Дополнительное поле, в котором указывается [приоритет](http://www.sitemaps.org/ru/protocol.html#prioritydef) документа. Сниппет сам добавляет это поле в выборку ТВ, в **&includeTVs** его дописывать не нужно. |
 | **&cacheKey**      |                                                 | Явный ключ кэширования результатов сниппета. По умолчанию ключ вычисляется автоматически (`sitemap/<md5>` по свойствам вызова).                                                                        |
 
-Сниппет читает устаревшие параметры GoogleSiteMap как алиасы собственных: `itemTpl`, `containerTpl`, `allowedtemplates`, `maxDepth`, `hideDeleted`, `published`, `googleSchema`, `excludeResources`, `excludeChildrenOf`, `startId`, `sortBy`, `sortDir` и `itemSeparator`. Вызовы GoogleSiteMap продолжают работать после замены имени сниппета на `pdoSitemap`. Список элементов дополнительно передаётся в обёртку (`&tplWrapper`) как плейсхолдер `[[+items]]`.
+Сниппет читает устаревшие параметры GoogleSiteMap как алиасы собственных:
+
+| Алиас GoogleSiteMap | Параметр pdoSitemap |
+|---|---|
+| `itemTpl` | `tpl` |
+| `containerTpl` | `tplWrapper` |
+| `allowedtemplates` | `templates` |
+| `maxDepth` | `depth` |
+| `hideDeleted` | `showDeleted` (значение инвертируется) |
+| `published` | `showUnpublished` (значение инвертируется) |
+| `searchable` | `showUnsearchable` (не работает: ключ никем не читается) |
+| `googleSchema` | `sitemapSchema` |
+| `excludeResources` | `resources` (каждый id — с минусом) |
+| `excludeChildrenOf` | `parents` (каждый id — с минусом) |
+| `startId` | `parents` (добавляется в список) |
+| `sortBy` | `sortby` |
+| `sortDir` | `sortdir` |
+| `priorityTV` | `includeTVs` (значение добавляется в список ТВ) |
+| `itemSeparator` | `outputSeparator` |
+
+Вызовы GoogleSiteMap с этими параметрами продолжают работать после замены имени сниппета на `pdoSitemap`. Список элементов дополнительно передаётся в обёртку (`&tplWrapper`) как плейсхолдер `[[+items]]`.
 
 Алиас `searchable` не работает: сниппет записывает его в несуществующий ключ `showUnsearchable` вместо `hideUnsearchable`. Используйте `&hideUnsearchable` напрямую.
-
-<!-- MEDIA: table | nice | Соответствие устаревших параметров GoogleSiteMap параметрам pdoSitemap, включая неработающий алиас searchable | сверить исходники обоих сниппетов и собрать таблицу «алиас → параметр» -->
 
 По умолчанию в карту не попадают документы, скрытые в меню (`hidemenu=1`), кроме ресурсов классов `Ticket` и `Article`. Параметр `&showHidden=`1`` снимает этот фильтр. Непоисковые документы тоже скрыты по умолчанию: параметр `&hideUnsearchable` включён в свойствах сниппета.
 
@@ -50,7 +68,25 @@
 
 :::
 
-<!-- MEDIA: output | nice | Начало готового sitemap.xml: заголовок XML, открывающий urlset и два-три элемента url с синтетическими адресами | собрать из шаблонов &tpl и &tplWrapper выше на тестовом документе -->
+Начало готовой карты (синтетический пример по дефолтным шаблонам; даты и приоритеты условны):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+  <loc>https://example.com/news/</loc>
+  <lastmod>2026-12-10T12:00:00+00:00</lastmod>
+  <changefreq>daily</changefreq>
+  <priority>1.0</priority>
+</url>
+<url>
+  <loc>https://example.com/about/</loc>
+  <lastmod>2026-01-15T09:30:00+00:00</lastmod>
+  <changefreq>monthly</changefreq>
+  <priority>0.25</priority>
+</url>
+</urlset>
+```
 
 Приоритет и [частота обновления](http://www.sitemaps.org/ru/protocol.html#changefreqdef) для поисковиков зависят от последней даты изменения документа:
 
@@ -67,8 +103,6 @@
 2. Перейдите на вкладку ***Настройки*** и укажите «Тип содержимого»: «XML».
 3. Снимите галочку «Использовать HTML-редактор» и сохраните документ.
 4. В содержимом ресурса оставьте только вызов сниппета pdoSitemap (см. примеры ниже).
-
-<!-- MEDIA: screenshot-admin | must | Вкладка «Настройки» ресурса sitemap: тип содержимого XML и снятый флажок «Использовать HTML-редактор» | открыть ресурс sitemap в панели управления тестового стенда и снять вкладку «Настройки» -->
 
 ## Примеры
 

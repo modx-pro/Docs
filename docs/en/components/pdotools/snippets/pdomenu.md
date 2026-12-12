@@ -61,8 +61,6 @@ pdoMenu accepts the [general pdoTools parameters](/en/components/pdotools/genera
 | **&tplInnerRow**        | Chunk for submenu item. For example: `@INLINE <li class="submenu_item [[+classnames]]"><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>`                                                         |
 | **&tplInnerHere**       | Chunk for active submenu item.                                                                                                                                                                                    |
 
-<!-- MEDIA: screenshot-front | nice | Two-level menu on the test site: nested items, current branch and a parent with children. All styling comes from the &tpl* chunks | MODX test site with synthetic resources: open a page that calls pdoMenu and capture the menu block -->
-
 ### Wayfinder compatible aliases
 
 The snippet reads legacy Wayfinder parameters as aliases of its own.

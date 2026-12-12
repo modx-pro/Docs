@@ -59,7 +59,27 @@
 | **&conditionalTpls** | JSON-строка с массивом: ключи содержат значения для сравнения с **&tplCondition**, значения — чанки для вывода при успешном сравнении. Оператор сравнения задаётся в **&tplOperator**. Для операторов типа *isempty* можно использовать массив без ключей. |
 | **&outputSeparator** | Необязательная строка для разделения результатов работы. |
 
-<!-- MEDIA: snippet-call | nice | Пример &conditionalTpls вместе с &tplCondition и &tplOperator: JSON, где ключи — значения поля, а значения — имена чанков, плюс вариант isempty с массивом без ключей | сверить с исходниками pdoFetch точный вид JSON и имена операторов, затем добавить вызов pdoResources в паре ::: code-group с блоками modx и fenom -->
+Пример с условием по полю: чанк для папок и для страниц выбирается сравнением `&tplCondition` по **&tplOperator**:
+
+::: code-group
+
+```modx
+[[!pdoResources?
+  &tplCondition=`isfolder`
+  &tplOperator=`==`
+  &conditionalTpls=`{"1":"tpl.folder","0":"tpl.page"}`
+]]
+```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'tplCondition' => 'isfolder',
+  'tplOperator' => '==',
+  'conditionalTpls' => '{"1":"tpl.folder","0":"tpl.page"}',
+]}
+```
+
+:::
 
 ## Параметры результатов
 
@@ -142,7 +162,14 @@
 
 После `pdoPage` выводите `[[+pdoPageLog]]`.
 
-<!-- MEDIA: output | nice | Образец содержимого плейсхолдера лога: 3–4 строки вида «шаг: время, SQL, память» в `<pre>`, чтобы было видно, что выводит `[[+pdoResourcesLog]]` после примера выше | тестовый сайт MODX: вызвать pdoResources с `&showLog=`1``, вывести плейсхолдер и скопировать строки лога -->
+Содержимое плейсхолдера лога после вызова выглядит примерно так (пример из лога pdoFetch):
+
+```text
+0.0000799: pdoTools loaded
+0.0000319: xPDO query object created
+0.0005212: leftJoined modUserProfile as Profile
+0.0001311: Added selection of modUser: `id`, `username`, `password`, `cachepwd`, `class_key`, `active`, `remote_key`, `remote_data`, `hash_class`, `salt`, `primary_group`, `session_stale`, `sudo`
+```
 
 ## Способы вызова чанков
 

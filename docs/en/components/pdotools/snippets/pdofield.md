@@ -1,6 +1,6 @@
 # pdoField
 
-The snippet outputs a field of a specified resource or its parent, including TV parameters. It historically combines ideas from [getResourceField](http://rtfm.modx.com/extras/revo/getresourcefield) and [UltimateParent](http://modx.com/extras/package/ultimateparent).
+The snippet outputs a field of a specified resource or its parent, including TV parameters. It historically combines ideas from [getResourceField](https://docs.modx.com/current/en/extras/getresourcefield) and [UltimateParent](http://modx.com/extras/package/ultimateparent).
 
 Unlike those snippets, it works with documents in any context and supports extra select parameters: `&where` (visibility conditions such as `&showHidden` are not applied). With **&class**, it can return a field of a MODX object; in 3.x pass the class as a fully qualified name. It can also be used as an [output filter](/en/system/basics/output-filters).
 
@@ -24,7 +24,19 @@ Accepts [general pdoTools select and output parameters](/en/components/pdotools/
 If **&top** or **&topLevel** is used and **&context** is not set, an extra database query determines the context.
 :::
 
-<!-- MEDIA: diagram | nice | Resource selection: &id → mode (&top, &topLevel, &ultimate) → &field of the chosen resource | build a Mermaid diagram from snippet.pdofield.php: without &ultimate either &topLevel or N levels up applies, with &ultimate the climb goes to the ancestor with ID = &top, limited by &topLevel depth -->
+```mermaid
+flowchart LR
+  A["&id (or the current resource)"] --> B{"&top or &topLevel set?"}
+  B -->|no| F[The resource itself]
+  B -->|yes, without ultimate| G{"&topLevel set?"}
+  G -->|yes| H[Ancestor at the &topLevel level from the context root]
+  G -->|no| I[Climb &top levels]
+  B -->|yes, with ultimate| J[Climb to ancestor ID = &top or up to the &topLevel depth]
+  F --> K[&field of the chosen resource]
+  H --> K
+  I --> K
+  J --> K
+```
 
 The snippet does not support chunks because it returns only one field value.
 

@@ -2,7 +2,7 @@
 
 Сниппет для построения навигации в стиле хлебных крошек.
 
-Заменяет [BreadCrumb](http://rtfm.modx.com/extras/revo/breadcrumb). Работает с документами из любых контекстов и принимает условия выборки ресурсов.
+Заменяет [BreadCrumb](https://docs.modx.com/current/ru/extras/breadcrumb). Работает с документами из любых контекстов и принимает условия выборки ресурсов.
 
 ## Параметры
 
@@ -146,4 +146,4 @@
 
 Рабочий пример [генерации хлебных крошек в результатах поиска](https://modx.pro/search?query=pdotools) mSearch2.
 
-![Демо](https://file.modx.pro/files/a/f/4/af4033fffb71ad040e3ff2f6c01d9bf5.png)
+![Демо](/components/pdotools/screenshots/pdocrumbs-demo.jpg)

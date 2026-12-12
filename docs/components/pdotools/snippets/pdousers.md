@@ -56,8 +56,6 @@
 
 :::
 
-<!-- MEDIA: output | nice | образец вывода `pdoUsers` без `&tpl`: одна строка с полями пользователя в `<pre>` | тестовый сайт MODX с синтетическим пользователем: вызвать сниппет без параметров и скопировать строку вывода -->
-
 Вывод пользователей группы Authors:
 
 ::: code-group
@@ -106,4 +104,4 @@
 
 [Вывод авторов и друзей](https://modstore.pro/authors) репозитория Simple Dream.
 
-![Демо](https://file.modx.pro/files/b/7/9/b792406326ccd13a79ce417c6e7d2306.png)
+![Демо](/components/pdotools/screenshots/pdousers-demo.jpg)

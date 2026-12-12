@@ -57,7 +57,27 @@ Defaults depend on the snippet: the tables show pdoFetch class parameters and co
 | **&conditionalTpls** | JSON object: keys = values to compare with **&tplCondition**, values = chunk names. For operators like *isempty* use an array without keys |
 | **&outputSeparator** | Optional string to separate results |
 
-<!-- MEDIA: snippet-call | nice | Example of &conditionalTpls with &tplCondition and &tplOperator: JSON whose keys are field values and values are chunk names, plus an isempty variant with an array without keys | check the pdoFetch sources for the exact JSON shape and operator names, then add a pdoResources call in a ::: code-group with modx and fenom blocks -->
+An example with a field condition: the chunk for folders vs pages is chosen by comparing `&tplCondition` with **&tplOperator**:
+
+::: code-group
+
+```modx
+[[!pdoResources?
+  &tplCondition=`isfolder`
+  &tplOperator=`==`
+  &conditionalTpls=`{"1":"tpl.folder","0":"tpl.page"}`
+]]
+```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'tplCondition' => 'isfolder',
+  'tplOperator' => '==',
+  'conditionalTpls' => '{"1":"tpl.folder","0":"tpl.page"}',
+]}
+```
+
+:::
 
 ## Output parameters
 
@@ -139,7 +159,14 @@ pdoNeighbors in the current 3.x code still appends the log to HTML, like 2.x.
 
 After `pdoPage`, print `[[+pdoPageLog]]`.
 
-<!-- MEDIA: output | nice | Sample log placeholder content: 3–4 lines like "step: time, SQL, memory" in `<pre>`, showing what `[[+pdoResourcesLog]]` prints after the example above | MODX test site: call pdoResources with `&showLog=`1``, print the placeholder and copy the log lines -->
+The log placeholder content looks roughly like this (an example from the pdoFetch log):
+
+```text
+0.0000799: pdoTools loaded
+0.0000319: xPDO query object created
+0.0005212: leftJoined modUserProfile as Profile
+0.0001311: Added selection of modUser: `id`, `username`, `password`, `cachepwd`, `class_key`, `active`, `remote_key`, `remote_data`, `hash_class`, `salt`, `primary_group`, `session_stale`, `sudo`
+```
 
 ## Chunk call types
 

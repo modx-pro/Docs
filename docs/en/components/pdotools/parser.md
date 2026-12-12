@@ -7,8 +7,6 @@ The setting differs per component line:
 - **pdoTools 2.x (MODX 2)**: the parser is enabled by the `parser_class` (parser class name) and `parser_class_path` (path to the parser class) system settings. Since version 2.1.1-pl they are set automatically on install. To disable the parser, remove these settings or set `parser_class` to `modParser`.
 - **pdoTools 3.x (MODX 3)**: the parser is assigned to the `modParser.class` system setting with the value `\ModxPro\PdoTools\Parsing\Parser`. The 3.x build ships no separate parser resolver, so check the setting value after install.
 
-<!-- MEDIA: screenshot-admin | must | System settings screen with a search by parser key: for 2.x `parser_class` and `parser_class_path` are visible, the caption names the 3.x key `modParser.class` with the value `\ModxPro\PdoTools\Parsing\Parser` | test stand manager: open system settings and find the keys; the same screenshot is reused in the "Disabling" section -->
-
 In a stock MODX its own parser works; after installing pdoTools its parser is active until the setting is overridden (see per line above).
 
 ## How it works
@@ -45,7 +43,7 @@ Both pdoTools methods support these chunk name types:
 
 You can specify the chunk body directly on the page. For example:
 
-<!-- MEDIA: snippet-call | nice | Fenom variant of the first @INLINE call in a ::: code-group with modx and fenom blocks | check the package sources for how Fenom parses an @INLINE chunk, then add the pdoResources call through the snippet modifier -->
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -53,6 +51,15 @@ You can specify the chunk body directly on the page. For example:
   &tpl=`@INLINE <p>[[+id]] - [[+pagetitle]]</p>`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@INLINE <p>[[+id]] - [[+pagetitle]]</p>',
+]}
+```
+
+:::
 
 This has a nuance: the parser processes all placeholders inside the chunk **before** the snippet call.
 
@@ -103,7 +110,7 @@ Keep this in mind when using INLINE chunks.
 
 MODX does not store regular chunks in files and requires database access. This is inconvenient for version control and slower.
 
-Since version 2.2 MODX [offers static elements for this](https://rtfm.modx.com/revolution/2.x/administering-your-site/upgrading-modx/upgrading-to-2.2.x#Upgradingto2.2.x-StaticElements), but in some cases direct file work is more convenient.
+Since version 2.2 MODX [offers static elements for this](https://docs.modx.com/current/en/building-sites/elements/static-elements), but in some cases direct file work is more convenient.
 
 pdoTools enables this with @FILE:
 
@@ -148,7 +155,7 @@ If empty template and selected records have field `template` with id or template
 ]]
 ```
 
-This is analogous to snippet [renderResources](https://rtfm.modx.com/extras/revo/renderresources).
+This is analogous to snippet [renderResources](https://docs.modx.com/current/en/extras/renderresources/index).
 
 When outputting template you can specify param set (as with snippets):
 
@@ -525,11 +532,16 @@ Read a placeholder that a snippet set in the same template with `$_modx->getPlac
 {'total' | placeholder}             {* the same *}
 ```
 
-<!-- MEDIA: diagram | nice | Order diagram: a snippet runs → sets a placeholder → getPlaceholder or the placeholder modifier sees the value, while $_pls (a snapshot taken at parse start) does not | no stand needed: Mermaid diagram from the three paragraphs above -->
+```mermaid
+flowchart LR
+  A[A snippet runs] --> B[Sets a placeholder]
+  B --> C["getPlaceholder / the placeholder modifier sees the value"]
+  D["$_pls — a snapshot taken at parse start"] -.->|"does not see"| C
+```
 
 #### Output snippets and chunks
 
-Variable `{$_modx}` is a small, safe MODX adapter: the `microMODX` class in 2.x ([source](https://github.com/bezumkin/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php)), and the `App` class (`ModxPro\PdoTools\Parsing\Fenom\Support\App`) in 3.x.
+Variable `{$_modx}` is a small, safe MODX adapter: the `microMODX` class in 2.x ([source](https://github.com/modx-pro/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php)), and the `App` class (`ModxPro\PdoTools\Parsing\Fenom\Support\App`) in 3.x.
 
 So snippets and chunks are called like this:
 
@@ -721,7 +733,7 @@ You can get and output resources without snippets:
 {/foreach}
 ```
 
-New methods are added periodically; see [source file](https://github.com/bezumkin/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php)
+New methods are added periodically; see [source file](https://github.com/modx-pro/pdoTools/blob/master/core/components/pdotools/model/pdotools/_micromodx.php)
 
 ### Modifiers
 
@@ -790,7 +802,76 @@ Cast a value with the matching PHP function.
 
 Currently available Fenom modifiers (synonyms in parentheses):
 
-<!-- MEDIA: table | nice | Index "Modifier | Synonyms | Group" before the list below: dates, strings, arrays, system; do not duplicate the examples | no stand needed: build from the names and synonyms in the list -->
+| Modifier | Synonyms | Group |
+|---|---|---|
+| `date_format` | — | Built-in modifiers |
+| `date` | — | Built-in modifiers |
+| `escape` | e | Built-in modifiers |
+| `unescape` | — | Built-in modifiers |
+| `truncate` | ellipsis | Built-in modifiers |
+| `strip` | — | Built-in modifiers |
+| `length` | len, strlen | Built-in modifiers |
+| `in` | — | Built-in modifiers |
+| `iterable` | — | Built-in modifiers |
+| `replace` | — | Built-in modifiers |
+| `ereplace` | — | Built-in modifiers |
+| `match` | — | Built-in modifiers |
+| `ematch` | — | Built-in modifiers |
+| `split` | — | Built-in modifiers |
+| `esplit` | — | Built-in modifiers |
+| `join` | — | Built-in modifiers |
+| `number` | number_format | Built-in modifiers |
+| `rand` | — | Built-in modifiers |
+| `md5, sha1, crc32` | — | Built-in modifiers |
+| `urldecode, urlencode, rawurldecode` | — | Built-in modifiers |
+| `base64_decode, base64_encode` | — | Built-in modifiers |
+| `json_encode` | toJSON | Built-in modifiers |
+| `json_decode` | fromJSON | Built-in modifiers |
+| `http_build_query` | — | Built-in modifiers |
+| `print_r` | — | Built-in modifiers |
+| `var_dump` | dump | Built-in modifiers |
+| `nl2br` | — | Built-in modifiers |
+| `lower` | low, lcase, lowercase, strtolower | Built-in modifiers |
+| `upper` | up, ucase, uppercase, strtoupper | Built-in modifiers |
+| `ucwords` | — | Built-in modifiers |
+| `ucfirst` | — | Built-in modifiers |
+| `htmlent` | htmlentities | Built-in modifiers |
+| `limit` | — | Built-in modifiers |
+| `esc` | tag | Built-in modifiers |
+| `notags` | striptags, stripTags, strip_tags | Built-in modifiers |
+| `stripmodxtags` | — | Built-in modifiers |
+| `cdata` | — | Built-in modifiers |
+| `reverse` | strrev | Built-in modifiers |
+| `wordwrap` | — | Built-in modifiers |
+| `wordwrapcut` | — | Built-in modifiers |
+| `fuzzydate` | — | Built-in modifiers |
+| `declension` | decl | Built-in modifiers |
+| `ismember` | memberof, mo | Built-in modifiers |
+| `isloggedin, isnotloggedin` | — | Built-in modifiers |
+| `url` | — | Built-in modifiers |
+| `lexicon` | — | Built-in modifiers |
+| `user` | userinfo | Built-in modifiers |
+| `resource` | — | Built-in modifiers |
+| `print` | — | Built-in modifiers |
+| `reset / end` | — | Built-in modifiers |
+| `setOption` | — | Built-in modifiers |
+| `config` | — | Built-in modifiers |
+| `option` | getOption | Built-in modifiers |
+| `setPlaceholder` | toPlaceholder | Built-in modifiers |
+| `placeholder` | fromPlaceholder | Built-in modifiers |
+| `cssToHead` | — | Built-in modifiers |
+| `htmlToHead` | — | Built-in modifiers |
+| `htmlToBottom` | — | Built-in modifiers |
+| `jsToHead` | — | Built-in modifiers |
+| `jsToBottom` | — | Built-in modifiers |
+| `preg_quote` | — | PCRE modifiers |
+| `preg_match` | — | PCRE modifiers |
+| `preg_get` | — | PCRE modifiers |
+| `preg_get_all` | — | PCRE modifiers |
+| `preg_grep` | — | PCRE modifiers |
+| `preg_replace` | — | PCRE modifiers |
+| `preg_filter` | — | PCRE modifiers |
+| `preg_split` | — | PCRE modifiers |
 
 - **date_format**: date formatting (via `strftime` in 2.x; in the 3.x bundle the format is automatically converted to `date()`). If variable empty, current time is used.
 

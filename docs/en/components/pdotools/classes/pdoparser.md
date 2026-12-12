@@ -45,9 +45,7 @@ The number after # is the resource id to pull data from. Simple tags are process
 
 ### Settings
 
-![Settings](https://file.modx.pro/files/0/9/0/0902b411c53ef2417f09a03828820b69.png)
-
-<!-- MEDIA: screenshot-admin | must | System settings screen of the pdotools namespace with pdotools_fenom_default, pdotools_fenom_parser, pdotools_fenom_php, pdotools_fenom_modx, pdotools_fenom_cache, pdotools_fenom_options; replace the external image with a local file, caption describes the visible keys | test stand manager on the current build: the list below names 3.1.1 keys the old screenshot does not have -->
+![Settings](/components/pdotools/screenshots/pdoparser-settings.png)
 
 - **pdotools_fenom_default** — enables Fenom syntax in all site chunks. Site pages additionally require **pdotools_fenom_parser**.
 - **pdotools_fenom_parser** — enables Fenom on site pages (resource content, templates). Off by default.

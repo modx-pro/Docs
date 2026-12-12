@@ -2,7 +2,7 @@
 
 Сниппет **pdoPage** выводит результаты других сниппетов с разбивкой на страницы.
 
-![pdoPage - 1](https://file.modx.pro/files/7/e/a/7ea43b037fac16e28073cca778602c68.png)
+![pdoPage - 1](/components/pdotools/screenshots/pdopage-1.jpg)
 
 Отличия от сниппета *getPage*:
 
@@ -14,9 +14,7 @@
 - По умолчанию работает со сниппетом *pdoResources*.
 - Работает через ajax.
 
-![pdoPage - 2](https://file.modx.pro/files/6/a/e/6aeef74bd91fda2a92600802289ac5e9.png)
-
-<!-- MEDIA: screenshot-front | must | пагинация pdoPage: обычная навигация и навигация с пропуском страниц | снять на тестовом стенде блок навигации и заменить оба внешних снимка локальными файлами docs/components/pdotools/screenshots/, подписи описывают видимое -->
+![pdoPage - 2](/components/pdotools/screenshots/pdopage-2.jpg)
 
 ## Параметры
 

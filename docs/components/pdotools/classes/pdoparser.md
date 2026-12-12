@@ -52,9 +52,7 @@
 
 ### Настройки
 
-![Настройки](https://file.modx.pro/files/0/9/0/0902b411c53ef2417f09a03828820b69.png)
-
-<!-- MEDIA: screenshot-admin | must | Экран системных настроек пространства pdotools с ключами pdotools_fenom_default, pdotools_fenom_parser, pdotools_fenom_php, pdotools_fenom_modx, pdotools_fenom_cache, pdotools_fenom_options; заменить внешний снимок локальным файлом, подпись описывает видимые ключи | панель управления тестового стенда на актуальной сборке: список ниже называет ключи 3.1.1, которых на старом снимке нет -->
+![Настройки](/components/pdotools/screenshots/pdoparser-settings.png)
 
 - **pdotools_fenom_default** включает обработку синтаксиса Fenom во всех чанках сайта. На страницах дополнительно нужна настройка **pdotools_fenom_parser**.
 - **pdotools_fenom_parser** включает обработку синтаксиса Fenom на страницах сайта. Обрабатывает контент ресурсов и шаблоны везде. По умолчанию отключено.

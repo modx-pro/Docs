@@ -4,7 +4,7 @@
 
 В первую очередь он нужен для различения страниц с постраничной навигацией.
 
-[![](https://file.modx.pro/files/5/7/d/57d52e8252998a06aa312fb6809e8fe6s.jpg)](https://file.modx.pro/files/5/7/d/57d52e8252998a06aa312fb6809e8fe6.png)
+![](/components/pdotools/screenshots/pdotitle-title.jpg)
 
 ## Параметры
 
@@ -31,9 +31,14 @@
 
 pdoTitle определяет параметр **&pageVarKey** в URL и добавляет в `title` номер страницы.
 
-<!-- MEDIA: output | nice | образец итогового заголовка `title`: обычная страница и вторая страница пагинации | взять с тестового стенда при параметре page в адресе -->
+Итоговый `title` выглядит так (синтетический пример; вторая строка — с параметром страницы в URL, суффикс «из» без числа — потому что сниппет не передаёт `[[+pageCount]]`):
 
-![](https://file.modx.pro/files/b/c/c/bcc933780544f16050d9fefd8bdd8c0a.png)
+```text
+Раздел / Новости
+Раздел / Новости / стр. 2 из
+```
+
+![](/components/pdotools/screenshots/pdotitle-pagination.jpg)
 
 При включённом **&ajaxMode** сниппета pdoPage и **&registerJs=1** заголовок меняется без перезагрузки страницы. При `&registerJs` по умолчанию (`0`) объект `pdoTitle` не выводится, и обновление не происходит.
 
@@ -41,9 +46,13 @@ pdoTitle определяет параметр **&pageVarKey** в URL и доб�
 
 Если в URL передан параметр **&queryVarKey**, сниппет вставит в тег чанк **&tplSearch** со значением `[[+query]]` (имя — по `&queryVarKey`).
 
-<!-- MEDIA: output | nice | образец итогового заголовка `title` при поиске с запросом | взять с тестового стенда при параметре query в адресе -->
+Итоговый `title` при поиске с запросом (синтетический пример; `[[+mse2_query]]` выставлен mSearch2):
 
-![](https://file.modx.pro/files/3/6/4/3649234d5f4e88426cc5ed528e713405.png)
+```text
+Поиск / «запрос»
+```
+
+![](/components/pdotools/screenshots/pdotitle-search.jpg)
 
 В шаблоне по умолчанию стоит `[[+mse2_query]]` — глобальный плейсхолдер [mSearch2](/components/msearch2/snippets/msearch2), если он выставлен. Сам pdoTitle передаёт значение как `[[+query]]` (по `&queryVarKey`).
 

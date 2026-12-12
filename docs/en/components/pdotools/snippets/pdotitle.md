@@ -4,7 +4,7 @@ Snippet outputs a formatted [title](http://htmlbook.ru/html/TITLE) tag: page nam
 
 Its main use is to distinguish paginated pages.
 
-[![](https://file.modx.pro/files/5/7/d/57d52e8252998a06aa312fb6809e8fe6s.jpg)](https://file.modx.pro/files/5/7/d/57d52e8252998a06aa312fb6809e8fe6.png)
+![](/components/pdotools/screenshots/pdotitle-title.jpg)
 
 ## Parameters
 
@@ -31,9 +31,14 @@ The snippet does not process pdoFetch selection parameters itself, but passes th
 
 When **&pageVarKey** is in URL, pdoTitle adds pagination to `title`.
 
-<!-- MEDIA: output | nice | sample final `title`: regular page and second pagination page | capture on the test site with the page param in the URL -->
+The final `title` looks like this (a synthetic example; the second line is with a page parameter in the URL, and the «of» suffix has no number because the snippet does not pass `[[+pageCount]]`):
 
-![](https://file.modx.pro/files/b/c/c/bcc933780544f16050d9fefd8bdd8c0a.png)
+```text
+Section / News
+Section / News / page 2 of
+```
+
+![](/components/pdotools/screenshots/pdotitle-pagination.jpg)
 
 With pdoPage **&ajaxMode** on and **&registerJs=1**, the title updates without a reload. With the default `&registerJs=0` the `pdoTitle` object is not output and no update happens.
 
@@ -41,9 +46,13 @@ With pdoPage **&ajaxMode** on and **&registerJs=1**, the title updates without a
 
 When **&queryVarKey** is in the URL, the snippet inserts the **&tplSearch** chunk into the tag, passing the value as `[[+query]]` (named by `&queryVarKey`).
 
-<!-- MEDIA: output | nice | sample final `title` for a search query | capture on the test site with the query param in the URL -->
+The final `title` for a search query (a synthetic example; `[[+mse2_query]]` is set by mSearch2):
 
-![](https://file.modx.pro/files/3/6/4/3649234d5f4e88426cc5ed528e713405.png)
+```text
+Search / «query»
+```
+
+![](/components/pdotools/screenshots/pdotitle-search.jpg)
 
 The default template contains `[[+mse2_query]]` — a global placeholder from [mSearch2](/en/components/msearch2/snippets/msearch2) if set; pdoTitle itself passes the value as `[[+query]]` (by `&queryVarKey`).
 

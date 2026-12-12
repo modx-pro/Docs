@@ -2,7 +2,7 @@
 
 Snippet outputs site document archive grouped by year, month and day.
 
-[![](https://file.modx.pro/files/d/e/f/def118c83e28abc62f41e094f9f337f6s.jpg)](https://file.modx.pro/files/d/e/f/def118c83e28abc62f41e094f9f337f6.png)
+![](/components/pdotools/screenshots/pdoarchive.png)
 
 ## Chunks
 

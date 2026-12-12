@@ -2,7 +2,7 @@
 
 Snippet for building breadcrumb navigation.
 
-Replaces [BreadCrumb](http://rtfm.modx.com/extras/revo/breadcrumb). Works with documents from any context and accepts resource selection conditions.
+Replaces [BreadCrumb](https://docs.modx.com/current/en/extras/breadcrumb). Works with documents from any context and accepts resource selection conditions.
 
 ## Parameters
 
@@ -146,4 +146,4 @@ This example assumes a Fenom stand: JSON validity depends on field values (`{$li
 
 [Breadcrumb generation in search results](https://modx.pro/search?query=pdotools) (mSearch2):
 
-![Demo](https://file.modx.pro/files/a/f/4/af4033fffb71ad040e3ff2f6c01d9bf5.png)
+![Demo](/components/pdotools/screenshots/pdocrumbs-demo.jpg)

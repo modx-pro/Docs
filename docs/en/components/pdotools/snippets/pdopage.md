@@ -2,7 +2,7 @@
 
 Snippet **pdoPage** paginates the output of other snippets.
 
-![pdoPage - 1](https://file.modx.pro/files/7/e/a/7ea43b037fac16e28073cca778602c68.png)
+![pdoPage - 1](/components/pdotools/screenshots/pdopage-1.jpg)
 
 It differs from *getPage* in several ways:
 
@@ -14,9 +14,7 @@ It differs from *getPage* in several ways:
 - Works with *pdoResources* by default.
 - Ajax support.
 
-![pdoPage - 2](https://file.modx.pro/files/6/a/e/6aeef74bd91fda2a92600802289ac5e9.png)
-
-<!-- MEDIA: screenshot-front | must | pdoPage pagination: regular navigation and navigation with page gaps | shoot the pagination block on the test stand and replace both external images with local files in docs/components/pdotools/screenshots/, captions describe what is visible -->
+![pdoPage - 2](/components/pdotools/screenshots/pdopage-2.jpg)
 
 ## Parameters
 
