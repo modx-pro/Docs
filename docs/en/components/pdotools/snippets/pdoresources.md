@@ -93,6 +93,17 @@ Child resources of document with id 1:
 
 With an extra field **image**:
 
+::: code-group
+
+```fenom
+{'pdoResources' | snippet : [
+  'parents' => 1,
+  'depth' => 0,
+  'tpl' => 'ListRowTpl',
+  'includeTVs' => 'image',
+]}
+```
+
 ```modx
 [[pdoResources?
   &parents=`1`
@@ -102,7 +113,22 @@ With an extra field **image**:
 ]]
 ```
 
+:::
+
 To output resources in the same order as in **&resources**:
+
+::: code-group
+
+```fenom
+{'pdoResources' | snippet : [
+  'parents' => 0,
+  'resources' => '213,34,58,290',
+  'sortby' => '',
+  'sortdir' => 'ASC',
+  'tpl' => 'ListRowTpl',
+  'includeTVs' => 'image',
+]}
+```
 
 ```modx
 [[pdoResources?
@@ -115,6 +141,8 @@ To output resources in the same order as in **&resources**:
 ]]
 ```
 
+:::
+
 In chunk **ListRowTpl** the image field is available as `[[+tv.image]]`.
 
 ## Additional info
@@ -123,8 +151,18 @@ A common mistake when migrating chunks from [getResources](https://docs.modx.com
 
 Resource dates are stored as timestamps. pdoTools queries the database directly without creating resource objects: the chunk receives a timestamp that needs no extra processing. Apply the **date** modifier directly:
 
+::: code-group
+
 ```modx
 [[+publishedon:date=`%d.%m.%Y`]]
 or
 [[+createdon:date=`%Y-%m-%d`]]
 ```
+
+```fenom
+{$publishedon | date_format:"%d.%m.%Y"}
+or
+{$createdon | date_format:"%Y-%m-%d"}
+```
+
+:::

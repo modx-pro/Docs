@@ -186,6 +186,8 @@ $pdo->setConfig(array(
 
 Выбираем ресурсы и прикрепляем к каждому первую картинку галереи вместе с превьюшкой **120х90**:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -211,6 +213,34 @@ $pdo->setConfig(array(
   &sortdir=`ASC`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'class' => 'modResource',
+  'loadModels' => 'ms2gallery',
+  'leftJoin' => [
+    'Image' => [
+      'class' => 'msResourceFile',
+      'on' => 'modResource.id = Image.resource_id AND Image.parent = 0',
+    ],
+    'Thumb' => [
+      'class' => 'msResourceFile',
+      'on' => "Image.id = Thumb.parent AND Thumb.path LIKE '%120x90%'",
+    ],
+  ],
+  'select' => [
+    'modResource' => '*',
+    'Image' => 'Image.url as image',
+    'Thumb' => 'Thumb.url as thumb',
+  ],
+  'showLog' => 1,
+  'sortby' => 'id',
+  'sortdir' => 'ASC',
+]}
+```
+
+:::
 
 Здесь одна таблица `msResourceFile` присоединяется дважды: как `Image` и как `Thumb`. `msResourceFile` - не родной класс MODX, о чём говорит префикс **ms** вместо **mod**, поэтому нужно подключить модель **ms2gallery**.
 
@@ -247,6 +277,8 @@ $pdo->setConfig(array(
 
 Последний пример с той же галереей. Выберем все большие картинки с превьюшками 120х90 и названиями ресурсов к ним:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &class=`msResourceFile`
@@ -274,6 +306,36 @@ $pdo->setConfig(array(
   &sortdir=`ASC`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'class' => 'msResourceFile',
+  'loadModels' => 'ms2gallery',
+  'where' => [
+    'msResourceFile.parent' => 0,
+  ],
+  'leftJoin' => [
+    'Resource' => [
+      'class' => 'modResource',
+      'on' => 'msResourceFile.resource_id = Resource.id',
+    ],
+    'Thumb' => [
+      'class' => 'msResourceFile',
+      'on' => "msResourceFile.id = Thumb.parent AND Thumb.path LIKE '%120x90%'",
+    ],
+  ],
+  'select' => [
+    'msResourceFile' => '*',
+    'Resource' => 'pagetitle',
+    'Thumb' => 'Thumb.url as thumb',
+  ],
+  'showLog' => 1,
+  'sortby' => 'id',
+  'sortdir' => 'ASC',
+]}
+```
+
+:::
 
 Получаем все картинки, к свойствам которых добавлено поле pagetitle от ресурса, и thumb с адресом превьюшки.
 
@@ -307,6 +369,8 @@ $pdo->setConfig(array(
 
 Обычно группировка нужна для подсчёта количества правых строк. Например, выведем количество больших картинок галереи для каждого ресурса:
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -328,6 +392,30 @@ $pdo->setConfig(array(
   &sortdir=`ASC`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'class' => 'modResource',
+  'loadModels' => 'ms2gallery',
+  'leftJoin' => [
+    'Image' => [
+      'class' => 'msResourceFile',
+      'on' => 'modResource.id = Image.resource_id AND Image.parent = 0',
+    ],
+  ],
+  'select' => [
+    'modResource' => '*',
+    'Image' => 'COUNT(Image.id) as images',
+  ],
+  'groupby' => 'modResource.id',
+  'showLog' => 1,
+  'sortby' => 'id',
+  'sortdir' => 'ASC',
+]}
+```
+
+:::
 
 Если не добавить группировку по modResource.id, MySQL решит, что мы считаем общее количество картинок для всех строк, и вернёт ровно один результат. Это стандартное поведение SQL; на конкретном сервере проверяйте по логу.
 

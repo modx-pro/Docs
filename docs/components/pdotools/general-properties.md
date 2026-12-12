@@ -177,6 +177,8 @@
 
 **@INLINE** или **@CODE**. В качестве шаблона используется код после этого префикса.
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -184,11 +186,22 @@
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@INLINE <li>{$pagetitle}</li>',
+]}
+```
+
+:::
+
 В INLINE-чанках не используйте сниппеты, другие чанки и фильтры вывода в обычных тегах: парсер MODX обработает их **в первую очередь**, и сниппет получит не тот код, который вы ожидали.
 
 ::: v-pre
 Поэтому в INLINE-чанках заменяйте `[[+]]` на `{{+}}`: такие теги MODX пропускает, а pdoTools конвертирует их при работе. Теги MODX тоже можно использовать, если в чанк нужны уже обработанные данные. Например:
 :::
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -198,9 +211,21 @@
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tplFirst' => '@INLINE Текущая страница: {$_modx->resource.pagetitle}',
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle}<p>',
+]}
+```
+
+:::
+
 **@FILE**. Используется содержимое файла вместо чанка из базы данных. Путь к файлу задаёт системная настройка **pdotools_elements_path**.
 
 Имя файла должно быть с расширением из настройки `pdotools_file_chunk_extensions` (по умолчанию `.tpl`/`.html`; список может отличаться на конкретном сайте).
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -208,7 +233,17 @@
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'tpl' => '@FILE fileBasedRow.tpl',
+]}
+```
+
+:::
+
 **@TEMPLATE**. Идентификатор или имя шаблона. Если пусто, каждый ресурс использует собственный шаблон.
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -216,7 +251,17 @@
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'tpl' => '@TEMPLATE 10',
+]}
+```
+
+:::
+
 **@CHUNK**. То же, что указание имени чанка без префикса. Сохранён для совместимости со сторонними сниппетами.
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -228,11 +273,25 @@
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'tpl' => '@CHUNK tpl.Resource.row',
+]}
+
+{'!pdoResources' | snippet : [
+  'tpl' => 'tpl.Resource.row',
+]}
+```
+
+:::
+
 Подробнее о pdoParser см. [в соответствующем разделе](/components/pdotools/parser).
 
 ## Возвращаемые значения
 
 pdoTools возвращает данные в разных видах в зависимости от параметра `&return`. Сниппеты используют это в основном для внутренних нужд. `&return` можно указать и в **pdoResources**:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -240,6 +299,15 @@ pdoTools возвращает данные в разных видах в зав�
   &return=`json`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'return' => 'json',
+]}
+```
+
+:::
 
 - **chunks**: оформленные чанки (по умолчанию).
 - **sql**: подготовленный сырой SQL для отладки. Запрос не выполняется, выводится только SQL.

@@ -157,6 +157,21 @@ flowchart TD
 
 С версии **1.10** pdoPage загружает страницы через ajax. Оберните вызов в разметку:
 
+::: code-group
+
+```fenom
+<div id="pdopage">
+  <div class="rows">
+    {'!pdoPage' | snippet : [
+      'parents' => 0,
+      'ajaxMode' => 'default',
+    ]}
+  </div>
+
+  {$_modx->getPlaceholder('page.nav')}
+</div>
+```
+
 ```modx
 <div id="pdopage">
   <div class="rows">
@@ -169,6 +184,8 @@ flowchart TD
   [[!+page.nav]]
 </div>
 ```
+
+:::
 
 По умолчанию `[[+page.nav]]` содержит блок `<ul class="pagination">`.
 
@@ -184,6 +201,21 @@ flowchart TD
 
 Разместите блок вверху:
 
+::: code-group
+
+```fenom
+<div id="pdopage">
+  {$_modx->getPlaceholder('page.nav')}
+  <div class="rows">
+    {'!pdoPage' | snippet : [
+      'parents' => 0,
+      'ajaxMode' => 'button',
+      'limit' => 5,
+    ]}
+  </div>
+</div>
+```
+
 ```modx
 <div id="pdopage">
   [[!+page.nav]]
@@ -197,6 +229,8 @@ flowchart TD
 </div>
 ```
 
+:::
+
 Используются те же селекторы плюс **ajaxElemMore** (по умолчанию `#pdopage .btn-more`). Шаблон кнопки задаёт **ajaxTplMore**: он должен включать селектор, указанный в **&ajaxElemMore**.
 
 При нажатии на кнопку загружаются &limit элементов и добавляются в конец блока результатов. Если больше загружать нечего, кнопка скрывается.
@@ -207,6 +241,20 @@ flowchart TD
 ### Загрузка при прокрутке
 
 Отличие от режима button: кнопки нет. Страницы загружаются автоматически при прокрутке.
+
+::: code-group
+
+```fenom
+<div id="pdopage">
+  {$_modx->getPlaceholder('page.nav')}
+  <div class="rows">
+    {'!pdoPage' | snippet : [
+      'parents' => 0,
+      'ajaxMode' => 'scroll',
+    ]}
+  </div>
+</div>
+```
 
 ```modx
 <div id="pdopage">
@@ -219,6 +267,8 @@ flowchart TD
   </div>
 </div>
 ```
+
+:::
 
 ### History API
 
@@ -270,6 +320,17 @@ $(document).on('pdopage_load', function (e, config, response) {
 
 Пример:
 
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'parents' => 0,
+  'pageLinkScheme' => '/[[+pageVarKey]]-[[+page]]',
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
 ```modx
 [[!pdoPage?
   &parents=`0`
@@ -278,6 +339,8 @@ $(document).on('pdopage_load', function (e, config, response) {
 
 [[!+page.nav]]
 ```
+
+:::
 
 Ссылки будут выглядеть так:
 
@@ -351,6 +414,17 @@ if ($modx->event->name == 'OnPageNotFound') {
 
 Все опубликованные неудалённые документы сайта:
 
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
 ```modx
 [[!pdoPage?
   &tpl=`@INLINE <p>[[+idx]] <a href="/[[+uri]]">[[+pagetitle]]</a></p>`
@@ -360,7 +434,21 @@ if ($modx->event->name == 'OnPageNotFound') {
 [[!+page.nav]]
 ```
 
+:::
+
 Навигация с пропуском страниц. Продвинутый режим действует, только пока число страниц больше `pageLimit`; иначе работает обычная навигация.
+
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+  'pageLimit' => 7,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
 
 ```modx
 [[!pdoPage?
@@ -372,7 +460,23 @@ if ($modx->event->name == 'OnPageNotFound') {
 [[!+page.nav]]
 ```
 
+:::
+
 Кэш на 30 минут:
+
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+  'pageLimit' => 7,
+  'cache' => 1,
+  'cacheTime' => 1800,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
 
 ```modx
 [[!pdoPage?
@@ -386,7 +490,24 @@ if ($modx->event->name == 'OnPageNotFound') {
 [[!+page.nav]]
 ```
 
+:::
+
 Максимальный лимит выборки. Какой бы limit ни указал пользователь в URL, на странице будет не больше 10 результатов.
+
+::: code-group
+
+```fenom
+{'!pdoPage' | snippet : [
+  'tpl' => '@INLINE <p>{$idx} <a href="/{$uri}">{$pagetitle}</a></p>',
+  'parents' => 0,
+  'pageLimit' => 7,
+  'cache' => 1,
+  'cacheTime' => 1800,
+  'maxLimit' => 10,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
 
 ```modx
 [[!pdoPage?
@@ -400,3 +521,5 @@ if ($modx->event->name == 'OnPageNotFound') {
 
 [[!+page.nav]]
 ```
+
+:::

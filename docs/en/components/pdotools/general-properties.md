@@ -174,6 +174,8 @@ Chunks can use one of these prefixes:
 
 **@INLINE** or **@CODE**. The template is the code after this prefix.
 
+::: code-group
+
 ```modx
 [[!pdoResources?
   &parents=`0`
@@ -181,11 +183,22 @@ Chunks can use one of these prefixes:
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tpl' => '@INLINE <li>{$pagetitle}</li>',
+]}
+```
+
+:::
+
 Do not use snippets, other chunks, or output filters in the usual MODX tags inside INLINE chunks. The parser processes them **first**, so the snippet receives the wrong content.
 
 ::: v-pre
 Use `{{+}}` instead of `[[+]]` in INLINE chunks. MODX leaves these tags as-is. pdoTools converts them during processing. You can still use MODX tags when the chunk needs already-processed content. For example:
 :::
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -195,7 +208,19 @@ Use `{{+}}` instead of `[[+]]` in INLINE chunks. MODX leaves these tags as-is. p
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'tplFirst' => '@INLINE Current page: {$_modx->resource.pagetitle}',
+  'tpl' => '@INLINE <p>{$id} - {$pagetitle}<p>',
+]}
+```
+
+:::
+
 **@FILE**. Use file contents instead of a chunk from the database. Path is from system setting **pdotools_elements_path**. File extensions come from the `pdotools_file_chunk_extensions` setting (default `.tpl`/`.html`; the list may differ on a specific site).
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -203,7 +228,17 @@ Use `{{+}}` instead of `[[+]]` in INLINE chunks. MODX leaves these tags as-is. p
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'tpl' => '@FILE fileBasedRow.tpl',
+]}
+```
+
+:::
+
 **@TEMPLATE**. Template id or name. If empty, each resource uses its own template.
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -211,7 +246,17 @@ Use `{{+}}` instead of `[[+]]` in INLINE chunks. MODX leaves these tags as-is. p
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'tpl' => '@TEMPLATE 10',
+]}
+```
+
+:::
+
 **@CHUNK**. Same as specifying a chunk name; kept for compatibility with third-party snippets.
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -223,11 +268,25 @@ Use `{{+}}` instead of `[[+]]` in INLINE chunks. MODX leaves these tags as-is. p
 ]]
 ```
 
+```fenom
+{'!pdoResources' | snippet : [
+  'tpl' => '@CHUNK tpl.Resource.row',
+]}
+
+{'!pdoResources' | snippet : [
+  'tpl' => 'tpl.Resource.row',
+]}
+```
+
+:::
+
 More in the [pdoParser section](/en/components/pdotools/parser).
 
 ## Return values
 
 pdoTools returns data in different forms via **&return**. Snippets use this mainly for their own needs. You can also set **&return** in **pdoResources**:
+
+::: code-group
 
 ```modx
 [[!pdoResources?
@@ -235,6 +294,15 @@ pdoTools returns data in different forms via **&return**. Snippets use this main
   &return=`json`
 ]]
 ```
+
+```fenom
+{'!pdoResources' | snippet : [
+  'parents' => 0,
+  'return' => 'json',
+]}
+```
+
+:::
 
 - **chunks**: formatted chunks (default).
 - **sql**: prepared raw SQL for debugging. The query is not executed. Only the SQL is printed.

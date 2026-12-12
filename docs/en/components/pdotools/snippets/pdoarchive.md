@@ -103,6 +103,8 @@ Basic call:
 
 Via pdoPage:
 
+::: code-group
+
 ```modx
 [[!pdoPage?
   &element=`pdoArchive`
@@ -112,7 +114,20 @@ Via pdoPage:
 [[!+page.nav]]
 ```
 
+```fenom
+{'!pdoPage' | snippet : [
+  'element' => 'pdoArchive',
+  'parents' => 0,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
+:::
+
 Ticket output example (as in page header image):
+
+::: code-group
 
 ```modx
 [[!pdoPage?
@@ -138,5 +153,27 @@ Ticket output example (as in page header image):
   }`
 ]]
 ```
+
+```fenom
+{'!pdoPage' | snippet : [
+  'element' => 'pdoArchive',
+  'parents' => 0,
+  'limit' => 1000,
+  'maxLimit' => 1000,
+  'scheme' => 'uri',
+  'sortby' => 'publishedon',
+  'dateField' => 'publishedon',
+  'where' => '{"class_key":"Ticket"}',
+  'tplYear' => '',
+  'tplMonth' => '@INLINE <h4>{$month_name} {$year} <sup>({$count})</sup></h4><ul>{$wrapper}</ul>',
+  'tpl' => '@INLINE <li>{$date} <a href="{$link}">{$menutitle}</a> / <small>{$section}</small></li>',
+  'leftJoin' => '{"Parent":{"class":"modResource"}}',
+  'select' => '{"modResource":"*","Parent":"Parent.pagetitle as section"}',
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
+:::
 
 The example above is illustrative: a `leftJoin` without an `on` condition and the `class_key` value for Ticket depend on the MODX line and the installed Tickets package — verify on a live site.

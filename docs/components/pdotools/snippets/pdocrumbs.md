@@ -76,13 +76,34 @@
 
 Генерация с ограничением по количеству пунктов:
 
+::: code-group
+
+```fenom
+{'pdoCrumbs' | snippet : [
+  'limit' => 2,
+]}
+```
+
 ```modx
 [[pdoCrumbs?
   &limit=`2`
 ]]
 ```
 
+:::
+
 Вызов из pdoResources в чанке:
+
+::: code-group
+
+```fenom
+<h3>{$pagetitle}</h3>
+<p>{$introtext}</p>
+{'pdoCrumbs' | snippet : [
+  'to' => $id,
+  'showCurrent' => 0,
+]}
+```
 
 ```modx
 <h3>[[+pagetitle]]</h3>
@@ -93,9 +114,13 @@
 ]]
 ```
 
+:::
+
 Генерация микроразметки [Schema.org](http://Schema.org) в формате JSON-LD.
 
-Пример рассчитан на стенд с Fenom: валидность JSON зависит от значений полей (`{$link}`, `{$menutitle}`), проверяйте на своих данных.
+Валидность JSON зависит от значений полей (`{$link}`, `{$menutitle}` в Fenom и `[[+link]]`, `[[+menutitle]]` в MODX), проверяйте на своих данных.
+
+::: code-group
 
 ```fenom
 {'!pdoCrumbs' | snippet : [
@@ -141,6 +166,53 @@
   ',
 ]}
 ```
+
+```modx
+[[!pdoCrumbs?
+  &showHome=`1`
+  &tplWrapper=`@INLINE
+    <script type="application/ld+json">
+      {
+        "@context": "http://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [ [[+output]] ]
+      }
+    </script>
+  `
+  &tplHome=`@INLINE
+    {
+      "@type": "ListItem",
+      "position": [[+idx]],
+      "item": {
+        "@id": "[[+link]]",
+        "name": "[[+menutitle]]"
+      }
+    },
+  `
+  &tplCurrent=`@INLINE
+    {
+      "@type": "ListItem",
+      "position": [[+idx]],
+      "item": {
+        "@id": "[[+link]]",
+        "name": "[[+menutitle]]"
+      }
+    }
+  `
+  &tpl=`@INLINE
+    {
+      "@type": "ListItem",
+      "position": [[+idx]],
+      "item": {
+        "@id": "[[+link]]",
+        "name": "[[+menutitle]]"
+      }
+    },
+  `
+]]
+```
+
+:::
 
 ## Демо
 

@@ -127,6 +127,16 @@ Boolean flags as `0` / `1` in menu item chunks. Existing `tpl*` chunks still app
 
 Example:
 
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => 0,
+  'level' => 1,
+  'tpl' => '@INLINE <li {$classes} data-first="{$isFirst}" data-active="{$isActive}"><a href="{$link}">{$menutitle}</a></li>',
+]}
+```
+
 ```modx
 [[pdoMenu?
   &parents=`0`
@@ -134,6 +144,8 @@ Example:
   &tpl=`@INLINE <li [[+classes]] data-first="[[+isFirst]]" data-active="[[+isActive]]"><a href="[[+link]]">[[+menutitle]]</a></li>`
 ]]
 ```
+
+:::
 
 ## Examples
 
@@ -159,6 +171,16 @@ Menu from the site root, one level:
 
 Menu with excluded parents and a permission check:
 
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => '-10,-15',
+  'level' => 2,
+  'checkPermissions' => 'load,list,view',
+]}
+```
+
 ```modx
 [[pdoMenu?
   &parents=`-10,-15`
@@ -167,7 +189,18 @@ Menu with excluded parents and a permission check:
 ]]
 ```
 
+:::
+
 Menu from two parents with root nodes:
+
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => '10,15',
+  'displayStart' => 1,
+]}
+```
 
 ```modx
 [[pdoMenu?
@@ -176,7 +209,21 @@ Menu from two parents with root nodes:
 ]]
 ```
 
+:::
+
 Two menu levels with child counts:
+
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => 0,
+  'level' => 2,
+  'tplInner' => '@INLINE {$wrapper}',
+  'tplParentRow' => '@INLINE <li {$classes}><a href="{$link}" {$attributes}>{$menutitle}</a> ({$children})</li>{$wrapper}',
+  'countChildren' => 1,
+]}
+```
 
 ```modx
 [[pdoMenu?
@@ -187,3 +234,5 @@ Two menu levels with child counts:
   &countChildren=`1`
 ]]
 ```
+
+:::

@@ -91,6 +91,17 @@
 
 С дополнительным полем `image`:
 
+::: code-group
+
+```fenom
+{'pdoResources' | snippet : [
+  'parents' => 1,
+  'depth' => 0,
+  'tpl' => 'ListRowTpl',
+  'includeTVs' => 'image',
+]}
+```
+
 ```modx
 [[pdoResources?
   &parents=`1`
@@ -100,7 +111,22 @@
 ]]
 ```
 
+:::
+
 Если нужно вывести элементы в том порядке, в котором они объявлены в **&resources**:
+
+::: code-group
+
+```fenom
+{'pdoResources' | snippet : [
+  'parents' => 0,
+  'resources' => '213,34,58,290',
+  'sortby' => '',
+  'sortdir' => 'ASC',
+  'tpl' => 'ListRowTpl',
+  'includeTVs' => 'image',
+]}
+```
 
 ```modx
 [[pdoResources?
@@ -113,6 +139,8 @@
 ]]
 ```
 
+:::
+
 В чанке **ListRowTpl** это поле доступно как `[[+tv.image]]`.
 
 ## Дополнительная информация
@@ -122,8 +150,18 @@
 Даты ресурсов хранятся в виде timestamp. pdoTools работает напрямую с базой данных без создания объектов ресурсов: в чанк приходит timestamp без дополнительной обработки.
 Модификатор **date** можно применять к значениям сразу:
 
+::: code-group
+
 ```modx
 [[+publishedon:date=`%d.%m.%Y`]]
 или
 [[+createdon:date=`%Y-%m-%d`]]
 ```
+
+```fenom
+{$publishedon | date_format:"%d.%m.%Y"}
+или
+{$createdon | date_format:"%Y-%m-%d"}
+```
+
+:::

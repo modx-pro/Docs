@@ -103,6 +103,8 @@ flowchart TD
 
 Вызов через pdoPage:
 
+::: code-group
+
 ```modx
 [[!pdoPage?
   &element=`pdoArchive`
@@ -112,7 +114,20 @@ flowchart TD
 [[!+page.nav]]
 ```
 
+```fenom
+{'!pdoPage' | snippet : [
+  'element' => 'pdoArchive',
+  'parents' => 0,
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
+:::
+
 Пример вывода тикетов, как на картинке в начале страницы:
+
+::: code-group
 
 ```modx
 [[!pdoPage?
@@ -138,5 +153,27 @@ flowchart TD
   }`
 ]]
 ```
+
+```fenom
+{'!pdoPage' | snippet : [
+  'element' => 'pdoArchive',
+  'parents' => 0,
+  'limit' => 1000,
+  'maxLimit' => 1000,
+  'scheme' => 'uri',
+  'sortby' => 'publishedon',
+  'dateField' => 'publishedon',
+  'where' => '{"class_key":"Ticket"}',
+  'tplYear' => '',
+  'tplMonth' => '@INLINE <h4>{$month_name} {$year} <sup>({$count})</sup></h4><ul>{$wrapper}</ul>',
+  'tpl' => '@INLINE <li>{$date} <a href="{$link}">{$menutitle}</a> / <small>{$section}</small></li>',
+  'leftJoin' => '{"Parent":{"class":"modResource"}}',
+  'select' => '{"modResource":"*","Parent":"Parent.pagetitle as section"}',
+]}
+
+{$_modx->getPlaceholder('page.nav')}
+```
+
+:::
 
 Пример выше иллюстративный: `leftJoin` без условия `on` и значение `class_key` для Ticket зависят от линии MODX и установленного пакета Tickets. Проверяйте на стенде.

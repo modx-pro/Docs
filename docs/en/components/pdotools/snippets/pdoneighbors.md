@@ -38,11 +38,21 @@ Note on `&parents`: the string form is parsed by the snippet — the current res
 
 By default, neighbors follow the resource tree (`menuindex`):
 
+::: code-group
+
 ```modx
 [[pdoNeighbors]]
 ```
 
+```fenom
+{'pdoNeighbors' | snippet}
+```
+
+:::
+
 By default, neighbors are selected from the current document, but another id can be set:
+
+::: code-group
 
 ```modx
 [[pdoNeighbors?
@@ -50,7 +60,17 @@ By default, neighbors are selected from the current document, but another id can
 ]]
 ```
 
+```fenom
+{'pdoNeighbors' | snippet : [
+  'id' => 55,
+]}
+```
+
+:::
+
 Links to neighboring news (sorted by publish date):
+
+::: code-group
 
 ```modx
 [[pdoNeighbors?
@@ -59,7 +79,30 @@ Links to neighboring news (sorted by publish date):
 ]]
 ```
 
-Neighboring products with thumbnail. The snippet always works with `modResource`: the `'snippet' => 'msProducts'` key in the example is ignored, and the selection is customized through `leftJoin`, with filters and order set by the common `&where`, `&parents`, `&sortby` and `&sortdir`. The example is illustrative: the `chunks/product/item_prev.tpl` chunk file is not in the package, the `small` preview appears only with MiniShop3 data on a live site, and `{$prev}` in the wrapper requires Fenom.
+```fenom
+{'pdoNeighbors' | snippet : [
+  'sortby' => 'publishedon',
+  'sortdir' => 'asc',
+]}
+```
+
+:::
+
+Neighboring products with thumbnail. The snippet always works with `modResource`: the `'snippet' => 'msProducts'` key in the example is ignored, and the selection is customized through `leftJoin`, with filters and order set by the common `&where`, `&parents`, `&sortby` and `&sortdir`. The example is illustrative: the `chunks/product/item_prev.tpl` chunk file is not in the package, the `small` preview appears only with MiniShop3 data on a live site, and in Fenom the wrapper uses `{$prev}`, in MODX it uses `[[+prev]]`.
+
+::: code-group
+
+```modx
+[[!pdoNeighbors?
+  &snippet=`msProducts`
+  &sortby=`publishedon`
+  &sortdir=`ASC`
+  &leftJoin=`{ "thumbs": { "class":"msProductData","alias":"thumbs", "on": "thumbs.id = modResource.id" }}`
+  &select=`{ "thumbs":"thumbs.thumb as small" }`
+  &tplWrapper=`@INLINE [[+prev]]`
+  &tplPrev=`@FILE chunks/product/item_prev.tpl`
+]]
+```
 
 ```fenom
 {'!pdoNeighbors' | snippet: [
@@ -72,5 +115,7 @@ Neighboring products with thumbnail. The snippet always works with `modResource`
   'tplPrev' => '@FILE chunks/product/item_prev.tpl',
 ]}
 ```
+
+:::
 
 ![](/components/pdotools/screenshots/pdoneighbors.jpg)

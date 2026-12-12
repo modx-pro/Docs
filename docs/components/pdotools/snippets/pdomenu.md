@@ -125,6 +125,16 @@ pdoMenu принимает [общие параметры pdoTools](/components/
 
 Пример:
 
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => 0,
+  'level' => 1,
+  'tpl' => '@INLINE <li {$classes} data-first="{$isFirst}" data-active="{$isActive}"><a href="{$link}">{$menutitle}</a></li>',
+]}
+```
+
 ```modx
 [[pdoMenu?
   &parents=`0`
@@ -132,6 +142,8 @@ pdoMenu принимает [общие параметры pdoTools](/components/
   &tpl=`@INLINE <li [[+classes]] data-first="[[+isFirst]]" data-active="[[+isActive]]"><a href="[[+link]]">[[+menutitle]]</a></li>`
 ]]
 ```
+
+:::
 
 ## Примеры
 
@@ -157,6 +169,16 @@ pdoMenu принимает [общие параметры pdoTools](/components/
 
 Меню с исключёнными родителями и проверкой разрешений пользователя:
 
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => '-10,-15',
+  'level' => 2,
+  'checkPermissions' => 'load,list,view',
+]}
+```
+
 ```modx
 [[pdoMenu?
   &parents=`-10,-15`
@@ -165,7 +187,18 @@ pdoMenu принимает [общие параметры pdoTools](/components/
 ]]
 ```
 
+:::
+
 Меню из двух родителей с показом корневых узлов:
+
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => '10,15',
+  'displayStart' => 1,
+]}
+```
 
 ```modx
 [[pdoMenu?
@@ -174,7 +207,21 @@ pdoMenu принимает [общие параметры pdoTools](/components/
 ]]
 ```
 
+:::
+
 Два уровня меню с подсчётом вложенных ресурсов:
+
+::: code-group
+
+```fenom
+{'pdoMenu' | snippet : [
+  'parents' => 0,
+  'level' => 2,
+  'tplInner' => '@INLINE {$wrapper}',
+  'tplParentRow' => '@INLINE <li {$classes}><a href="{$link}" {$attributes}>{$menutitle}</a> ({$children})</li>{$wrapper}',
+  'countChildren' => 1,
+]}
+```
 
 ```modx
 [[pdoMenu?
@@ -185,3 +232,5 @@ pdoMenu принимает [общие параметры pdoTools](/components/
   &countChildren=`1`
 ]]
 ```
+
+:::
