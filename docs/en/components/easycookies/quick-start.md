@@ -40,7 +40,7 @@ Tick "Show on the site" in the "Profile" card and click "Save" (or press `Ctrl+S
 
 ## "Cookie settings" link
 
-Visitors must be able to change their mind. Put a link that opens the preferences window into the site footer:
+Visitors must be able to change their mind. A new compliant banner has a "Cookie settings" button in the corner of the page; in profiles created before version 1.1 you switch it on in the "Look" card. Instead of it or together with it, put a link that opens the preferences window into the site footer:
 
 ```html
 <a href="#" data-cc="show-preferencesModal">Cookie settings</a>
@@ -54,4 +54,4 @@ Open the site in a private window: the banner shows on the first visit. The visi
 
 ![Cookie preferences window on the site](/components/easycookies/screenshots/site-preferences.png)
 
-Next: [Output on the site](/en/components/easycookies/output), [Consent log](/en/components/easycookies/consent-log).
+Next: [Output on the site](/en/components/easycookies/output), [Consent log](/en/components/easycookies/consent-log), [152-FZ](/en/components/easycookies/152fz).

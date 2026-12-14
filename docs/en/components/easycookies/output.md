@@ -29,13 +29,13 @@ If automatic output is off or a page needs another profile, call the snippet in 
 ::: code-group
 
 ```modx
-[[EasyCookies]]
-[[EasyCookies? &profile=`Cookie consent`]]
+[[!EasyCookies]]
+[[!EasyCookies? &profile=`Cookie consent`]]
 ```
 
 ```fenom
-{'EasyCookies' | snippet}
-{'EasyCookies' | snippet : ['profile' => 'Cookie consent']}
+{'!EasyCookies' | snippet}
+{'!EasyCookies' | snippet : ['profile' => 'Cookie consent']}
 ```
 
 :::
@@ -45,6 +45,12 @@ If automatic output is off or a page needs another profile, call the snippet in 
 | `profile` | active profile of the context | Profile name or id |
 
 If the snippet has already output the banner on a page, the plugin does not add it a second time.
+
+Call the snippet uncached, with `!`. The consent log accepts only requests signed by the page, and the signature lives for a week: from the resource cache it would come out expired, and entries would stop being accepted. For the same reason do not keep a page with the banner in a proxy or CDN cache for longer than a week.
+
+## "Cookie settings" button
+
+A compliant banner can show a "Cookie settings" button in the corner of the page: visitors can change their mind at any moment, even without a footer link. It is on for new compliant profiles. In profiles created before version 1.1 you switch it on in the "Look" card with the "Button in the corner of the page that reopens the preferences" checkbox. The button's label on the site is the title of the preferences window in the visitor's language.
 
 ## "Cookie settings" link
 

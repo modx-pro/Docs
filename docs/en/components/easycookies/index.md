@@ -17,6 +17,8 @@ items:
     link: output
   - text: Consent log
     link: consent-log
+  - text: 152-FZ
+    link: 152fz
   - text: Contexts and languages
     link: contexts
   - text: Component settings
@@ -45,6 +47,7 @@ In EasyCookies counters live in the banner profile, not in the template. The ban
 - **Languages.** Ready texts in 14 languages; the banner speaks the page's language.
 - **Profiles and contexts.** Several banners on one site, a separate one per context. Profile copies and moving a profile to another site through a file.
 - **Server-side consent check.** The `EasyCookiesAllowed` snippet outputs a video, a map or a form only with the visitor's consent.
+- **152-FZ.** Russian texts about consent to personal data processing, a log with the text the visitor answered to, the "Cookie settings" button and editor warnings. The component helps meet the requirements but does not guarantee it — see [152-FZ](/en/components/easycookies/152fz).
 - Google Consent Mode v2, Global Privacy Control, asking everyone again, hiding the banner from search robots.
 - Interface in the style of the MODX 3 and MODX 2 manager.
 

@@ -22,13 +22,24 @@ The log is on the **Consent log** tab of the component page.
 | Decision | "Accepted all", "Only necessary" or "Chose some" |
 | Allowed and refused | Categories and allowed services |
 | Profile, revision, language | Which banner asked and in which language |
+| Text | What the visitor answered to: the banner texts in their language, the categories and the services with their cookies — as the profile was at the moment of the answer. A "Text" link sits in the log row |
 | Page | Path without query parameters: they may carry tracking tags and email addresses |
 | IP | Shortened: the last byte of IPv4 and everything after /48 of IPv6 are zeroed. It can be left out entirely with the `easycookies.log_ip` setting |
 | Browser | The User-Agent string |
 
 Recording consent sets no cookies for the visitor: the `assets/components/easycookies/consent.php` endpoint works without a session.
 
-The endpoint accepts requests only from the site's pages: the banner script sends a page signature valid for a week. One address can send no more than 60 entries an hour, and the same answer sent again within a minute is not recorded twice.
+The endpoint accepts requests only from the site's pages: the banner script sends a page signature valid for a week. One address can send no more than 60 entries an hour (an IPv6 /64 network counts as one address), and the same answer sent again within a minute is not recorded twice.
+
+If the site sits behind a reverse proxy or a CDN, name the header with the visitor's real address in the `easycookies.ip_header` setting, for example `X-Real-IP` or `CF-Connecting-IP`. Without it the limit is shared by all visitors at once, and some answers will not reach the log. `X-Forwarded-For` fits only a single proxy: the last address of the list is taken.
+
+When answers are dropped — because of the limit or an expired page signature — a warning appears in the MODX error log, at most once an hour.
+
+## The text the visitor answered to
+
+What the visitor was shown is part of the proof. So along with the answer the log keeps the text: the banner texts in the visitor's language, the categories and the services with their cookies, as they were in the profile at the moment of the answer.
+
+The "Text" link in a log row downloads it as a JSON file. The text stays even if the profile is edited or deleted later. Identical text is stored once, and an entry refers to it by a hash: in the CSV that is the `text_hash` column. Entries made before version 1.1 have no text.
 
 ## Summary
 
@@ -60,10 +71,11 @@ From the profile list, the number in the "Consents" column leads to the log filt
 | `profile` | Profile name |
 | `revision`, `mode`, `language` | Revision, kind of banner, language |
 | `page`, `ip`, `user_agent` | Page, shortened IP, browser |
+| `text_hash` | Hash of the text the visitor answered to |
 
 ## Retention
 
-Entries older than `easycookies.log_days` days (365 by default) are removed automatically — occasionally, along with recording new answers. `0` keeps them forever.
+Entries older than `easycookies.log_days` days (365 by default) are removed automatically — occasionally, along with recording new answers. `0` keeps them forever. Texts that no entry refers to are removed together with the old entries.
 
 ## Dashboard widget
 
