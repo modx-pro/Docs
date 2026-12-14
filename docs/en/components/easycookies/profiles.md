@@ -69,6 +69,8 @@ A simple banner has a title, text, button, "Decline" button, privacy policy and 
 - cookie table: column headers;
 - message after "Ask everyone again" and the note about the GPC signal.
 
+The ready Russian texts of the compliant banner speak about consent to personal data processing: what is processed, how to agree and how to withdraw consent. Only the preset was rewritten: saved profiles are not changed, and "Restore the ready texts" puts the new ones in if you want them.
+
 Texts may contain HTML. `{policy}` is replaced with the privacy policy address, and a line linking to `{policy}` is not shown without an address. "Restore the ready texts" replaces the language's texts with the originals.
 
 ![Banner texts window](/components/easycookies/screenshots/dialog-texts.png)
@@ -93,7 +95,7 @@ Covered in a separate section: [Counters and services](/en/components/easycookie
 | Own colours | based on light or dark, background, text, button, button text, corners |
 | Preferences window | window in the centre, side panel, wide side panel; a panel goes left or right |
 
-A compliant banner also has "Equal buttons" (GDPR regulators expect "Accept" and "Reject" to look the same), "Swap the buttons", "Block the page until the visitor answers" and "No animation".
+A compliant banner also has "Equal buttons" (GDPR regulators expect "Accept" and "Reject" to look the same), "Swap the buttons", "Block the page until the visitor answers", "No animation" and "Button in the corner of the page that reopens the preferences". The button is on for new compliant profiles; in profiles created before version 1.1 you switch it on here. Its label is the title of the preferences window in the visitor's language.
 
 ::: warning
 "Block the page until the visitor answers" dims the page and stops scrolling. Some regulators consider such walls pressure on the visitor.
@@ -114,13 +116,15 @@ Compliant banner only.
 
 ### On the site
 
-Shows whether the profile is output on the site and lets you copy the "Cookie settings" link and the snippet call.
+Shows whether the profile is output on the site and lets you copy the "Cookie settings" link and the `[[!EasyCookies]]` snippet call.
 
 ![The "On the site" card](/components/easycookies/screenshots/site.png)
 
 ## Revisions
 
 When counters or the policy change, consent should be asked again. "Ask everyone again" in the "More" card raises the revision number, and after saving everyone who already answered sees the banner again. A message about updated rules is added to the banner text; you can edit it in the "Edit texts" window.
+
+The editor reminds you of this itself when a service is added or changed: those who have already answered did not consent to it.
 
 The revision block appears only for a saved profile: a new one has not asked anyone yet.
 

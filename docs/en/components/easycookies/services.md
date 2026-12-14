@@ -13,7 +13,7 @@ In EasyCookies counters go into the profile, not into the template. The banner i
 
 | Service | What to enter | Default category | Cookies deleted on refusal |
 | --- | --- | --- | --- |
-| Yandex Metrika | counter number, Session Replay | analytics | `_ym_uid`, `_ym_d`, `_ym_isad`, `_ym_visorc` |
+| Yandex Metrika | counter number, Session Replay (off for a new service) | analytics | `_ym_uid`, `_ym_d`, `_ym_isad`, `_ym_visorc` |
 | Google Analytics | measurement ID `G-XXXXXXXXXX` | analytics | `_ga`, `_ga_*` |
 | Google Tag Manager | container ID `GTM-XXXXXXX` | analytics | — |
 | VK Ads | pixel ID | marketing | `tmr_lvid`, `tmr_lvidTS`, `tmr_detect` |
@@ -28,6 +28,19 @@ A service is added with the button carrying its name below the list. Every servi
 - a category and a cookie table — compliant banner only.
 
 The same service can be added several times, for example two Metrika counters.
+
+Session Replay records what the visitor does on the page, including what they type into forms. It is off for a new Yandex Metrika service: turn it on only if your privacy policy describes it.
+
+### Editor warnings
+
+The editor tells you what to fix:
+
+- Google Analytics, Google Tag Manager and Meta Pixel keep data outside Russia. The law requires the data of Russian citizens to be collected into databases located in Russia (152-FZ, art. 18, part 5), and consent on the banner does not lift that requirement. The editor only warns: the decision is yours;
+- the privacy policy address is empty — the banner shows no links to it;
+- a simple banner with counters runs them before the visitor answers;
+- a service was added or changed — consent should be asked again ([Revisions](/en/components/easycookies/profiles#revisions)).
+
+See also [152-FZ](/en/components/easycookies/152fz).
 
 "Custom code" is inserted as it is, and its scripts run. Use it for a chat widget, a pixel or a counter that is not on the list.
 

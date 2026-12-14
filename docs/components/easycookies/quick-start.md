@@ -40,7 +40,7 @@ description: Первый профиль, счётчики и ссылка на 
 
 ## Ссылка «Настройки cookie»
 
-Посетитель должен иметь возможность передумать. Поставьте в подвал сайта ссылку, которая открывает окно настроек:
+Посетитель должен иметь возможность передумать. У нового баннера по требованиям в углу страницы есть кнопка «Настройки cookie»; в профилях, созданных до версии 1.1, её включают в карточке «Вид». Вместо неё или вместе с ней поставьте в подвал сайта ссылку, которая открывает окно настроек:
 
 ```html
 <a href="#" data-cc="show-preferencesModal">Настройки cookie</a>
@@ -54,4 +54,4 @@ description: Первый профиль, счётчики и ссылка на 
 
 ![Окно настроек cookie на сайте](/components/easycookies/screenshots/site-preferences.png)
 
-Дальше: [Вывод на сайте](/components/easycookies/output), [Журнал согласий](/components/easycookies/consent-log).
+Дальше: [Вывод на сайте](/components/easycookies/output), [Журнал согласий](/components/easycookies/consent-log), [152-ФЗ](/components/easycookies/152fz).
