@@ -49,7 +49,7 @@ easyComm is aimed at communication with e‑commerce customers and visitors of s
 For correct operation you must install:
 
 - **pdoTools** (chunks use the Fenom parser from pdoTools);
-- optionally, snippet **dateAgo** in the message output chunk for “human” dates.
+- optionally, snippet [**dateAgo**](/en/components/dateago) in the message output chunk for “human” dates.
 
 ::: info
 Older versions (before 1.11.4-pl) required **jQuery** and **[jquery.form](http://malsup.com/jquery/form/)** on the frontend.

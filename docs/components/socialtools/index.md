@@ -72,7 +72,7 @@ SocialTools -  это компонент с социальным функцио�
 
 ### Рекомендации, дополнения
 
-- Установить компоненты [dateAgo](https://modstore.pro/packages/utilities/dateago), и [phpthumbon](http://modx.com/extras/package/phpthumbon) для приятного отображения даты отправки сообщения и аватара пользователя в чанках.
+- Установить компоненты [dateAgo](/components/dateago), и [phpthumbon](http://modx.com/extras/package/phpthumbon) для приятного отображения даты отправки сообщения и аватара пользователя в чанках.
 - Вывод плейсхолдера непрочитанных сообщений по умолчанию
 
 ```modx
