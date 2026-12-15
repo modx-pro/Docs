@@ -252,7 +252,29 @@ If `useBehaviorSign` is on but `usePoW` is off, challenge check in the signature
 The component builds a protection map from all presets and passes it to the frontend via `window.siConfig.protectionMap`.
 The frontend uses it to decide which checks to run before sending.
 Each preset key in the map holds the options (usePoW, useBehaviorSign, etc.) for that preset.
-Presets with no antispam options are still listed; the frontend skips checks for them.
+Presets with no antispam options are not listed; the frontend skips checks for them.
+
+For forms rendered by the `renderForm` snippet you can pass the protection options right in the snippet call.
+The snippet registers the protection of its preset in `window.siProtection`, taking into account the call parameters, the presets file and `extends`.
+For such a preset the frontend uses `window.siProtection` instead of `protectionMap`.
+
+```fenom
+{'RenderForm' | snippet: [
+    'tpl' => '@FILE chunks/forms/exampleForm.tpl',
+    'presetName' => 'callback',
+    'usePoW' => 1,
+    'powDifficulty' => 18,
+    'useBehaviorSign' => 1,
+    'minFillTime' => 3,
+]}
+```
+
+::: warning
+Before 2.11.1-pl (MODX 2) and 3.2.1-pl (MODX 3), protection passed as `renderForm` parameters did not reach the frontend: the browser did not solve PoW and the server rejected every submission with "Verification failed". In those versions, set `usePoW` and `useBehaviorSign` in the presets file.
+:::
+
+A rejected PoW or behavior signature is logged with the reason, preset and form (level `warning`, since 2.11.1-pl and 3.2.1-pl).
+To see it, enable `si_debug` and set `si_log_level` = `warning`.
 
 ### External access protection
 

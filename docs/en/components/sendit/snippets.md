@@ -13,6 +13,8 @@ Accepts all preset parameters plus:
 * `tpl` - form chunk.
 * `presetName` - preset name, must be unique (not in preset file).
 
+Bot protection options (`usePoW`, `powDifficulty`, `useBehaviorSign`, `minFillTime`) can be passed to the snippet too — since 2.11.1-pl (MODX 2) and 3.2.1-pl (MODX 3), see [Protection map](/en/components/sendit/sending#protection-map-protectionmap).
+
 ### Result
 
 Returns parsed form chunk.
