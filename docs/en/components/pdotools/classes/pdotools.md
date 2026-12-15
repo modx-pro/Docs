@@ -246,7 +246,7 @@ print_r($pdo->getTime());
 print_r($res);
 ```
 
-This code historically printed 10,000 rows noticeably faster than `$modx->getChunk()` then (the chunk type — @INLINE or regular — did not matter at the time). Keep chunks simple, avoid conditions where possible, and use pdoTools.
+This code historically printed 10,000 rows noticeably faster than `$modx->getChunk()`. Re-checked on 15 December 2026 on MODX 2.8.8 + PHP 7.4 and MODX 3.2.4 + PHP 8.2 stands (median of 3 runs, processing loop only): pdoTools `@INLINE` in MODX syntax took 0.025/0.052 s, Fenom `@INLINE` 0.028/0.065 s, and native MODX with a regular chunk of the same content 0.73/0.86 s. Compare against a regular chunk: `$modx->getChunk('@INLINE ...')` returns an empty string on both MODX 2 and MODX 3. For pdoTools the `@INLINE`/regular difference is small: 0.025 vs 0.022 s on MODX 2 and 0.052 vs 0.050 s on MODX 3. Keep chunks simple, avoid conditions where possible, and use pdoTools.
 
 For simple “empty / not empty” you can use “fast placeholders”. They work in **2.x (MODX 2)** and **3.2.0+ (MODX 3)**; the mechanism was removed in 3.0–3.1, where the `<!--pdotools_…-->` comment stayed in the output as is:
 
