@@ -744,24 +744,52 @@ As there is no user object in `{$_modx}`, auth and permission methods are in the
 
 #### Performance info output
 
-**Since version 2.1.4** you can use `{$_modx->getInfo(string, bool, string)}` to get system performance data.
+**Since version 2.1.4-pl**, pdoTools 2.x and 3.x provide `{$_modx->getInfo(string, bool, string)}` for current system performance data.
+
+`$_modx` is available wherever pdoTools Fenom runs: in chunks processed by pdoTools, and on pages when the `pdotools_fenom_parser` setting is on. Without Fenom, `{$...}` tags stay in the output as-is.
+
 Three parameters:
 
-- **string**: output specific key from data array (empty, default)
-- **bool**: output all data as string, not array (`true`, default)
-- **string**: format output in chunk; any pdoTools chunk type (`@INLINE {$key}: {$value}`).
+- **string `$key`** (`''` by default): one key of the data array; empty means all data. An unknown key does not produce an empty string: the whole array is returned, Fenom prints `Array` and logs a warning.
+- **bool `$string`** (`true` by default): only applies when `$key` is empty. `true` renders all data as a string via `$tpl`, `false` returns an array. When `$key` is set, this parameter is ignored.
+- **string `$tpl`** (`'@INLINE {$key}: {$value}'` by default): row formatting; any pdoTools chunk type works.
+
+Array keys:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `queries` | int | Database queries executed by the moment of the call |
+| `totalTime` | string, e.g. `0.1067 s` | Time from MODX start to the call |
+| `queryTime` | string | Total database query time |
+| `phpTime` | string | `totalTime` minus `queryTime`, computed from the already rounded strings above |
+| `source` | string | `database` if the resource was built from the database in this request, otherwise `cache` |
+| `log` | string | pdoTools timings, see below |
+
+Values other than `queries` are formatted strings, not numbers: use `floatval` or `+ 0` for arithmetic.
 
 Default output (string with all data):
 
 ```fenom
 {$_modx->getInfo()}
-// queries: 39
-// totalTime: 0.1067 s
-// queryTime: 0.0069 s
-// phpTime: 0.0998 s
+// queries: 10
+// totalTime: 0.2009 s
+// queryTime: 0.0068 s
+// phpTime: 0.1941 s
 // source: database
-// log: (pdoTools log entries)
+// log: 
+// 0.0799329: Compiled Fenom chunk with name "99b821be703cad55f4b80a4566085b53"
+// 0.0799999: <b>Total time</b>
+// 4 194 304: <b>Memory usage</b>
 ```
+
+`log` starts with a newline, so there is a blank line after `log:`. Each entry is `<seconds with 7 decimals>: <message>`, and the last two lines are always `Total time` (since pdoTools was loaded, not since MODX start) and `Memory usage`.
+
+The `log` entries are the timings of the pdoTools instance serving `$_modx` (Fenom chunk compilations and similar events since the request start). This is not the snippet log from `&showLog`: every pdoTools snippet creates a separate `pdoFetch` with its own timings. Each string-mode `getInfo()` call itself renders chunks for the six keys, so the next call's `log` gains `Created inline ...` and `Compiled Fenom chunk ...` entries from the previous one.
+
+::: warning Snapshot at call time
+
+Values are taken when `getInfo()` runs, not at the end of the page. On a page with the Fenom parser the call runs before uncached `[[!...]]` snippets: their queries and time are not in the snapshot, even if `getInfo()` is the last thing in the template.
+:::
 
 Output specific value:
 
@@ -783,7 +811,9 @@ Format output in your chunk:
 // source => database
 ```
 
-You can add strings to pdoTools lexicon (or any other) and output keys:
+The `log` value is multi-line, so the last rendered row spans all timing entries.
+
+Keys can be output through the lexicon. Note there are no ready `pdotools_queries`, `pdotools_totalTime`, `pdotools_queryTime`, `pdotools_phpTime`, `pdotools_source` or `pdotools_log` strings in the shipped pdoTools lexicon: without your own translations the example below prints the raw keys (`pdotools_queries => ...`). Add these keys to a lexicon topic (your own topic or `pdotools:default`), load it, and output keys via `$_modx->lexicon()`:
 
 ```fenom
 {$_modx->lexicon->load('pdotools:default')}
@@ -801,7 +831,7 @@ Source: {$info.source}
 Log: {$info.log}
 ```
 
-Output info only to manager users:
+Output info only to manager users. `getInfo()` itself checks no permissions: without such a guard every visitor sees the data.
 
 ```fenom
 {if $_modx->hasSessionContext('mgr')}
@@ -1637,6 +1667,8 @@ When extending templates, Fenom requires at least one block in the template. You
 
 The measurements below are the author's historical stand (1000 resources, his hardware and versions); numbers on your site will differ — check with `&showLog`.
 
+The scripts below measure from MODX start (`$modx->startTime`): MODX bootstrap, database connection and row fetching in the same loop are included, and `memory_get_usage()` is whole-process memory after bootstrap. These are whole-script times, not chunk processing only. To compare chunks themselves, fetch rows upfront and time only the processing loop with `microtime(true)`, over several runs.
+
 ::: details Historical benchmark scripts and tables
 
 Create new site and add to it 1000 resources with this console script:
@@ -1685,7 +1717,7 @@ $modx->getService('error','error.modError');
 $modx->setLogLevel(modX::LOG_LEVEL_FATAL);
 $modx->setLogTarget(XPDO_CLI_MODE ? 'ECHO' : 'HTML');
 
-$res = array();
+$res = '';
 $c = $modx->newQuery('modResource');
 $c->select($modx->getSelectColumns('modResource'));
 $c->limit(10);
@@ -1711,7 +1743,7 @@ $modx->setLogLevel(modX::LOG_LEVEL_FATAL);
 $modx->setLogTarget(XPDO_CLI_MODE ? 'ECHO' : 'HTML');
 $pdoTools = $modx->getService('pdoTools');
 
-$res = array();
+$res = '';
 $c = $modx->newQuery('modResource');
 $c->select($modx->getSelectColumns('modResource'));
 $c->limit(10);
@@ -1757,10 +1789,24 @@ Now, let us complicate chunks - add to them URL generation for resource and outp
 | 500   | 0.3313s 8.2281mb | 0.2465s 7.8776mb | 0.0686s 8.6811mb |
 | 1000  | 0.6073s 8.2560mb | 0.4733s 7.9055mb | 0.1047s 8.7090mb |
 
-As you see, chunk processing via pdoTools is faster in all cases.
-Notice, that Fenom chunks have some startup minimum, due to template compilation need.
+As you see, both pdoTools variants are faster than the native MODX parser at every limit. At `limit = 10` Fenom is slower than pdoTools in MODX syntax: the chunk template is compiled once per chunk per process (and per request), and ten rows do not amortize it yet. From about 100 rows Fenom also beats the MODX syntax.
 
 :::
+
+#### Re-check on MODX 2 and MODX 3
+
+On 15 December 2026 the same chunks were re-run on MODX 2.8.8 + PHP 7.4 (pdoTools 2.x) and MODX 3.2.4 + PHP 8.2 (pdoTools3) stands with a different method: rows fetched upfront, only the `getChunk` loop timed, median of 5 runs after one warm-up run. The stands hold 395 and 265 resources, so rows cycle to reach limits 500 and 1000. All three variants produce byte-identical output at every limit.
+
+1000 rows, seconds (simple chunk; then complex chunk with link and `menutitle`):
+
+| Line | Chunk | MODX | pdoTools (MODX) | pdoTools (Fenom) |
+| --- | --- | --- | --- | --- |
+| 2.x (MODX 2) | simple | 0.1148 | 0.0127 | 0.0029 |
+| 2.x (MODX 2) | complex | 0.1423 | 0.0830 | 0.0073 |
+| 3.x (MODX 3) | simple | 0.1296 | 0.0158 | 0.0059 |
+| 3.x (MODX 3) | complex | 0.1616 | 0.0954 | 0.0141 |
+
+Cold Fenom start (first chunk render in the process, no warm-up) at 1000 rows: 0.0141 s on MODX 2 and 0.0344 s on MODX 3, against 0.0029/0.0059 s warm; at 10 rows compilation alone makes 0.0137/0.0267 s. So the historical conclusions hold on both lines: pdoTools is faster than the native parser, Fenom is fastest on large row sets, and compilation eats its advantage on small ones. The `pdotools_fenom_cache` setting stores compiled code between requests; on small chunks the difference was within noise on the stand.
 
 ## Disabling
 
