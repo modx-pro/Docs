@@ -26,14 +26,16 @@ One package covers MODX 2 and MODX 3. The build runs on MODX 2.8.9 and installs 
 
 ## Installation
 
-1. Download `dateago-*.transport.zip` from [GitHub Releases](https://github.com/modx-pro/dateAgo/releases).
-2. In the Manager, open **Extras → Installer**.
-3. Upload the archive and install the package.
+Install the package through the Package Manager with the modstore.pro repository ([how to connect the repository](https://modstore.pro/faq)):
+
+1. Open **Extras → Installer**.
+2. Find **dateAgo** in the package list.
+3. Install the package.
 
 After installation the `dateAgo` snippet appears in **Elements → Snippets**. No configuration is needed. Call the snippet as a filter or directly right away.
 
 ::: warning Current version
-Current package: 1.2.2-pl in [GitHub Releases](https://github.com/modx-pro/dateAgo/releases). The DateAgo card on modstore.pro still serves package 1.0.4-pl from 2016. It has no `future`, `timezone`, `wrapTime`, `intl`, `onInvalid`, `dateDays`, `dateWeeks` or `current` properties. Install package 1.2.2 from GitHub for the features below.
+Current package: 1.2.2-pl in the [modstore.pro repository](https://modstore.pro/packages/utilities/dateago).
 :::
 
 Uninstalling the package removes the component files and the snippet record from the database. An empty `dateago` namespace record may remain, but it does not affect your site.
@@ -62,11 +64,19 @@ In pdoTools Fenom templates, use the filter as a modifier. The variable already 
 
 In a template, call resource fields with a star: `[[*publishedon:dateAgo]]`. The plus variant, `[[+publishedon:dateAgo]]`, works in a chunk where a list snippet such as pdoResources passes the placeholder. In the template itself the `[[+publishedon]]` placeholder is empty and the filter returns an empty string.
 
-The output filter accepts parameters as a JSON object:
+The output filter accepts parameters as an object: a JSON string in MODX and an array in Fenom:
+
+::: code-group
 
 ```modx
 [[+publishedon:dateAgo=`{"dateNow":60,"dateHours":24}`]]
 ```
+
+```fenom
+{$publishedon | dateago : ['dateNow' => 60, 'dateHours' => 24]}
+```
+
+:::
 
 ### Direct call
 
@@ -92,6 +102,8 @@ A call with `!` recomputes the label on every request. The label depends on the 
 
 Each call can set the "just now", minutes and hours windows, the full-date format and the day label:
 
+::: code-group
+
 ```modx
 [[!dateAgo? &input=`[[+publishedon]]`
     &dateFormat=`d F Y, H:i`
@@ -101,17 +113,46 @@ Each call can set the "just now", minutes and hours windows, the full-date forma
     &dateDay=`day, H:i`]]
 ```
 
-Several properties in one JSON `options` object:
+```fenom
+{'!dateAgo' | snippet : [
+  'input' => $publishedon,
+  'dateFormat' => 'd F Y, H:i',
+  'dateNow' => 60,
+  'dateMinutes' => 120,
+  'dateHours' => 48,
+  'dateDay' => 'day, H:i',
+]}
+```
+
+:::
+
+Several properties in one `options` block: a JSON string in MODX and a PHP array in Fenom:
+
+::: code-group
 
 ```modx
 [[!dateAgo? &input=`[[+publishedon]]` &options=`{"dateNow":60,"dateHours":24}`]]
 ```
 
+```fenom
+{'!dateAgo' | snippet : ['input' => $publishedon, 'options' => ['dateNow' => 60, 'dateHours' => 24]]}
+```
+
+:::
+
 The `current` property pins the reference "now". Use it for previews and tests: output for a given input stays reproducible.
+
+::: code-group
 
 ```modx
 [[!dateAgo? &input=`2023-11-14 22:08:20` &current=`1700000000`]]
 ```
+
+```fenom
+{'!dateAgo' | snippet : ['input' => '2023-11-14 22:08:20', 'current' => 1700000000]}
+```
+
+:::
 
 ## Parameters
 

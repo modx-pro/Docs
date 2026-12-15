@@ -26,14 +26,16 @@ compatibility:
 
 ## Установка
 
-1. Скачайте `dateago-*.transport.zip` в [релизах на GitHub](https://github.com/modx-pro/dateAgo/releases).
-2. В менеджере откройте **Дополнения → Установщик**.
-3. Загрузите архив и установите пакет.
+Установите пакет через Менеджер пакетов с репозиторием modstore.pro ([как подключить репозиторий](https://modstore.pro/faq)):
+
+1. Откройте **Дополнения → Установщик**.
+2. Найдите **dateAgo** в списке пакетов.
+3. Установите пакет.
 
 После установки сниппет `dateAgo` появится в **Элементы → Сниппеты**. Настройка не нужна. Сразу вызывайте сниппет как фильтр или напрямую.
 
 ::: warning Актуальная версия
-Актуальный пакет: 1.2.2-pl в [релизах на GitHub](https://github.com/modx-pro/dateAgo/releases). Карточка DateAgo на modstore.pro пока отдаёт пакет 1.0.4-pl от 2016 года. В нём нет параметров `future`, `timezone`, `wrapTime`, `intl`, `onInvalid`, `dateDays`, `dateWeeks` и `current`. Для описанных ниже возможностей устанавливайте пакет 1.2.2 с GitHub.
+Актуальный пакет: 1.2.2-pl в [репозитории modstore.pro](https://modstore.pro/packages/utilities/dateago).
 :::
 
 Удаление пакета убирает файлы компонента и запись сниппета из базы. Пустая запись пространства имён `dateago` может остаться, но на работу сайта она не влияет.
@@ -62,11 +64,19 @@ compatibility:
 
 В шаблоне поля ресурса вызывайте звёздочкой: `[[*publishedon:dateAgo]]`. Вариант с плюсом, `[[+publishedon:dateAgo]]`, работает в чанке, куда плейсхолдер передаёт сниппет списка вроде pdoResources. В самом шаблоне плейсхолдер `[[+publishedon]]` пуст, фильтр выведет пустую строку.
 
-Фильтр вывода принимает параметры как JSON-объект:
+Фильтр вывода принимает параметры объектом: JSON-строкой в MODX и массивом во Fenom:
+
+::: code-group
 
 ```modx
 [[+publishedon:dateAgo=`{"dateNow":60,"dateHours":24}`]]
 ```
+
+```fenom
+{$publishedon | dateago : ['dateNow' => 60, 'dateHours' => 24]}
+```
+
+:::
 
 ### Прямой вызов
 
@@ -92,6 +102,8 @@ compatibility:
 
 В каждом вызове можно задать окна «только что», минут и часов, формат полной даты и подпись дня:
 
+::: code-group
+
 ```modx
 [[!dateAgo? &input=`[[+publishedon]]`
     &dateFormat=`d F Y, H:i`
@@ -101,17 +113,46 @@ compatibility:
     &dateDay=`day, H:i`]]
 ```
 
-Несколько свойств одним JSON-объектом `options`:
+```fenom
+{'!dateAgo' | snippet : [
+  'input' => $publishedon,
+  'dateFormat' => 'd F Y, H:i',
+  'dateNow' => 60,
+  'dateMinutes' => 120,
+  'dateHours' => 48,
+  'dateDay' => 'day, H:i',
+]}
+```
+
+:::
+
+Несколько свойств одним блоком `options`: JSON-строкой в MODX и PHP-массивом во Fenom:
+
+::: code-group
 
 ```modx
 [[!dateAgo? &input=`[[+publishedon]]` &options=`{"dateNow":60,"dateHours":24}`]]
 ```
 
+```fenom
+{'!dateAgo' | snippet : ['input' => $publishedon, 'options' => ['dateNow' => 60, 'dateHours' => 24]]}
+```
+
+:::
+
 Опорное «сейчас» фиксируется параметром `current`. Пригодится для превью и тестов: вывод для заданного входа станет воспроизводимым.
+
+::: code-group
 
 ```modx
 [[!dateAgo? &input=`2023-11-14 22:08:20` &current=`1700000000`]]
 ```
+
+```fenom
+{'!dateAgo' | snippet : ['input' => '2023-11-14 22:08:20', 'current' => 1700000000]}
+```
+
+:::
 
 ## Параметры
 
