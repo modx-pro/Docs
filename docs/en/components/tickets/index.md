@@ -1,6 +1,6 @@
 ---
 title: Tickets
-description: Blogging and comments component for MODX Revolution 2: ticket sections, front-end ticket forms, threaded and flat comments, voting, favorites, subscriptions and file uploads
+description: "Blogging and comments component for MODX Revolution 2: ticket sections, front-end ticket forms, threaded and flat comments, voting, favorites, subscriptions and file uploads"
 categories: users
 popular: true
 logo: https://modstore.pro/assets/extras/tickets/logo-lg.jpg

@@ -1,6 +1,6 @@
 ---
 title: Tickets
-description: Компонент для блога и комментариев в MODX Revolution 2: разделы и тикеты, формы с фронта, древовидные и плоские комментарии, голосование, избранное, подписки и загрузка файлов
+description: "Компонент для блога и комментариев в MODX Revolution 2: разделы и тикеты, формы с фронта, древовидные и плоские комментарии, голосование, избранное, подписки и загрузка файлов"
 categories: users
 popular: true
 logo: https://modstore.pro/assets/extras/tickets/logo-lg.jpg
