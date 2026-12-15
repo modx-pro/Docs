@@ -106,13 +106,42 @@ An embedded video, a map or a form with reCAPTCHA can be shown only to those who
 | `service` | — | Service id from the profile (`ym`, `ga4`, `vk`…); empty means the whole category |
 | `tpl` | — | Chunk or `@INLINE` markup when allowed |
 | `tplElse` | — | Chunk or `@INLINE` markup when not |
+| `client` | `0` | `1` — the browser picks the block, without a page reload |
 | `profile` | active profile of the context | Profile name or id |
 
 Without `tpl` and `tplElse` the snippet returns `1` or an empty string — for output modifiers and conditions.
 
+### A site behind a full-page cache
+
+Behind a proxy or CDN cache every visitor gets the same page, so the server cannot pick the block. For such a site there is `&client=`1``: both versions of the block go into the page and the banner shows the right one. There is no reload, the block changes right after the answer. Such a call can be cached:
+
+::: code-group
+
+```modx
+[[EasyCookiesAllowed?
+  &client=`1`
+  &category=`marketing`
+  &tpl=`youtube`
+  &tplElse=`youtube.stub`
+]]
+```
+
+```fenom
+{'EasyCookiesAllowed' | snippet : [
+  'client' => 1,
+  'category' => 'marketing',
+  'tpl' => 'youtube',
+  'tplElse' => 'youtube.stub',
+]}
+```
+
+:::
+
+The allowed version sits in a `<template>` tag and does nothing until consent: the video does not load, scripts do not run. The fallback is in the page from the start; search robots and browsers without scripts see it too. The mode needs `tpl` or `tplElse`; it does not work with output modifiers (`:is=`).
+
 How the snippet decides:
 
-- a visitor who has not answered yet counts as agreed for a simple banner and as not agreed for a compliant one;
+- a visitor who has not answered yet counts as agreed to the categories that have a working service for a simple banner, and as not agreed for a compliant one;
 - an answer to a previous revision of the profile does not count;
 - the GPC signal (when honoured) denies marketing;
 - without an active profile everything is allowed: there is no banner, nothing to deny.
