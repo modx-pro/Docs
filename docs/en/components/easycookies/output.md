@@ -113,7 +113,7 @@ Without `tpl` and `tplElse` the snippet returns `1` or an empty string — for o
 
 ### A site behind a full-page cache
 
-Behind a proxy or CDN cache every visitor gets the same page, so the server cannot pick the block. For such a site there is `&client=`1``: both versions of the block go into the page and the banner shows the right one. There is no reload, the block changes right after the answer. Such a call can be cached:
+Behind a proxy or CDN cache every visitor gets the same page, so the server cannot pick the block. For such a site there is ``&client=`1` ``: both versions of the block go into the page and the banner shows the right one. There is no reload, the block changes right after the answer. Such a call can be cached:
 
 ::: code-group
 
@@ -137,7 +137,9 @@ Behind a proxy or CDN cache every visitor gets the same page, so the server cann
 
 :::
 
-The allowed version sits in a `<template>` tag and does nothing until consent: the video does not load, scripts do not run. The fallback is in the page from the start; search robots and browsers without scripts see it too. The mode needs `tpl` or `tplElse`; it does not work with output modifiers (`:is=`).
+The allowed version sits in a `<template>` tag and does nothing until consent: the video does not load, scripts do not run. The fallback is in the page from the start; search robots and browsers without scripts see it too. Scripts of the allowed version run in order, as they do in a regular page.
+
+The mode needs `tpl` or `tplElse`; it does not work with output modifiers (`:is=`). It also needs the banner on the same page: the block follows that banner, not the profile from `&profile`. Where there is no banner (a resource listed in `easycookies.exclude_resources`; automatic output is off and the template does not call `[[!EasyCookies]]`), the fallback stays.
 
 How the snippet decides:
 
@@ -145,6 +147,8 @@ How the snippet decides:
 - an answer to a previous revision of the profile does not count;
 - the GPC signal (when honoured) denies marketing;
 - without an active profile everything is allowed: there is no banner, nothing to deny.
+
+A typo in `&category` or `&profile` is written to the MODX error log: a block with an unknown category is not shown, and a profile that is not found is replaced with the active one.
 
 A service id is the `id` key in the profile settings: the first service of each type gets its type as id (`ym`, `ga4`, `gtm`, `vk`, `meta`, `custom`), a repeated one gets a number (`ym-2`).
 
