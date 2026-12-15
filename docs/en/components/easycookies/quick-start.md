@@ -40,7 +40,7 @@ Tick "Show on the site" in the "Profile" card and click "Save" (or press `Ctrl+S
 
 ## "Cookie settings" link
 
-Visitors must be able to change their mind. A new compliant banner has a "Cookie settings" button in the corner of the page; in profiles created before version 1.1 you switch it on in the "Look" card. Instead of it or together with it, put a link that opens the preferences window into the site footer:
+Visitors must be able to change their mind. A compliant banner has a "Cookie settings" button for the corner of the page; you switch it on in the "Look" card. Instead of it or together with it, put a link that opens the preferences window into the site footer:
 
 ```html
 <a href="#" data-cc="show-preferencesModal">Cookie settings</a>
