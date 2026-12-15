@@ -50,7 +50,7 @@ Call the snippet uncached, with `!`. The consent log accepts only requests signe
 
 ## "Cookie settings" button
 
-A compliant banner can show a "Cookie settings" button in the corner of the page: visitors can change their mind at any moment, even without a footer link. It is on for new compliant profiles. In profiles created before version 1.1 you switch it on in the "Look" card with the "Button in the corner of the page that reopens the preferences" checkbox. The button's label on the site is the title of the preferences window in the visitor's language.
+A compliant banner can show a "Cookie settings" button in the corner of the page: visitors can change their mind at any moment, even without a footer link. It is off by default; you switch it on in the "Look" card with the "Button in the corner of the page that reopens the preferences" checkbox. The button's label on the site is the title of the preferences window in the visitor's language.
 
 ## "Cookie settings" link
 
