@@ -1,6 +1,6 @@
 ---
 title: Tickets
-description: Component for creating and commenting user pages
+description: Blogging and comments component for MODX Revolution 2: ticket sections, front-end ticket forms, threaded and flat comments, voting, favorites, subscriptions and file uploads
 categories: users
 popular: true
 logo: https://modstore.pro/assets/extras/tickets/logo-lg.jpg
@@ -42,7 +42,7 @@ items: [
 ---
 # Tickets
 
-Component for user pages (tickets) and comments. Current package version: **1.14.0**.
+Component for user pages (tickets) and comments. Current package version: **1.14.2**.
 
 ## Features
 
@@ -68,5 +68,6 @@ Step by step: [Quick start](quick-start).
 ## Dependencies
 
 - [pdoTools](/en/components/pdotools/) for list snippets.
+- [Jevix](https://modstore.pro/packages/users/jevix): required since 1.14.2 to save comments — without it the save is refused (fail-closed), the original text is stored in `raw`.
 - [FormIt](https://docs.modx.com/current/en/extras/formit) optional for `&validate` in [TicketFormit](ticketformit).
 - **PHP 8+** (1.14 includes 8.2 fixes).
