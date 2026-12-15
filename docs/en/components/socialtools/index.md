@@ -70,7 +70,7 @@ SocialTools adds social features to MODX. Send and read messages, view inbox and
 
 ### Tips
 
-- Install [dateAgo](https://modstore.pro/packages/utilities/dateago) and [phpthumbon](http://modx.com/extras/package/phpthumbon) for date and avatar display.
+- Install [dateAgo](/en/components/dateago) and [phpthumbon](http://modx.com/extras/package/phpthumbon) for date and avatar display.
 - Unread messages placeholder:
 
 ```modx

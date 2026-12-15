@@ -816,7 +816,7 @@ New methods are added periodically; see [source file](https://github.com/modx-pr
 ### Modifiers
 
 Fenom can use MODX snippets as modifiers.
-E.g. with **dateAgo** installed, you can use it for date output:
+E.g. with [**dateAgo**](/en/components/dateago) installed, you can use it for date output:
 
 ::: code-group
 
