@@ -1,3 +1,8 @@
+---
+title: General parameters
+description: 'Common parameters for snippets based on pdoTools/pdoFetch.'
+---
+
 # General parameters
 
 Common parameters for snippets based on pdoTools/pdoFetch.
@@ -24,16 +29,16 @@ Defaults depend on the snippet: the tables show pdoFetch class parameters and co
 | **&select** | | Comma-separated list of fields to select, or JSON e.g. `{"modResource":"id,pagetitle,content"}` |
 | **&leftJoin**, **&rightJoin**, **&innerJoin** | | Analog of SQL left/right/inner join |
 | **&joinSequence** | `innerJoin,leftJoin,rightJoin` | Order of joining tables, comma-separated |
-| **&sortby** | Depends on snippet; empty in the Fetch class | Any resource field to sort by, including TV if in **&includeTVs**. Multiple fields: JSON object only, e.g. `{"field":"ASC"}` (not an array). Use `RAND()` for random order (verify xPDO accepts it on a live site) |
+| **&sortby** | Depends on snippet; empty in the Fetch class | Any resource field to sort by, including TV if in **&includeTVs**. Multiple fields: a JSON array of fields (direction from **&sortdir**) or a JSON object, e.g. `{"field":"ASC"}`. An unknown field falls sorting back to the primary key with a log entry. Use `RAND()` for random order (verify xPDO accepts it on a live site) |
 | **&sortdir** | Depends on snippet | Sort direction: ascending or descending |
 | **&groupby** | | Field to group results by |
 | **&having** | | Condition to filter grouped rows (used with **&groupby**) |
 | **&limit** | Depends on snippet; `10` in the Fetch class | Maximum number of results. Can be 0 |
 | **&offset** | `0` | Number of results to skip from the start |
-| **&first** | `1` | Index of first output iteration. With `&offset>0` the numbers shift: `tplFirst`/`tplLast` may match no row — verify on a live site |
+| **&first** | `1` | Number of the first output iteration (`[[+idx]]`). If **&idx** is set, the start number comes from it; **&offset** is added on top. `tplFirst` and `tplLast` fire on the first and last rendered row |
 | **&last** | Auto (`count + offset`) | Index of last output iteration |
 | **&loadModels** | | Comma-separated list of components whose models to load for the query, e.g. `ms2gallery,msearch2` |
-| **&tvFilters** | | TV filters with AND and OR delimiters. Conditions are grouped by the OR delimiter from **&tvFiltersOrDelimiter**; within a group use **&tvFiltersAndDelimiter**. The value is searched in a specific TV (`myTV==value`); there is no operator-less form — a value without an operator is treated as a TV name. `==` uses `LIKE` (% is a wildcard); comparison operators are also available (`!=`, `<>`, `<`, `<=`, `>`, `>=`, `===`, `!==`, `<=>`). Search is on values stored in the DB, not TV default values. |
+| **&tvFilters** | | TV filters with AND and OR delimiters. Conditions are grouped by the OR delimiter from **&tvFiltersOrDelimiter**; within a group use **&tvFiltersAndDelimiter**. The value is searched in a specific TV (`myTV==value`). A value without an operator is searched in any TV from **&includeTVs** (in 2.x — in any TV of the resource): in 3.x such a part is skipped with a log entry when **&includeTVs** is not set. `==` uses `LIKE` (% is a wildcard); comparison operators are also available (`!=`, `<>`, `<`, `<=`, `>`, `>=`, `===`, `!==`, `<=>`). Search is on values stored in the DB, not TV default values. |
 | **&tvFiltersAndDelimiter** | `,` | Delimiter for AND conditions in **&tvFilters** |
 | **&tvFiltersOrDelimiter** | `\|\|` | Delimiter for OR conditions in **&tvFilters** |
 | **&sortbyTV** | | Extra field to sort by; can also be set in **&sortby** |
@@ -85,12 +90,12 @@ An example with a field condition: the chunk for folders vs pages is chosen by c
 | --- | --- | --- |
 | **&return** | `chunks` | Output mode. See below |
 | **&fastMode** | `0` | Fast chunk processing: all unprocessed tags (conditions, snippets, etc.) are stripped |
-| **&nestedChunkPrefix** | `pdotools_` | Prefix for "fast placeholders" when using **&fastMode**. **pdoTools 2.x (MODX 2) only**: removed in 3.x, where the `<!--pdotools_…-->` comment stays in the output as is |
+| **&nestedChunkPrefix** | `pdotools_` | Prefix for "fast placeholders" when using **&fastMode**. Works in **pdoTools 2.x (MODX 2)** and **3.2.0+ (MODX 3)**. An empty prefix disables comment extraction |
 | **&idx** | | Starting index for output iteration |
-| **&totalVar** | `total` | Placeholder name for the total result count. pdoPage uses `page.total`, pdoCrumbs `pdocrumbs.total`, pdoNeighbors `pdoneighbors.total` |
-| **&includeContent** | `0` | Include the **content** field in selection. With `&useWeblinkUrl` on (the default in pdoMenu, pdoCrumbs, pdoNeighbors and pdoArchive), `0` does not disable the field. |
+| **&totalVar** | `total` | Placeholder name for the total result count. Works with `&setTotal` on: in a standalone pdoResources/pdoArchive call in 2.x it is enabled automatically unless `&setTotal=0` is set explicitly. pdoPage uses `page.total`, pdoCrumbs `pdocrumbs.total`, pdoNeighbors `pdoneighbors.total` |
+| **&includeContent** | `0` for most snippets | Include the **content** field in the result. With `0` the field is still selected to compute `[[+link]]` for weblinks, then removed from the row. On by default in pdoMenu, pdoCrumbs, and pdoNeighbors in 3.x; off in pdoArchive in both lines, so its rows have no `content` without `&includeContent=1`. |
 | **&includeTVs** | | Comma-separated list of TV names to select, e.g. `action,time` gives placeholders `[[+tv.action]]`, `[[+tv.time]]` |
-| **&includeTVList** | | Alias of **&includeTVs** |
+| **&includeTVList** | | Deprecated alias of **&includeTVs**: values are merged with it. Current versions log a deprecation warning |
 | **&prepareTVs** | Depends on snippet | TVs (with media sources) to prepare with full paths. `1` = all from **&includeTVs**. Not applied without `&includeTVs`; the result depends on TV types and media sources on the site. |
 | **&processTVs** | | TVs to process and output per manager settings. `1` = all from **&includeTVs**. Slows output |
 | **&tvPrefix** | `tv.` in pdoResources, pdoCrumbs, pdoNeighbors and pdoArchive; empty in other snippets | Prefix for TV placeholders |
@@ -100,7 +105,7 @@ An example with a field condition: the chunk for folders vs pages is chosen by c
 | **&useWeblinkUrl** | | Generate URL according to resource class |
 | **&toSeparatePlaceholders** | | If set, all results are put in separate placeholders named by this value + row index from 0, e.g. `myPl` → `[[+myPl0]]`, `[[+myPl1]]` |
 | **&additionalPlaceholders** | | Set extra placeholders |
-| **&cache_key** | The *cache_resource_key* system setting value for resources (default `resource`); namespace `default` in 2.x and `pdotools` in 3.x when a key is set or there is no resource | Cache key: sets the key inside the namespace, not the namespace itself |
+| **&cacheKey** | The *cache_resource_key* system setting value for resources (default `resource`); namespace `default` in 2.x and `pdotools` in 3.x when a key is set or there is no resource | Cache key: sets the key inside the namespace, not the namespace itself. The deprecated `&cache_key` alias wins over `&cacheKey` and logs a warning |
 | **&cache_handler** | xPDOFileCache or setting | Cache handler |
 | **&cacheTime** | 0 or setting | Cache TTL in seconds |
 | **&showLog** | `0` | Snippet timing log. Requires `mgr` auth. In 3.x the log is a placeholder, not HTML. See below. |
@@ -124,10 +129,13 @@ From 3.0.0-beta, the log goes to a placeholder instead of the snippet return val
 | pdoUsers | `pdoUsersLog` |
 | pdoArchive | `pdoArchiveLog` |
 | pdoSitemap | `pdoSitemapLog` |
+| pdoCalendar | `pdoCalendarLog` |
+| pdoRelated | `pdoRelatedLog` |
+| pdoSeo | `pdoSeoLog` |
 
 pdoNeighbors in the current 3.x code still appends the log to HTML, like 2.x.
 
-`pdoFetch::getCollection()` and `getArray()` always write timing to `pdoTools.log` (note the dot), without `&showLog`. Exception: a rejected query in 3.1.1 — `getCollection()` returns an empty array before the log placeholder is set. See [pdoFetch](classes/pdofetch).
+`pdoFetch::getCollection()` and `getArray()` always write timing to `pdoTools.log` (note the dot), without `&showLog`. Exception: a rejected query in 3.1.1 — `getCollection()` returns an empty array before the log placeholder is set. See [pdoFetch](/en/components/pdotools/classes/pdofetch).
 
 ### Example
 
@@ -218,7 +226,7 @@ Use `{{+}}` instead of `[[+]]` in INLINE chunks. MODX leaves these tags as-is. p
 
 :::
 
-**@FILE**. Use file contents instead of a chunk from the database. Path is from system setting **pdotools_elements_path**. File extensions come from the `pdotools_file_chunk_extensions` setting (default `.tpl`/`.html`; the list may differ on a specific site).
+**@FILE**. Use file contents instead of a chunk from the database. Path is from system setting **pdotools_elements_path**; the per-call `elementsPath` parameter sets a different directory for that call. See [File elements](/en/components/pdotools/file-elements) for the `@FILE` binding and the `file:`/`template:` sources. File extensions come from the `pdotools_file_chunk_extensions` setting (default `.tpl`/`.html`; the list may differ on a specific site).
 
 ::: code-group
 
@@ -310,7 +318,7 @@ pdoTools returns data in different forms via **&return**. Snippets use this main
 - **ids**: comma-separated ids of the selected objects for use as input to other snippets (user ids for pdoUsers). **&returnIds** uses this mode.
 - **json**: JSON string of the data array.
 - **serialize**: serialized string of the data array. Sometimes causes memory issues for unclear reasons. Use **json** instead.
-- **tpl**: synonym of `chunks`. No separate mode: the chunk branch handles it.
+- **tpl**: deprecated synonym of `chunks` (current versions log a warning). No separate mode: the chunk branch handles it.
 
 ::: warning
 The `sql`, `ids`, `json`, and `serialize` values are supported only by **pdoResources** (pdoPage with pdoResources) and **pdoUsers**.

@@ -101,6 +101,6 @@ Output images from several resources in one gallery:
 ```
 
 [preview-generation]: /components/ms2gallery/preview-generation
-[Fenom]: /components/pdotools/parser
+[Fenom]: /en/components/pdotools/parser
 [Fotorama Docs]: https://fotorama.io/docs/4/
 [Fotorama]: https://fotorama.io/

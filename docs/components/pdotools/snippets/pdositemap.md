@@ -1,3 +1,8 @@
+---
+title: Сниппет pdoSitemap
+description: 'Сниппет генерации карты сайта для поисковых систем (sitemap.xml).'
+---
+
 # pdoSitemap
 
 Сниппет генерации карты сайта для поисковых систем (sitemap.xml). Понимает параметры сниппета [GoogleSitemap](https://docs.modx.com/current/ru/extras/googlesitemap) (конвертирует в собственные) и заменяет его.
@@ -31,7 +36,7 @@
 | **&sitemapSchema** | `http://www.sitemaps.org/schemas/sitemap/0.9`   | Схема карты сайта.                                                                                                 |
 | **&forceXML**      | `1`                                             | Принудительно выводить страницу как XML.                                                                           |
 | **&priorityTV**    |                                                 | Дополнительное поле, в котором указывается [приоритет](http://www.sitemaps.org/ru/protocol.html#prioritydef) документа. Сниппет сам добавляет это поле в выборку ТВ, в **&includeTVs** его дописывать не нужно. |
-| **&cacheKey**      |                                                 | Явный ключ кэширования результатов сниппета. По умолчанию ключ вычисляется автоматически (`sitemap/<md5>` по свойствам вызова).                                                                        |
+| **&cacheKey**      |                                                 | Явный ключ кэширования результатов сниппета. По умолчанию ключ вычисляется автоматически (`sitemap/<md5>` по свойствам вызова; в 3.x в ключ входит также режим `&return`).                                                                        |
 
 Сниппет читает устаревшие параметры GoogleSiteMap как алиасы собственных:
 
@@ -43,7 +48,7 @@
 | `maxDepth` | `depth` |
 | `hideDeleted` | `showDeleted` (значение инвертируется) |
 | `published` | `showUnpublished` (значение инвертируется) |
-| `searchable` | `showUnsearchable` (не работает: ключ никем не читается) |
+| `searchable` | `hideUnsearchable` (и `showUnsearchable` в 3.x) |
 | `googleSchema` | `sitemapSchema` |
 | `excludeResources` | `resources` (каждый id — с минусом) |
 | `excludeChildrenOf` | `parents` (каждый id — с минусом) |
@@ -55,7 +60,7 @@
 
 Вызовы GoogleSiteMap с этими параметрами продолжают работать после замены имени сниппета на `pdoSitemap`. Список элементов дополнительно передаётся в обёртку (`&tplWrapper`) как плейсхолдер `[[+items]]`.
 
-Алиас `searchable` не работает: сниппет записывает его в несуществующий ключ `showUnsearchable` вместо `hideUnsearchable`. Используйте `&hideUnsearchable` напрямую.
+Алиас `searchable` записывается в `hideUnsearchable` (в 3.x также в `showUnsearchable` с обратной полярностью) и выигрывает у напрямую переданного `&hideUnsearchable`.
 
 По умолчанию в карту не попадают документы, скрытые в меню (`hidemenu=1`), кроме ресурсов классов `Ticket` и `Article`. Параметр `&showHidden=`1`` снимает этот фильтр. Непоисковые документы тоже скрыты по умолчанию: параметр `&hideUnsearchable` включён в свойствах сниппета.
 

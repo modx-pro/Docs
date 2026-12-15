@@ -1,6 +1,19 @@
+---
+title: Классы
+description: 'Ядро компонента: классы pdoTools, pdoFetch и pdoParser, получение объектов и подмена классов настройками.'
+---
+
 # Классы
 
 Ядро компонента состоит из трёх публичных классов: [pdoTools](/components/pdotools/classes/pdotools) (общий), [pdoFetch](/components/pdotools/classes/pdofetch) (работа с БД) и [pdoParser](/components/pdotools/classes/pdoparser) (работа с оформлением). Вокруг них есть служебные классы меню и пагинации (`pdoMenu` и `pdoPage` в 2.x, Support-классы в 3.x); вызывать их вручную не нужно.
+
+## Какой класс когда
+
+| Класс | Когда нужен |
+|---|---|
+| [pdoTools](/components/pdotools/classes/pdotools) | Оформление чанков из своего кода: `getChunk()`, `parseChunk()`, `runSnippet()`, лог работы (`getTime()`). |
+| [pdoFetch](/components/pdotools/classes/pdofetch) | Выборки из базы данных в своём сниппете: запрос собирается параметрами, строки приходят массивами через PDO. Наследует pdoTools, поэтому отдельно вызывать оба класса не нужно. |
+| [pdoParser](/components/pdotools/classes/pdoparser) | Системный парсер страницы: разбирает теги MODX без условий в содержимом и шаблонах. Напрямую его не вызывают, ему назначают класс в настройках. |
 
 Как получить объекты, зависит от линии:
 
@@ -34,7 +47,7 @@ $pdoParser = $modx->getService('pdoParser');
 | `pdoFetch.class` | класс `pdoFetch` (`pdotools.pdofetch`) | 2.x |
 | `pdofetch_class_path` | путь к классу `pdoFetch` | 2.x |
 
-В 3.x пакет эти ключи не создаёт: их нужно завести вручную в менеджере.
+В 3.2.0+ пакет регистрирует эти ключи при установке. Значение должно быть подклассом базовой реализации: недопустимое значение заменяется реализацией по умолчанию.
 
 pdoFetch наследует pdoTools, поэтому оба класса вместе вызывать не нужно. Для работы с БД вызывайте Fetch, иначе Tools.
 

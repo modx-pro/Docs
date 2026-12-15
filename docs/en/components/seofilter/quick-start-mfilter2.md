@@ -91,7 +91,7 @@ Go to the SEO tab and set texts for **Page title** and **H1**.
 
 ![SEO templates](https://file.modx.pro/files/1/9/1/19125c7449769e94fe351950b62461c8.jpg)
 
-Texts are processed by [Fenom](/en/components/pdotools/parser#fenom-templating-engine); you can use its features. Basics: string modifiers like `lower` (lowercase), `ucfirst` (first letter of first word uppercase). In the example we use `{$cvet_r}` (color in genitive) because declension is enabled. By default only `{$cvet}` or `{$value}` would be available.
+Texts are processed by [Fenom](/en/components/pdotools/parser#shablonizator-fenom); you can use its features. Basics: string modifiers like `lower` (lowercase), `ucfirst` (first letter of first word uppercase). In the example we use `{$cvet_r}` (color in genitive) because declension is enabled. By default only `{$cvet}` or `{$value}` would be available.
 
 > For rules with **only one field** you can use **{$value_r}** etc.
 

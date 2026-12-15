@@ -1,3 +1,8 @@
+---
+title: File elements
+description: 'pdoTools loads elements from files through getChunk, parseChunk, and runSnippet with the @FILE binding.'
+---
+
 # File elements
 
 pdoTools can load and use elements from files through `getChunk`, `parseChunk` and `runSnippet` with the `@FILE` binding.
@@ -20,7 +25,7 @@ $chunk = $pdoTools->parseChunk('@FILE chunks/my_chunk.tpl', array('placeholder' 
 
 By default, all elements are loaded from the directory specified in the system setting **pdotools_elements_path**.
 
-You can specify an arbitrary directory directly when calling the method with the `elementsPath` parameter. This works in **pdoTools 2.x (MODX 2) only**, and is deprecated there. In 2.x the deprecated `tplPath` alias also works and takes priority; in 3.x both parameters are ignored: the path comes only from the `pdotools_elements_path` system setting:
+You can specify an arbitrary directory directly when calling the method with the `elementsPath` parameter. In **3.2.0+ (MODX 3)** a non-empty value wins over the `pdotools_elements_path` system setting (passed values were ignored in 3.0–3.1). In **2.x (MODX 2)** `elementsPath` works together with its deprecated `tplPath` alias, which takes priority; passing either one writes a deprecation entry to the log:
 
 ```php
 $chunk = $pdoTools->getChunk('@FILE chunks/my_chunk.tpl', array(
@@ -39,14 +44,16 @@ flowchart TD
   C -->|"no"| E{"elementsPath passed?"}
   E -->|"yes"| F["Directory from elementsPath"]
   E -->|"no"| G["Directory from pdotools_elements_path"]
-  B -->|"3.x"| G
+  B -->|"3.x"| H{"elementsPath passed?"}
+  H -->|"yes"| F
+  H -->|"no"| G
 ```
 
 Extensions depend on the element type: `.html` and `.tpl` by default for chunks (the list is changed by the `pdotools_file_chunk_extensions` setting), `.php` only for snippets; `@FILE` does not work for templates.
 
 ## Working with Fenom
 
-In Fenom, use this syntax for chunks. The `elementsPath` parameter in the examples below works only in 2.x: in 3.x it is ignored and the path comes from the `pdotools_elements_path` system setting, and constants in Fenom are available only as `$.const.<name>`:
+In Fenom, use this syntax for chunks. The `elementsPath` parameter in the examples below sets the elements directory for that call and wins over the `pdotools_elements_path` system setting. In 2.x the deprecated `tplPath` alias works next to it. Constants in Fenom are available only as `$.const.<name>`:
 
 ```fenom
 {$_modx->getChunk('@FILE chunks/my_chunk.tpl', [
@@ -82,13 +89,13 @@ and for snippets:
 
 File-based snippets are not cached, but you can enable caching of compiled Fenom templates using setting **pdotools_fenom_cache**.
 
-When this setting is enabled, the compiled template code is saved to the MODX cache under the key `pdotools/<binding>/<chunk name or id>` (content hash for INLINE chunks and pages). The Fenom file cache directory is set by the `pdotools_cache_path` option (the package does not create it — add it manually in the manager if needed) (default in 2.x is `MODX_CORE_PATH . 'cache/default/pdotools'`, in 3.x it is `MODX_CORE_PATH . 'cache/pdotools'`; compiled files live in its `file` subdirectory).
+When this setting is enabled, the compiled template code is saved to the MODX cache under the key `pdotools/<binding>/<chunk name or id>` (content hash for INLINE chunks and pages). The Fenom file cache directory is set by the `pdotools_cache_path` option, which the package registers on install (default in 2.x is `MODX_CORE_PATH . 'cache/default/pdotools'`, in 3.x it is `MODX_CORE_PATH . 'cache/pdotools'`; compiled files live in its `file` subdirectory). Compiled-template caching and the `{cache}` block are covered in the [Parser](/en/components/pdotools/parser#cache-management).
 When clearing the site cache, this directory is also cleared.
 
 Caching chunks via the `@FILE` binding in MODX is somewhat redundant: Fenom is designed to work with file-based templates.
 To fully use this advantage and Fenom's native file cache, load elements via the `file` source and Fenom syntax.
 
-Note: if the elements directory does not exist, the `file:` source silently reads from `core/cache` — check the path in the log.
+Note: if the elements directory does not exist, the `file:` source reads from `core/cache` and writes a warning to the log naming the requested and effective directories — check the path in the log.
 
 Simple template loading:
 

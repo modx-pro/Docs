@@ -1,3 +1,8 @@
+---
+title: The pdoTools class
+description: 'The main component class. pdoFetch/Fetch extends it; pdoParser/Parser extends modParser.'
+---
+
 # pdoTools
 
 The main component class. `pdoFetch`/`Fetch` extends it; `pdoParser`/`Parser` extends `modParser`, while `pdoMenu`/`pdoPage` (2.x) and Support classes (3.x) are standalone.
@@ -10,7 +15,7 @@ Simple initialization:
 $pdoTools = $modx->getService('pdoTools');
 ```
 
-**pdoTools 2.x (MODX 2)** uses global classes initialized through services, as below. **pdoTools 3.x (MODX 3)** puts classes in the `ModxPro\PdoTools` namespace (`CoreTools`, `Fetch`, `Parsing\Parser`); the package has no `model/` directory, and `getService('pdoTools')` takes no config argument: services read config from `pdotools_config`. Details: [Classes](index).
+**pdoTools 2.x (MODX 2)** uses global classes initialized through services, as below. **pdoTools 3.x (MODX 3)** puts classes in the `ModxPro\PdoTools` namespace (`CoreTools`, `Fetch`, `Parsing\Parser`); the package has no `model/` directory, and `getService('pdoTools')` takes no config argument: services read config from `pdotools_config`. Details: [Classes](/en/components/pdotools/).
 
 The method returns an instance of the pdoTools core class. With a substitution class set in system settings, the service returns its instance in 3.x; in 2.x snippets use the substitution through the `pdoTools.class` setting.
 
@@ -57,7 +62,7 @@ Output:
 1 572 864: <b>Memory usage</b>
 ```
 
-You can load pdoTools in your own snippet just for logging. Built-in snippets in 3.x put timing after **&showLog**=`1` into a placeholder, e.g. `[[+pdoResourcesLog]]`. See [showLog](../general-properties#showlog).
+You can load pdoTools in your own snippet just for logging. Built-in snippets in 3.x put timing after **&showLog**=`1` into a placeholder, e.g. `[[+pdoResourcesLog]]`. See [showLog](/en/components/pdotools/general-properties#showlog).
 
 ## Caching
 
@@ -224,7 +229,7 @@ The main method is **getChunk()**: it loads a chunk and replaces placeholders wi
 getChunk also supports chunk types:
 
 - @**INLINE**, @**CODE** — chunk from string
-- @**FILE** - chunk from a file. By default, `html` and `tpl` files are allowed for chunks and `php` for snippets (the chunk extension list is changed by the `pdotools_file_chunk_extensions` setting), and the directory is set by the **pdotools_elements_path** system setting; in 2.x the path can be overridden with the deprecated `tplPath`/`elementsPath` parameters.
+- @**FILE** - chunk from a file. By default, `html` and `tpl` files are allowed for chunks and `php` for snippets (the chunk extension list is changed by the `pdotools_file_chunk_extensions` setting), and the directory is set by the **pdotools_elements_path** system setting; the per-call `elementsPath` parameter sets a different directory (it wins over the setting in 3.2.0+; in 2.x it works the deprecated way with the `tplPath` alias).
 - @**TEMPLATE** — chunk from site template (by id or name)
 - @**CHUNK** or plain string (no @) — chunk from DB
 
@@ -243,7 +248,7 @@ print_r($res);
 
 This code historically printed 10,000 rows noticeably faster than `$modx->getChunk()` then (the chunk type — @INLINE or regular — did not matter at the time). Keep chunks simple, avoid conditions where possible, and use pdoTools.
 
-For simple “empty / not empty” you can use “fast placeholders”. **pdoTools 2.x (MODX 2) only**: the mechanism was removed in 3.x, and the `<!--pdotools_…-->` comment stays in the output as is:
+For simple “empty / not empty” you can use “fast placeholders”. They work in **2.x (MODX 2)** and **3.2.0+ (MODX 3)**; the mechanism was removed in 3.0–3.1, where the `<!--pdotools_…-->` comment stayed in the output as is:
 
 1. Chunk has a tag, e.g. `[[+tag]]`.
 2. Chunk has an HTML comment:

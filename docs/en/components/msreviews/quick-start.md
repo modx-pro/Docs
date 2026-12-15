@@ -40,7 +40,7 @@ flowchart TB
 
 1. [Подключите ModStore](https://modstore.pro/info/connection).
 2. **Extras → Installer → Download Extras** — **msReviews** → **Download** → **Install**.
-3. Нужны **MiniShop3** и **[pdoTools](/components/pdotools/) 3.0+**.
+3. Нужны **MiniShop3** и **[pdoTools]/en/components/pdotools/) 3.0+**.
 4. **Настройки → Очистить кэш**.
 
 Пакет: [msReviews на modstore.pro](https://modstore.pro/packages/ecommerce/msreviews). Обновление с 1.1: [Обновление до 1.2](upgrade-1.2).

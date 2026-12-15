@@ -1,3 +1,8 @@
+---
+title: The pdoParser class
+description: 'pdoParser in 2.x, ModxPro\PdoTools\Parsing\Parser in 3.x; replaces modParser in both lines.'
+---
+
 # pdoParser
 
 In 2.x this is the `pdoParser` class, in 3.x `ModxPro\PdoTools\Parsing\Parser` (there is no `pdoParser` alias); in both lines it replaces `modParser`.
@@ -50,15 +55,15 @@ The number after # is the resource id to pull data from. Simple tags are process
 - **pdotools_fenom_default** — enables Fenom syntax in all site chunks. Site pages additionally require **pdotools_fenom_parser**.
 - **pdotools_fenom_parser** — enables Fenom on site pages (resource content, templates). Off by default.
 - **pdotools_fenom_php** — allows arbitrary PHP in templates via `{$.php.function()}`. Dangerous; off by default.
-- **pdotools_fenom_modx** — less dangerous but often needed: access to the modX object via `{$modx}`; `{$pdoTools}` is the pdoTools object in 2.x and the Fenom object itself in 3.x. If you don't trust managers, turn it off: modX allows wiping the site.
+- **pdotools_fenom_modx** — less dangerous but often needed: access to the modX object via `{$modx}`; `{$pdoTools}` is the pdoTools object (CoreTools in 3.x); in 3.0–3.1 it was the Fenom object. If you don't trust managers, turn it off: modX allows wiping the site.
 - **pdotools_fenom_cache** — caches the compiled template via the MODX cache (including for pages; the processing result on pages is not cached). Use on production for large or complex chunks.
 - **pdotools_fenom_options** — JSON string with Fenom option array, for example `{"auto_escape":true,"force_include":true}`.
 - **pdotools_fenom_save_on_errors** — save the chunk source code on a compilation error, for debugging in the MODX cache.
-- **pdotools_cache_path** — file cache directory for pdoTools/Fenom. Default in 3.x is `{core_path}cache/pdotools`; in 2.x it is `{core_path}cache/default/pdotools`. Available in 3.1.0+ and 2.14.0+. The package does not create this setting: create it manually in the manager to change the directory.
+- **pdotools_cache_path** — file cache directory for pdoTools/Fenom. Default in 3.x is `{core_path}cache/pdotools`; in 2.x it is `{core_path}cache/default/pdotools`. Available in 3.1.0+ and 2.14.0+; the package registers it on install.
 
-**pdoTools 3.x only**, added in **3.1.1**: `pdotools_fenom_safe_input`, `pdotools_sanitize_request`, `pdotools_sanitize_skip_keys`, `pdotools_allow_subqueries`, `pdotools_denied_classes`. The full Fenom settings list for both lines is in [Parser](../parser#shablonizator-fenom).
+**pdoTools 3.x only**, added in **3.1.1**: `pdotools_fenom_safe_input`, `pdotools_sanitize_request`, `pdotools_sanitize_skip_keys`, `pdotools_allow_subqueries`, `pdotools_denied_classes`. The full Fenom settings list for both lines is in [Parser](/en/components/pdotools/parser#shablonizator-fenom).
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3)
+::: tip 3.1.0+ · MODX 3
 Fenom compile and runtime errors name the chunk or resource, include a short source excerpt, and the cache key is unchanged: chunk name or id for named chunks, content hash for INLINE chunks and pages.
 :::
 
