@@ -1,3 +1,8 @@
+---
+title: Snippet pdoCrumbs
+description: 'Snippet for building breadcrumb navigation.'
+---
+
 # pdoCrumbs
 
 Snippet for building breadcrumb navigation.
@@ -10,19 +15,19 @@ Accepts all [pdoTools](/en/components/pdotools/general-properties) parameters an
 
 | Parameter             | Default | Description                                                                                                                                                 |
 |----------------------|--------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **&showLog**         | `0`          | In 3.x the log goes to placeholder `[[+pdoCrumbsLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoCrumbsLog">`). Requires an mgr session. [Details](../general-properties#showlog). |
+| **&showLog**         | `0`          | In 3.x the log goes to placeholder `[[+pdoCrumbsLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoCrumbsLog">`). Requires an mgr session. [Details](/en/components/pdotools/general-properties#showlog). |
 | **&from**            | `0`          | Resource id from which to build breadcrumbs. Usually the site root, i.e. «0».                                                                    |
 | **&to**              |              | Resource id for which breadcrumbs are built. Default is current page id.                                                                   |
-| **&parents**         |              | Explicit parent chain, comma-separated — unlike the general parameters this is not a parent filter. In 3.x the string is parsed as-is (order is not reversed, unlike **&customParents**); in 2.x the string form is not parsed. Without it, the chain is built by `getParentIds()` for **&to**. |
-| **&limit**           | `10`         | Depth of the parent chain in `getParentIds()` and the row limit of the query. `0`: in 3.x it locally becomes 10 for the depth while no SQL `LIMIT` is applied; in 2.x it disables parents. |
+| **&parents**         |              | Explicit parent chain, comma-separated — unlike the general parameters this is not a parent filter. The string is parsed as-is in both lines (order is not reversed, unlike **&customParents**). Without it, the chain is built by `getParentIds()` for **&to**. |
+| **&limit**           | `10`         | Depth of the parent chain in `getParentIds()`. `0` and empty normalize to a depth of `10`. In 3.x the limit is not forwarded to the query; in 2.x a passed `&limit` additionally limits result rows. |
 | **&exclude**         |              | List of resource IDs to exclude from selection.                                                                                                  |
 | **&toPlaceholder**   |              | If set, the snippet stores all data in a placeholder with this name instead of outputting.                                                          |
 | **&outputSeparator** | `\n`         | Separator between crumbs                                                                                                                               |
 | **&tpl**             |              | Chunk name for a resource row. By default the @INLINE chunk from the template table below is used; an explicitly empty value wraps fields in `<pre>`.                                                |
 | **&tplCurrent**      |              | Chunk for formatting current document in navigation.                                                                                                          |
-| **&tplMax**          |              | Prefix chunk added to the results when the selection counter (`idx`) reaches **&limit** (at the end for `rtl`).                                                                           |
+| **&tplMax**          |              | Prefix chunk added to the results only when the chain is longer than **&limit** (at the end for `rtl`).                                                                           |
 | **&tplHome**         |              | Chunk for formatting link to home page.                                                                                                              |
-| **&tplWrapper**      |              | Wrapper chunk for all results. Placeholders `[[+output]]` and `[[+crumbs]]` are available — two names for the same value. Does not work with **&toSeparatePlaceholders**. |
+| **&tplWrapper**      |              | Wrapper chunk for all results. The `[[+output]]` placeholder is available; `[[+crumbs]]` is a deprecated alias of the same value (3.x logs a warning). Does not work with **&toSeparatePlaceholders**. |
 | **&wrapIfEmpty**     |              | Outputs the **&tplWrapper** chunk even when there are no results.                                                                                  |
 | **&showCurrent**     | `1`          | Output current document in navigation.                                                                                                                   |
 | **&showHome**        | `0`          | Output link to home at start of navigation.                                                                                                           |
@@ -33,7 +38,7 @@ Accepts all [pdoTools](/en/components/pdotools/general-properties) parameters an
 
 ## Row placeholders {#row-placeholders}
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3)
+::: tip 3.1.0+ · MODX 3
 Each crumb row gets these flags as `0` / `1`. Existing **&tpl** / **&tplCurrent** / **&tplHome** chunks still apply.
 :::
 
@@ -56,7 +61,7 @@ Each crumb row gets these flags as `0` / `1`. Existing **&tpl** / **&tplCurrent*
 
 ## BreadCrumb compatible aliases
 
-The snippet reads legacy BreadCrumb parameters as aliases of its own: `maxCrumbs`, `containerTpl`, `currentCrumbTpl`, `linkCrumbTpl`, `maxCrumbTpl`, `showBreadCrumbsAtHome`, `showHomeCrumb`, `showCurrentCrumb`, `showUnPub`, `showContainer`, and `siteStart`. BreadCrumb calls using these parameters keep working after renaming the snippet to `pdoCrumbs`.
+The snippet reads legacy BreadCrumb parameters as aliases of its own: `maxCrumbs`, `containerTpl`, `currentCrumbTpl`, `linkCrumbTpl`, `maxCrumbTpl`, `showBreadCrumbsAtHome`, `showHomeCrumb`, `showCurrentCrumb`, `showUnPub`, `showContainer`, and `siteStart`. BreadCrumb calls using these parameters keep working after renaming the snippet to `pdoCrumbs`. The `maxCrumbs` alias wins over an explicitly passed `&limit` and additionally bounds explicit parent chains; 3.x logs a deprecation warning.
 
 ## Examples
 

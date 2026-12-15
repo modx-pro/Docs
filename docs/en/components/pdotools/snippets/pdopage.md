@@ -1,6 +1,13 @@
+---
+title: Snippet pdoPage
+description: 'Snippet pdoPage paginates the output of other snippets.'
+---
+
 # pdoPage
 
 Snippet **pdoPage** paginates the output of other snippets.
+
+On this page: [Parameters](#parameters) · [Ajax support](#support-for-ajax) · [Callbacks](#callbacks) · [Examples](#examples).
 
 ![pdoPage - 1](/components/pdotools/screenshots/pdopage-1.jpg)
 
@@ -16,15 +23,17 @@ It differs from *getPage* in several ways:
 
 ![pdoPage - 2](/components/pdotools/screenshots/pdopage-2.jpg)
 
-## Parameters
+## Parameters {#parameters}
 
 When calling *pdoPage*, pass the parameters of the snippet being paginated. The wrapped snippet receives all pdoPage call properties plus `page`, `limit`, `offset`, `totalVar`, `setTotal` and `request`. pdoPage accepts all [pdoTools](/en/components/pdotools/general-properties) parameters plus:
 
 | Name               | Default                        | Description                                                                                                     |
 |------------------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------|
 | **&plPrefix**          |                                     | Prefix for pagination placeholders                                                                       |
-| **&limit**             | `10`                                | Maximum results per page. Must be greater than 0. |
+| **&limit**             | `10`                                | Maximum results per page. Must be greater than 0. In 3.2.0+ it is overridden by **&limitOnPage** when set. |
+| **&limitOnPage**       | `0`                                 | **3.2.0+ (MODX 3) only.** Pagination page size independent of **&limit**: a value above `0` overrides **&limit** (including `?limit=` in the URL), is capped by **&maxLimit**, and is forwarded to the inner element as its limit. The total is not capped by it: bound the pool with selection criteria (`&where`, `&parents`, dates). |
 | **&maxLimit**          | `100`                               | Maximum allowed limit. Overrides the limit from the URL.                   |
+| **&disableModernPagination** | `0`                         | Disable the modern pagination layout and use the classic one. |
 | **&offset**            | `0`                                 | Number of results to skip.                                                                               |
 | **&page**              | `1`                                 | Current page number. Overridden by the URL.                         |
 | **&pageVarKey**        | `page`                              | URL parameter name for the page number.                                                             |
@@ -34,36 +43,38 @@ When calling *pdoPage*, pass the parameters of the snippet being paginated. The 
 | **&pageNavVar**        | `page.nav`                          | Placeholder name for the pagination block.                                                                       |
 | **&pageCountVar**      | `pageCount`                         | Placeholder name for total page count.                                                              |
 | **&pageLinkScheme**    |                                     | Template for page URLs. Enables SEO-friendly pagination. See below.                          |
-| **&tplPage**           | См. таблицу шаблонов ниже | Chunk for a regular page link.                                                                  |
-| **&tplPageWrapper**    | См. таблицу шаблонов ниже | Chunk for the whole pagination block.                                        |
-| **&tplPageActive**     | См. таблицу шаблонов ниже | Chunk for the current page link.                                                                  |
-| **&tplPageFirst**      | См. таблицу шаблонов ниже | Chunk for the first page link.                                                                   |
-| **&tplPageLast**       | См. таблицу шаблонов ниже | Chunk for the last page link.                                                                |
-| **&tplPagePrev**       | См. таблицу шаблонов ниже | Chunk for the previous page link.                                                               |
-| **&tplPageNext**       | См. таблицу шаблонов ниже | Chunk for the next page link.                                                                |
-| **&tplPageSkip**       | См. таблицу шаблонов ниже | Chunk for skipped pages in advanced mode (**&pageLimit** >= 7).                |
-| **&tplPageFirstEmpty** | См. таблицу шаблонов ниже | Chunk when no link to first page.                                                  |
-| **&tplPageLastEmpty**  | См. таблицу шаблонов ниже | Chunk when no link to last page.                                               |
-| **&tplPagePrevEmpty**  | См. таблицу шаблонов ниже | Chunk when no link to previous page.                                              |
-| **&tplPageNextEmpty**  | См. таблицу шаблонов ниже | Chunk when no link to next page.                                               |
+| **&tplPage**           | See the template table below | Chunk for a regular page link.                                                                  |
+| **&tplPageWrapper**    | See the template table below | Chunk for the whole pagination block.                                        |
+| **&tplPageActive**     | See the template table below | Chunk for the current page link.                                                                  |
+| **&tplPageFirst**      | See the template table below | Chunk for the first page link.                                                                   |
+| **&tplPageLast**       | See the template table below | Chunk for the last page link.                                                                |
+| **&tplPagePrev**       | See the template table below | Chunk for the previous page link.                                                               |
+| **&tplPageNext**       | See the template table below | Chunk for the next page link.                                                                |
+| **&tplPageSkip**       | See the template table below | Chunk for skipped pages in advanced mode (**&pageLimit** >= 7).                |
+| **&tplPageFirstEmpty** | See the template table below | Chunk when no link to first page.                                                  |
+| **&tplPageLastEmpty**  | See the template table below | Chunk when no link to last page.                                               |
+| **&tplPagePrevEmpty**  | See the template table below | Chunk when no link to previous page.                                              |
+| **&tplPageNextEmpty**  | See the template table below | Chunk when no link to next page.                                               |
 | **&cache**             | `0`                                 | Snippet result caching.                                                                     |
 | **&cacheTime**         | `3600`                              | Cache lifetime in seconds.                                                                         |
 | **&cacheAnonymous**    |                                     | Cache the result for anonymous visitors even when **&cache** is off.                                 |
 | **&cache_user**        |                                     | Force the visitor ID for caching. By default, caching includes the visitor ID.      |
 | **&toPlaceholder**     |                                     | If set, the snippet stores the final output in a placeholder with this name instead of outputting it. Pagination service data stays in its own placeholders.              |
-| **&showLog**             | `0`                                 | In 3.x the log goes to placeholder `[[+pdoPageLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoPageLog">`). Requires an mgr session. [Details](../general-properties#showlog). |
+| **&showLog**             | `0`                                 | In 3.x the log goes to placeholder `[[+pdoPageLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoPageLog">`). Requires an mgr session. [Details](/en/components/pdotools/general-properties#showlog). |
 | **ajax**               |                                     | Enable ajax support.                                                                            |
 | **ajaxMode**           |                                     | Ajax pagination. 3 modes: "default", "button", "scroll".                              |
-| **ajaxElemWrapper**    | `#pdopage`                          | jQuery wrapper selector with results and pagination.                                                |
-| **ajaxElemRows**       | `#pdopage .rows`                    | jQuery results selector.                                                                     |
-| **ajaxElemPagination** | `#pdopage .pagination`              | jQuery pagination selector.                                                                       |
-| **ajaxElemLink**       | `#pdopage .pagination a`            | jQuery page link selector.                                                                          |
-| **ajaxElemMore**       | `#pdopage .btn-more`                | jQuery load-more button selector when ajaxMode = button.                                           |
+| **ajaxElemWrapper**    | `#pdopage`                          | CSS wrapper selector with results and pagination.                                                |
+| **ajaxElemRows**       | `#pdopage .rows`                    | CSS results selector.                                                                     |
+| **ajaxElemPagination** | `#pdopage .pagination`              | CSS pagination selector.                                                                       |
+| **ajaxElemLink**       | `#pdopage .pagination a`            | CSS page link selector.                                                                          |
+| **ajaxElemMore**       | `#pdopage .btn-more`                | CSS load-more button selector when ajaxMode = button.                                           |
 | **ajaxHistory**        |                                     | Save page number in URL when using ajax mode.                                                     |
 | **frontend_js**        | `[[+assetsUrl]]js/pdopage.min.js`   | JS file URL for snippet.                                                              |
 | **frontend_css**       | `[[+assetsUrl]]css/pdopage.min.css` | CSS file URL for snippet styling.                                                    |
 | **setMeta**            | `1`                                 | Register the `canonical` meta tag and prev/next page link tags.                                       |
 | **strictMode**         | `1`                                 | Strict mode. pdoPage redirects on load to non-existent pages.                          |
+
+Values in the table are for 2.x (MODX 2); 3.x adds BEM classes, see the note below.
 
 | Template                 | Default                                                                                                        |
 |------------------------|---------------------------------------------------------------------------------------------------------------------|
@@ -83,9 +94,13 @@ When calling *pdoPage*, pass the parameters of the snippet being paginated. The 
 
 When the config has no `ajaxTplMore` key, the class substitutes a `btn-default` button instead of `btn-primary`. Through the snippet the property value (`btn-primary`) is always present.
 
+::: tip 3.2.0+ · MODX 3
+Default **&tplPage\\*** values carry BEM classes `pagination__item` and `pagination__link` next to the legacy ones; the active link gets `pagination__item_active`, disabled rows get `pagination__item_disabled`. Legacy classes `page-item`, `page-link`, `active`, and `disabled` are deprecated and will be removed in the next major. 2.x keeps only the legacy classes.
+:::
+
 ## Row placeholders {#row-placeholders}
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3)
+::: tip 3.1.0+ · MODX 3
 Each pagination slot (`tplPage`, `tplPageActive`, `tplPageSkip`, …) gets these flags as `0` / `1`. Dedicated `tpl*` chunks still win when set.
 :::
 
@@ -98,17 +113,17 @@ Each pagination slot (`tplPage`, `tplPageActive`, `tplPageSkip`, …) gets these
 
 ### Snippet properties in pagination templates
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3) and 2.14.0+ (MODX 2)
+::: tip 3.1.0+ · MODX 3 and 2.14.0+ · MODX 2
 When rendering **&tplPageWrapper**, pdoPage merges the snippet call properties into the placeholders. You can read your own `&limit`, `&element`, custom keys, etc. inside this template. Individual page-link chunks (`&tplPage` etc.) only receive `page`, `pageNo`, `href` and row flags.
 :::
 
-## getPage compatible aliases
+## getPage compatible aliases {#getpage-compatible-aliases}
 
 The snippet reads legacy getPage parameters as aliases of its own: `namespace`, `pageNavTpl` … `pageSkipTpl`, `pageNavScheme`, and `cache_expires`. getPage calls using these parameters keep working after renaming the snippet to `pdoPage`.
 
-Extra Ajax parameters: `assetsUrl` — base URL for `&frontend_css` and `&frontend_js` (`[[+assetsUrl]]` substitution); `frontend_startup_js` and `frontend_init_js` — chunk names for custom startup and init code (empty means the built-in logic); `scrollTop` — scroll to top on page change (on by default); `disableModernPagination` — turn off modern pagination for long page lists.
+Extra Ajax parameters: `assetsUrl` — base URL for `&frontend_css` and `&frontend_js` (`[[+assetsUrl]]` substitution); `frontend_startup_js` and `frontend_init_js` — chunk names for custom startup and init code (empty means the built-in logic); `scrollTop` — scroll to top on page change (on by default).
 
-## Support for Ajax
+## Support for Ajax {#support-for-ajax}
 
 pdoPage can output JSON and stop processing when request matches three conditions:
 
@@ -147,7 +162,7 @@ flowchart TD
   E --> H[scroll: load on scroll]
 ```
 
-## Built-in Ajax pagination
+## Built-in Ajax pagination {#built-in-ajax-pagination}
 
 Since **1.10** pdoPage loads pages via ajax. Wrap the call in this markup:
 
@@ -186,6 +201,10 @@ By default, `[[+page.nav]]` contains a `<ul class="pagination">` block.
 The identifiers of this markup are set by **ajaxElemWrapper**, **ajaxElemRows**, **ajaxElemPagination** and **ajaxElemLink**; defaults are in the parameter table.
 
 The last two selectors assume the default **&tplPageWrapper** layout. JS comes from **&frontend_js**. ``&ajax=`1` `` is optional. A non-empty `&ajaxMode` enables ajax.
+
+::: tip 3.2.0+ · MODX 3
+The ajax frontend is vanilla JavaScript (`pdopage.js`), no jQuery required: the load event is `pdopage:load` (a `CustomEvent` on document with `{config, response}` in `detail`), and sticky navigation uses CSS `position: sticky`. In 2.x the ajax frontend requires jQuery: the event is `pdopage_load`, and sticky is loaded from `js/lib/jquery.sticky.js`.
+:::
 
 ### Load more button
 
@@ -271,7 +290,7 @@ With **&ajaxMode** on, pdoPage stores the page number in the URL via the History
 
 With **&ajaxHistory** off, the pagination block is hidden in `scroll` and `button` modes; in `default` mode the links keep working without history entries.
 
-### Callbacks
+### Callbacks {#callbacks}
 
 Call functions before and after the ajax load:
 
@@ -286,13 +305,25 @@ pdoPage.callbacks.after = function (config, response) {
 }
 ```
 
-Since 1.11.0-pl1 you can listen for **pdopage_load**:
+Since 1.11.0-pl1 you can listen for the page load event. The event name and subscription differ between lines:
 
-```js
+::: code-group
+
+```js [MODX 2 · jQuery]
 $(document).on('pdopage_load', function (e, config, response) {
   console.log(e, config, response);
 });
 ```
+
+```js [MODX 3 · vanilla JS]
+document.addEventListener('pdopage:load', function (e) {
+  console.log(e.detail.config, e.detail.response);
+});
+```
+
+:::
+
+In 3.x with jQuery present on the page, the legacy `pdopage_load` trigger also fires for compatibility with older code.
 
 Use config data to distinguish pdoPage calls on one page.
 
@@ -372,7 +403,7 @@ if ($modx->event->name == 'OnPageNotFound') {
 
 Plugin handles friendly URL pagination.
 
-## Examples
+## Examples {#examples}
 
 By default, pdoPage calls pdoResources and outputs child resources:
 
@@ -507,3 +538,9 @@ Maximum limit. Any user-set URL limit caps the page at 10 results.
 ```
 
 :::
+
+## See also
+
+- [General properties](/en/components/pdotools/general-properties) — selection parameters of the inner snippet.
+- [Parser](/en/components/pdotools/parser)
+- [MODX 2 and MODX 3: differences](/en/components/pdotools/differences) — ajax and pagination templates by line.

@@ -1,6 +1,19 @@
+---
+title: Classes
+description: 'The component core: pdoTools, pdoFetch, and pdoParser classes, obtaining instances, and class override settings.'
+---
+
 # Classes
 
 The component core is split into 3 public classes: [pdoTools](/en/components/pdotools/classes/pdotools) (general), [pdoFetch](/en/components/pdotools/classes/pdofetch) (database), and [pdoParser](/en/components/pdotools/classes/pdoparser) (templating). Service classes for menus and pagination sit around them (`pdoMenu` and `pdoPage` in 2.x, Support classes in 3.x). You do not call them by hand.
+
+## Which class when
+
+| Class | When you need it |
+|---|---|
+| [pdoTools](/en/components/pdotools/classes/pdotools) | Rendering chunks from your own code: `getChunk()`, `parseChunk()`, `runSnippet()`, work log (`getTime()`). |
+| [pdoFetch](/en/components/pdotools/classes/pdofetch) | Database selections in your own snippet: the query is assembled from parameters, rows arrive as arrays via PDO. It extends pdoTools, so calling both classes separately is unnecessary. |
+| [pdoParser](/en/components/pdotools/classes/pdoparser) | The system page parser: processes simple MODX tags in content and templates. You do not call it directly; it is assigned as the parser class in settings. |
 
 How you get the objects depends on the line:
 
@@ -34,7 +47,7 @@ Core classes can be substituted with settings:
 | `pdoFetch.class` | the `pdoFetch` class (`pdotools.pdofetch`) | 2.x |
 | `pdofetch_class_path` | the path to the `pdoFetch` class | 2.x |
 
-In 3.x the package does not create these keys: add them manually in the manager.
+In 3.2.0+ the package registers these keys on install. The value must be a subclass of the base implementation: an invalid value is replaced with the default implementation.
 
 pdoFetch extends pdoTools, so you don't need both. Use Fetch for database work, Tools otherwise.
 

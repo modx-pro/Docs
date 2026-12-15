@@ -1,3 +1,8 @@
+---
+title: Snippet pdoMenu
+description: 'Menu generation snippet. Replaces Wayfinder with more flexible parameters.'
+---
+
 # pdoMenu
 
 Menu generation snippet. Replaces Wayfinder with more flexible parameters.
@@ -27,10 +32,10 @@ pdoMenu accepts the [general pdoTools parameters](/en/components/pdotools/genera
 | **&limit**              | `0`                  | Max number of results.                                                                                                                                                                                                                                    |
 | **&offset**             | `0`                  | Number of results to skip. Must be used together with explicit **&limit**.                                                                                                                                                                                      |
 | **&checkPermissions**   |                      | Specify which permissions to check for user when outputting resources, e.g. `` &checkPermissions=`list` ``.                                                                                                                                                           |
-| **&countChildren**      | `0`                  | Count of published, not deleted descendants in placeholder `[[+children]]`. Counted for every resource and only to a depth of 10 levels; makes extra database queries, so disabled by default.                                                                                                      |
+| **&countChildren**      | `0`                  | Count of published, not deleted descendants in placeholder `[[+children]]`. Counted for every resource at any depth in 3.x (to a depth of 1000 in 2.x); makes extra database queries, so disabled by default.                                                                                                      |
 | **&toPlaceholder**      |                      | If not empty, snippet saves data to placeholder with this name instead of outputting.                                                                                                                                                                                 |
 | **&plPrefix**           | `wf.`                | Prefix for output placeholders.                                                                                                                                                                                                                                        |
-| **&showLog**            | `0`                  | In 3.x the log goes to placeholder `[[+pdoMenuLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoMenuLog">`). Requires an mgr session. [Details](../general-properties#showlog). |
+| **&showLog**            | `0`                  | In 3.x the log goes to placeholder `[[+pdoMenuLog]]`; in 2.x it is appended to the HTML (`<pre class="pdoMenuLog">`). Requires an mgr session. [Details](/en/components/pdotools/general-properties#showlog). |
 | **&fastMode**           | `0`                  | Fast chunk processing mode. All unprocessed tags (conditions, snippets, etc.) will be stripped.                                                                                                                                                                             |
 | **&cache**              | `0`                  | Snippet result caching.                                                                                                                                                                                                                                       |
 | **&cacheTime**          | `3600`               | Cache lifetime in seconds.                                                                                                                                                                                                                                           |
@@ -56,7 +61,7 @@ pdoMenu accepts the [general pdoTools parameters](/en/components/pdotools/genera
 | **&tplParentRow**       | Chunk for a parent with children, that does not match `&tplCategoryFolder`. For example: `@INLINE <li class="submenu_wrap [[+classnames]]"><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>` |
 | **&tplParentRowHere**   | Chunk for the current document when it has children.                                                                                                                                                               |
 | **&tplParentRowActive** | Chunk for parents with children in the active menu branch.                                                                                                                                                                 |
-| **&tplCategoryFolder**  | Special chunk for category. Category is a parent with children that has an empty template or the `category` substring in the `link_attributes` field. The misspelled alias `&tplCategoryFolders` also works (compatibility).                                                             |
+| **&tplCategoryFolder**  | Special chunk for category. Category is a parent with children that has an empty template or the `category` substring in the `link_attributes` field. The misspelled alias `&tplCategoryFolders` also works but is deprecated (current versions log a warning).                                                             |
 | **&tplInner**           | Chunk for the whole submenu block. If empty, uses **&tplOuter**. For example: `@INLINE <ul class="submenu [[+classnames]]">[[+wrapper]]</ul>`. Also receives `[[+children]]` (child count) since **3.1.0+ (MODX 3)** and **2.14.0+ (MODX 2)**. |
 | **&tplInnerRow**        | Chunk for submenu item. For example: `@INLINE <li class="submenu_item [[+classnames]]"><a href="[[+link]]" [[+attributes]]>[[+menutitle]]</a>[[+wrapper]]</li>`                                                         |
 | **&tplInnerHere**       | Chunk for active submenu item.                                                                                                                                                                                    |
@@ -93,7 +98,7 @@ Wayfinder calls using these parameters keep working after renaming the snippet t
 
 ### CSS class parameters
 
-These parameters set placeholder values `[[+classnames]]` and `[[+classes]]` for various menu elements. Placeholder `[[+classnames]]` outputs only the class name without **class=""** attribute, unlike `[[+classes]]`.
+These parameters set placeholder values `[[+classnames]]` and `[[+classes]]` for various menu elements. Placeholder `[[+classnames]]` outputs only the class name without **class=""** attribute, unlike `[[+classes]]`. An empty class value renders no `class=""` attribute.
 
 | Name          | Description                                                                             |
 |-------------------|--------------------------------------------------------------------------------------|
@@ -110,13 +115,13 @@ These parameters set placeholder values `[[+classnames]]` and `[[+classes]]` for
 
 ## Row placeholders {#row-placeholders}
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3)
+::: tip 3.1.0+ · MODX 3
 Boolean flags as `0` / `1` in menu item chunks. Existing `tpl*` chunks still apply when set. Branch on these placeholders instead of or together with CSS classes.
 :::
 
 | Placeholder | Meaning |
 | --- | --- |
-| `isFirst` | First item in the current level (`idx == 1`) |
+| `isFirst` | First item in the current level (with `&offset` taken into account) |
 | `isLast` | Last item in the current level |
 | `isActive` | This row is the current resource (`hereId`) |
 | `hasChildren` / `hasChilds` | Row has nested children (alias spelling for older templates) |

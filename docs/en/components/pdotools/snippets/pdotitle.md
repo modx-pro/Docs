@@ -1,3 +1,8 @@
+---
+title: Snippet pdoTitle
+description: 'Snippet outputs a formatted title tag: page name, parent names, and other params.'
+---
+
 # pdoTitle
 
 Snippet outputs a formatted [title](http://htmlbook.ru/html/TITLE) tag: page name, parent names, and other params.
@@ -18,9 +23,9 @@ The snippet does not process pdoFetch selection parameters itself, but passes th
 | **&cache**        |          | Cache parent selection. |
 | **&cacheTime**    | `0`      | Cache TTL in seconds. `0` means no expiry. |
 | **&cacheKey**     | `title_crumbs` | Cache key for the parent selection. Used when the parameter is empty. |
-| **&tplPages**     | `@INLINE ...` | Chunk for pagination in title. |
+| **&tplPages**     | `@INLINE [[%pdopage_page]] [[+page]]` (3.x); with `[[%pdopage_from]] [[+pageCount]]` (2.x) | Pagination chunk for the title. The snippet never counts pages itself: in 2.x `[[+pageCount]]` comes from the same-name placeholder (default `0`); in 3.x it is available to a custom template only when already set. |
 | **&pageVarKey**   | `page`   | URL param for page number. |
-| **&tplSearch**    | `@INLINE ...` | Chunk for search query in title. |
+| **&tplSearch**    | `@INLINE «[[+query]]»` (3.x); with the **&queryVarKey** name (2.x) | Chunk for search query in title. |
 | **&queryVarKey**  | `query`  | URL param for search query. |
 | **&minQuery**     | `3`      | Min search query length to show. |
 | **&outputSeparator** | ` / `   | Separator between title parts. |
@@ -31,7 +36,7 @@ The snippet does not process pdoFetch selection parameters itself, but passes th
 
 When **&pageVarKey** is in URL, pdoTitle adds pagination to `title`.
 
-The final `title` looks like this (a synthetic example; the second line is with a page parameter in the URL, and the «of» suffix has no number because the snippet does not pass `[[+pageCount]]`):
+The final `title` looks like this (a synthetic example; the second line is with a page parameter in the URL. The 3.x default template has no page count; in 2.x the snippet passes `[[+pageCount]]` from the same-name placeholder, `0` by default):
 
 ```text
 Section / News
@@ -44,7 +49,7 @@ With pdoPage **&ajaxMode** on and **&registerJs=1**, the title updates without a
 
 ## Search support
 
-When **&queryVarKey** is in the URL, the snippet inserts the **&tplSearch** chunk into the tag, passing the value as `[[+query]]` (named by `&queryVarKey`).
+When **&queryVarKey** is in the URL, the snippet inserts the **&tplSearch** chunk into the tag, passing the query value under the **&queryVarKey** key, `[[+query]]` (3.x), and the legacy `[[+mse2_query]]` for old templates.
 
 The final `title` for a search query (a synthetic example; `[[+mse2_query]]` is set by mSearch2):
 
@@ -54,7 +59,7 @@ Search / «query»
 
 ![](/components/pdotools/screenshots/pdotitle-search.jpg)
 
-The default template contains `[[+mse2_query]]` — a global placeholder from [mSearch2](/en/components/msearch2/snippets/msearch2) if set; pdoTitle itself passes the value as `[[+query]]` (by `&queryVarKey`).
+The default template uses `[[+query]]` (in 2.x — the name of the **&queryVarKey** key). The snippet additionally passes the value as `[[+mse2_query]]` for templates written against the global [mSearch2](/en/components/msearch2/snippets/msearch2) placeholder.
 
 ## Caching
 

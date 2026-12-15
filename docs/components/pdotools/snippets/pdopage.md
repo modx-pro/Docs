@@ -1,8 +1,15 @@
+---
+title: Сниппет pdoPage
+description: 'Сниппет pdoPage выводит результаты других сниппетов с разбивкой на страницы.'
+---
+
 # pdoPage
 
 Сниппет **pdoPage** выводит результаты других сниппетов с разбивкой на страницы.
 
-![pdoPage - 1](/components/pdotools/screenshots/pdopage-1.jpg)
+На этой странице: [Параметры](#parametry) · [Поддержка Ajax](#podderzhka-ajax) · [Функции обратного вызова](#funkcii-obratnogo-vyzova) · [Примеры](#primery).
+
+![Пример блока пагинации](/components/pdotools/screenshots/pdopage-1.jpg)
 
 Отличия от сниппета *getPage*:
 
@@ -14,17 +21,19 @@
 - По умолчанию работает со сниппетом *pdoResources*.
 - Работает через ajax.
 
-![pdoPage - 2](/components/pdotools/screenshots/pdopage-2.jpg)
+![Пример блока пагинации с пропуском страниц](/components/pdotools/screenshots/pdopage-2.jpg)
 
-## Параметры
+## Параметры {#parametry}
 
 При вызове *pdoPage* передавайте параметры сниппета для пагинации. Сниппет получает все свойства вызова pdoPage, а также `page`, `limit`, `offset`, `totalVar`, `setTotal` и `request`. По умолчанию pdoPage принимает все параметры [pdoTools](/components/pdotools/general-properties) и собственные параметры:
 
 | Название               | По умолчанию                        | Описание                                                                                                     |
 |------------------------|-------------------------------------|--------------------------------------------------------------------------------------------------------------|
 | **&plPrefix**          |                                     | Префикс для выставляемых плейсхолдеров                                                                       |
-| **&limit**             | `10`                                | Ограничение количества результатов на странице. Должно быть больше 0. |
+| **&limit**             | `10`                                | Ограничение количества результатов на странице. Должно быть больше 0. В 3.2.0+ перекрывается параметром **&limitOnPage**, если он задан. |
+| **&limitOnPage**       | `0`                                 | **Только 3.2.0+ (MODX 3).** Размер страницы пагинации независимо от **&limit**: значение больше `0` перекрывает **&limit** (включая `?limit=` в URL), ограничено **&maxLimit** и передаётся внутреннему элементу как его limit. Общее количество этим не ограничивается: пул выборки задаётся критериями (`&where`, `&parents`, даты). |
 | **&maxLimit**          | `100`                               | Максимальный лимит выборки. Перекрывает лимит пользователя из URL.                   |
+| **&disableModernPagination** | `0`                         | Отключить современный вид пагинации и использовать классический. |
 | **&offset**            | `0`                                 | Пропуск результатов от начала.                                                                               |
 | **&page**              | `1`                                 | Номер страницы для вывода. Перекрывается номером пользователя из URL.                         |
 | **&pageVarKey**        | `page`                              | Имя переменной для поиска номера страницы в URL.                                                             |
@@ -51,19 +60,21 @@
 | **&cacheAnonymous**    |                                     | Кэшировать результат для анонимных посетителей, даже если **&cache** не включён.                                 |
 | **&cache_user**        |                                     | Принудительно задаёт ID посетителя. По умолчанию кэширование учитывает ID посетителя.      |
 | **&toPlaceholder**     |                                     | Если не пусто, сниппет сохраняет итоговый вывод в плейсхолдер с этим именем вместо вывода на экран. Служебные данные пагинации остаются в своих плейсхолдерах.              |
-| **&showLog**             | `0`                                 | В 3.x — лог в плейсхолдере `[[+pdoPageLog]]`; в 2.x дописывается в HTML (`<pre class="pdoPageLog">`). Нужна сессия mgr. [Подробнее](../general-properties#showlog). |
+| **&showLog**             | `0`                                 | В 3.x — лог в плейсхолдере `[[+pdoPageLog]]`; в 2.x дописывается в HTML (`<pre class="pdoPageLog">`). Нужна сессия mgr. [Подробнее](/components/pdotools/general-properties#showlog). |
 | **ajax**               |                                     | Включить поддержку ajax-запросов.                                                                            |
 | **ajaxMode**           |                                     | Ajax-пагинация. Доступны 3 режима: "default", "button" и "scroll".                              |
-| **ajaxElemWrapper**    | `#pdopage`                          | jQuery-селектор элемента-обёртки с результатами и пагинацией.                                                |
-| **ajaxElemRows**       | `#pdopage .rows`                    | jQuery-селектор элемента с результатами.                                                                     |
-| **ajaxElemPagination** | `#pdopage .pagination`              | jQuery-селектор элемента с пагинацией.                                                                       |
-| **ajaxElemLink**       | `#pdopage .pagination a`            | jQuery-селектор ссылки на страницу.                                                                          |
-| **ajaxElemMore**       | `#pdopage .btn-more`                | jQuery-селектор кнопки загрузки результатов при ajaxMode = button.                                           |
+| **ajaxElemWrapper**    | `#pdopage`                          | CSS-селектор элемента-обёртки с результатами и пагинацией.                                                |
+| **ajaxElemRows**       | `#pdopage .rows`                    | CSS-селектор элемента с результатами.                                                                     |
+| **ajaxElemPagination** | `#pdopage .pagination`              | CSS-селектор элемента с пагинацией.                                                                       |
+| **ajaxElemLink**       | `#pdopage .pagination a`            | CSS-селектор ссылки на страницу.                                                                          |
+| **ajaxElemMore**       | `#pdopage .btn-more`                | CSS-селектор кнопки загрузки результатов при ajaxMode = button.                                           |
 | **ajaxHistory**        |                                     | Сохранять номер страницы в URL при работе в режиме ajax.                                                     |
 | **frontend_js**        | `[[+assetsUrl]]js/pdopage.min.js`   | Ссылка на JavaScript для подключения сниппетом.                                                              |
 | **frontend_css**       | `[[+assetsUrl]]css/pdopage.min.css` | URL CSS-файла для подключения сниппетом.                                                    |
 | **setMeta**            | `1`                                 | Регистрация мета-тега `canonical`, а также мета-тегов со ссылками на предыдущую и следующую страницу.                                       |
 | **strictMode**         | `1`                                 | Строгий режим работы. pdoPage делает редиректы при загрузке несуществующих страниц.                          |
+
+Значения в таблице — для 2.x (MODX 2); в 3.x к ним добавлены BEM-классы, см. примечание ниже.
 
 | Шаблон                 | По умолчанию                                                                                                        |
 |------------------------|---------------------------------------------------------------------------------------------------------------------|
@@ -83,9 +94,13 @@
 
 Если в конфиге нет ключа `ajaxTplMore`, класс подставляет вариант кнопки с классом `btn-default` вместо `btn-primary`. При вызове через сниппет значение из свойств (`btn-primary`) присутствует всегда.
 
+::: tip 3.2.0+ · MODX 3
+В значениях по умолчанию **&tplPage\\*** рядом с прежними классами стоят BEM-классы `pagination__item` и `pagination__link`; у активной ссылки — `pagination__item_active`, у отключённых строк — `pagination__item_disabled`. Прежние классы `page-item`, `page-link`, `active` и `disabled` устаревают и будут удалены в следующем major. В 2.x остаются только прежние классы.
+:::
+
 ## Плейсхолдеры строки {#row-placeholders}
 
-::: tip Доступно в pdoTools 3.1.0+ (MODX 3)
+::: tip 3.1.0+ · MODX 3
 У каждого слота пагинации (`tplPage`, `tplPageActive`, `tplPageSkip`, …) доступны флаги `0` / `1`. Отдельные чанки `tpl*` по-прежнему имеют приоритет, если заданы.
 :::
 
@@ -98,11 +113,11 @@
 
 ### Свойства сниппета в шаблонах пагинации
 
-::: tip Доступно в pdoTools 3.1.0+ (MODX 3) и 2.14.0+ (MODX 2)
+::: tip 3.1.0+ · MODX 3 и 2.14.0+ · MODX 2
 При отрисовке **&tplPageWrapper** pdoPage добавляет свойства вызова сниппета в плейсхолдеры. В этом шаблоне доступны `&limit`, `&element` и произвольные ключи вызова. В чанках отдельных ссылок (`&tplPage` и др.) доступны только `page`, `pageNo`, `href` и флаги строки.
 :::
 
-## Совместимые алиасы getPage
+## Совместимые алиасы getPage {#sovmestimye-aliasy-getpage}
 
 Сниппет читает прежние параметры getPage как алиасы собственных: `namespace`, `pageNavTpl` … `pageSkipTpl`, `pageNavScheme` и `cache_expires`. Вызовы getPage с этими параметрами продолжают работать после замены имени сниппета на `pdoPage`.
 
@@ -111,9 +126,8 @@
 - `assetsUrl` — базовый URL для `&frontend_css` и `&frontend_js` (подстановка `[[+assetsUrl]]`);
 - `frontend_startup_js` и `frontend_init_js` — имена чанков со своим стартовым и инициализирующим кодом (пусто — встроенная логика);
 - `scrollTop` — прокручивать страницу вверх при переходе (по умолчанию включён);
-- `disableModernPagination` — отключить современную пагинацию для длинных списков страниц.
 
-## Поддержка Ajax
+## Поддержка Ajax {#podderzhka-ajax}
 
 pdoPage выдаёт JSON и останавливает работу движка при выполнении трёх условий:
 
@@ -153,7 +167,7 @@ flowchart TD
   E --> H[scroll: подгрузка при прокрутке]
 ```
 
-## Встроенная Ajax пагинация
+## Встроенная Ajax пагинация {#vstroennaya-ajax-paginaciya}
 
 С версии **1.10** pdoPage загружает страницы через ajax. Оберните вызов в разметку:
 
@@ -192,6 +206,10 @@ flowchart TD
 Идентификаторы этой разметки задаются параметрами **ajaxElemWrapper**, **ajaxElemRows**, **ajaxElemPagination** и **ajaxElemLink**; значения по умолчанию — в таблице параметров.
 
 Два последних селектора предполагают стандартное оформление блока пагинации в **&tplPageWrapper**. Работу обеспечивает JavaScript из параметра **&frontend_js**.
+
+::: tip 3.2.0+ · MODX 3
+Ajax-фронтенд написан на ванильном JavaScript (`pdopage.js`), jQuery не требуется: событие загрузки — `pdopage:load` (`CustomEvent` на document, в `detail` — `{config, response}`), плавающая навигация держится на CSS `position: sticky`. В 2.x ajax-фронтенд требует jQuery: событие — `pdopage_load`, sticky подключается из `js/lib/jquery.sticky.js`.
+:::
 
 Параметр `&ajax` со значением `1` указывать необязательно. Непустой `&ajaxMode` включает ajax сам.
 
@@ -285,7 +303,7 @@ pdoPage работает с History API браузера. При включён�
 
 При отключении **&ajaxHistory** в режимах `scroll` и `button` блок постраничной навигации скрывается. В режиме `default` ссылки продолжают работать без записи истории.
 
-### Функции обратного вызова
+### Функции обратного вызова {#funkcii-obratnogo-vyzova}
 
 Укажите функции обратного вызова до и после загрузки страницы через ajax:
 
@@ -300,13 +318,25 @@ pdoPage.callbacks.after = function (config, response) {
 }
 ```
 
-С версии 1.11.0-pl1 добавлен обработчик события **pdopage_load**:
+С версии 1.11.0-pl1 добавлен обработчик события загрузки страницы. Имя события и способ подписки различаются по линиям:
 
-```js
+::: code-group
+
+```js [MODX 2 · jQuery]
 $(document).on('pdopage_load', function (e, config, response) {
   console.log(e, config, response);
 });
 ```
+
+```js [MODX 3 · vanilla JS]
+document.addEventListener('pdopage:load', function (e) {
+  console.log(e.detail.config, e.detail.response);
+});
+```
+
+:::
+
+В 3.x при подключённом на странице jQuery дополнительно срабатывает прежний триггер `pdopage_load` для совместимости со старым кодом.
 
 По данным `config` различайте вызовы pdoPage на одной странице.
 
@@ -388,7 +418,7 @@ if ($modx->event->name == 'OnPageNotFound') {
 
 Плагин обрабатывает ЧПУ-навигацию.
 
-## Примеры
+## Примеры {#primery}
 
 По умолчанию pdoPage вызывает pdoResources и выводит дочерние ресурсы:
 
@@ -523,3 +553,9 @@ if ($modx->event->name == 'OnPageNotFound') {
 ```
 
 :::
+
+## См. также
+
+- [Общие параметры](/components/pdotools/general-properties) — параметры выборки внутреннего сниппета.
+- [Парсер](/components/pdotools/parser)
+- [MODX 2 и MODX 3: различия](/components/pdotools/differences) — ajax и шаблоны пагинации по линиям.

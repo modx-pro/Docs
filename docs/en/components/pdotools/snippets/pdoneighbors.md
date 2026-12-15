@@ -1,3 +1,8 @@
+---
+title: Snippet pdoNeighbors
+description: 'pdoNeighbors outputs previous and next documents for a given resource.'
+---
+
 # pdoNeighbors
 
 pdoNeighbors outputs previous and next documents for a given resource.
@@ -13,15 +18,15 @@ Accepts all [pdoTools](/en/components/pdotools/general-properties) params (excep
 | Parameter        | Default           | Description |
 |------------------|-------------------|-------------|
 | **&id**          | Current document  | Resource ID for neighbor calculation. |
-| **&loop**        | Yes               | Enable or disable loop output. |
-| **&limit**       | `1`               | Number of neighboring documents in each direction. Empty value and `0` are treated as `1`: `0` does not disable the limit. |
+| **&loop**        | Yes               | Fill the empty side cyclically up to **&limit** from the opposite end: the resource itself never becomes its own neighbor, and there are no duplicates. |
+| **&limit**       | `1`               | Number of neighboring documents in each direction. `0` means unlimited on both sides; empty uses the default `1`, negatives clamp to `1`. |
 | **&tplPrev**     | see below         | Chunk for previous document link. |
 | **&tplUp**       | see below         | Chunk for parent document link. |
 | **&tplNext**     | see below         | Chunk for next document link. |
 | **&tplWrapper**  | see below         | Wrapper chunk. Placeholders: `[[+prev]]`, `[[+up]]`, `[[+next]]`. The log (`&showLog`) is not passed into the wrapper: it is appended after the wrapper, or goes to a separate placeholder with **&toSeparatePlaceholders**. Not used with **&toSeparatePlaceholders**. |
 | **&wrapIfEmpty**   |              | Outputs the **&tplWrapper** chunk even when there are no results. |
-| **&toPlaceholder** |                  | If set, snippet stores data in placeholder instead of outputting. Not applied when **&toSeparatePlaceholders** is set. |
-| **&showLog**     | `0`               | Appends the log to HTML (exception in 3.x). Requires mgr session. [Details](../general-properties#showlog). |
+| **&toPlaceholder** |                  | If set, snippet stores data in placeholder instead of outputting. Also applied together with **&toSeparatePlaceholders**. |
+| **&showLog**     | `0`               | Appends the log to HTML (exception in 3.x). Requires mgr session. [Details](/en/components/pdotools/general-properties#showlog). |
 
 Note on `&parents`: the string form is parsed by the snippet — the current resource parent is added to the list forcibly, and its negative value (if present) is removed; `parents` is not passed to the final query.
 

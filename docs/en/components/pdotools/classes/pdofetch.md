@@ -1,3 +1,9 @@
+---
+title: The pdoFetch class
+description: 'Works with any database tables MODX has access and a model for.'
+outline: [2, 3]
+---
+
 # pdoFetch
 
 This class works with any database tables, as long as MODX has access to them and a model. In 3.1.1 with caveats: queries using classes from the `pdotools_denied_classes` setting and explicit sensitive user columns are rejected with an empty result (see the 3.1.1 checks below).
@@ -5,7 +11,7 @@ This class works with any database tables, as long as MODX has access to them an
 pdoFetch builds the query and adds parameters via xPDO, but selects via PDO, which provides protection, flexibility and speed.
 
 ::: tip Available in pdoTools 3.1.0+ (MODX 3)
-When resolving **&parents**, extra product links use MiniShop3 `msCategoryMember` (not miniShop2). Pass **&disableMS3**=`1` to skip that join. See [general parameters](../general-properties).
+When resolving **&parents**, extra product links use MiniShop3 `msCategoryMember` (not miniShop2). Pass **&disableMS3**=`1` to skip that join. See [general parameters](/en/components/pdotools/general-properties).
 :::
 
 ## Class initialization
@@ -159,11 +165,13 @@ Snippet calls cannot take arrays, so in pdoResources the parameters must be conv
 
 And we get printed arrays of users and this pdoTools log (time and memory numbers in the example are illustrative and stand-dependent):
 
-::: warning MODX 3 line, version 3.1.1+
-In 3.1.1 a `*` select still runs, but sensitive `modUser` columns (password, hash, salt, and similar) are excluded from it. An explicit request for such a column is rejected with an empty result; the reason goes to the MODX error log and into the snippet timings. The log below is the old 2.x shape. In 2.x sensitive fields are cleaned only when the row contains `sessionid`, so never select `modUser` with a star or explicit passwords directly.
+::: warning 3.1.1+ · MODX 3
+In 3.1.1 a `*` select still runs, but sensitive `modUser` columns (password, hash, salt, and similar) are excluded from it. An explicit request for such a column is rejected with an empty result; the reason goes to the MODX error log and into the snippet timings. The log below is the old 2.x shape. In **2.14.1 (MODX 2)** the query as a whole is not rejected: sensitive expressions are removed from `select` and sensitive fields from rows; the `pdotools_remove_user_sensitive_data` setting disables this protection.
 :::
 
 ### Security checks in 3.1.1
+
+The checks in this section apply to the MODX 3 line only:
 
 - Subqueries in `select` and `groupby` are rejected unless `pdotools_allow_subqueries` is on (off by default).
 - Classes from the `pdotools_denied_classes` setting (default `modSession`, `modSystemSetting`, `modUserSetting`) are rejected in queries; table names are resolved by the MODX core.
@@ -186,7 +194,7 @@ In 3.1.1 a `*` select still runs, but sensitive `modUser` columns (password, has
 3 932 160: Memory usage
 ```
 
-Sorting in pdoResources must be specified because by default publishedon is used, which isn't in the selected tables, and we'll get an error if we don't specify an existing field.
+Sorting in pdoResources must be specified because by default publishedon is used, which isn't in the selected tables. An unknown sort field no longer produces an SQL error: sorting falls back to the primary key with a log entry.
 
 Now let's look at a more complex example. There is a resource, and files attached to it via component [ms2Gallery](https://modstore.pro/ms2gallery). The example below targets MODX 2 with miniShop2. 3.x does not support miniShop2 (MiniShop3 only, disabled with `&disableMS3`). In 2.x, miniShop2 category parsing is disabled with `&disableMS2`.
 One resource, several files. So for each record in the resources table there are several records in the gallery table.
@@ -568,6 +576,8 @@ If sorting by multiple fields is needed, specify array field => direction:
 }`
 ```
 
+A list of fields can be given as a JSON array: `&sortby=`["publishedon","id"]``. Fields go in order with the direction from **&sortdir**; a direction embedded in a list element ("field DESC") wins over **&sortdir**. `{property, direction}` objects in a list are supported in 2.x only; in 3.x each such element logs a warning.
+
 Don't forget to join tables via Join if you plan to sort by them.
 
 ### Query execution
@@ -583,17 +593,17 @@ pdoFetch snippets have a `&return` parameter that determines what method `run()`
 - **json** - data array as a JSON string.
 - **serialize** - data array as a serialized string.
 
-By default snippets format the result with chunks. The `data` value is additionally supported by pdoMenu, pdoCrumbs, pdoNeighbors, and pdoSitemap, and pdoArchive always returns `data`. The other values are available in pdoResources, pdoPage, and pdoUsers. Full list: [General parameters](../general-properties#return-values).
+By default snippets format the result with chunks. The `data` value is additionally supported by pdoMenu, pdoCrumbs, pdoNeighbors, and pdoSitemap, and pdoArchive always returns `data`. The other values are available in pdoResources, pdoPage, and pdoUsers. Full list: [General parameters](/en/components/pdotools/general-properties#return-values).
 
 ### Total count (`&setTotal`)
 
-With `&setTotal=1`, the `setTotal()` method counts matching rows with a separate `SELECT FOUND_ROWS()` query and writes the total to the placeholder named by `&totalVar` (default `total`); a `Total rows` line is added to the log. Without `&setTotal` there is neither a log line nor a placeholder. Inside pdoPage, `setTotal` is enabled automatically.
+With `&setTotal=1`, the `setTotal()` method counts matching rows with a separate derived-table `SELECT COUNT(*)` query (no `SQL_CALC_FOUND_ROWS`, removed in MySQL 8.4) and writes the total to the placeholder named by `&totalVar` (default `total`); a `Total rows` line is added to the log. Select expressions that cannot be counted this way make the total unavailable, with a log entry. The default for `&setTotal` comes from the calling snippet: in a standalone pdoResources/pdoArchive call in 2.x it is enabled automatically unless `&setTotal=0` is set explicitly. Inside pdoPage, `setTotal` is enabled automatically.
 
 ### Result processing
 
 After query execution, method **run()** calls another method, **prepareRows**(): it processes results and prepares them for output.
 
-This method handles JSON field decoding and TV preparation if `&includeTVs` is set and at least one of `&prepareTVs`/`&processTVs` is specified (without `&includeTVs` neither parameter applies). With `&useWeblinkUrl` on, rows get a `[[+link]]` placeholder with the resource URL (from content for weblink resources); without it, no link is formed.
+This method handles JSON field decoding and TV preparation if `&includeTVs` is set and at least one of `&prepareTVs`/`&processTVs` is specified (without `&includeTVs` neither parameter applies). With `&useWeblinkUrl` on, rows get a `[[+link]]` placeholder with the resource URL (from content for weblink resources); without it, the `[[+link]]` placeholder is present but empty.
 
 It also calls **checkPermissions()**, which checks permissions specified in the parameter of the same name.
 Checking permissions creates xPDO objects and slows things down, so use this parameter only when really needed:
@@ -628,7 +638,7 @@ foreach ($res as $row) {
 
 Separate methods cover single objects and children: `getObject()` returns the data of one object, `getChildIds()` returns the ids of a parent descendants recursively, up to `$depth` (a method argument, default 10).
 
-These methods run in a separate instance so as not to interfere with the working snippet, that is, **in isolation**. So you can only get log output from them via a special placeholder:
+These methods run in a separate instance so as not to interfere with the working snippet, that is, **in isolation**. The class of that instance honors the `pdotools_fetch_class` setting: for a plain Fetch instance the configured class wins, an explicit subclass keeps its own class, and an unsuitable value is replaced with the current class. So you can only get log output from them via a special placeholder:
 
 ```php
 $pdo = $modx->getService('pdoFetch');
@@ -681,3 +691,13 @@ The log looks like this:
 ```
 
 These methods are convenient in your snippets: you can offload the main work of fetching data from the DB to them, and with pdoTools::getChunk(), also formatting.
+
+### The supportsCategoryMemberExists() check
+
+The `supportsCategoryMemberExists(array $where = [])` method returns `true` when extra categories for the current query can be delegated to native pdoFetch `EXISTS` predicates: the query class is a `modResource` descendant, conditions are not disabled, the shop is enabled and the membership table is available, and `$where` has no `parent` conditions. In 3.x the check is for MiniShop3 (`msCategoryMember`, disabled by `&disableMS3`); in 2.x an equivalent check covers miniShop2 (`&disableMS2`). Component adapters use it to decide whether to delegate categories to the pdoFetch core or query memberships themselves.
+
+## See also
+
+- [General properties](/en/components/pdotools/general-properties)
+- [Parser](/en/components/pdotools/parser)
+- [MODX 2 and MODX 3: differences](/en/components/pdotools/differences)

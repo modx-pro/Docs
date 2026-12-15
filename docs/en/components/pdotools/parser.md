@@ -1,3 +1,9 @@
+---
+title: The pdoTools parser
+description: 'The pdoTools parser intercepts tag processing on the page: chunks, whole pages, and the Fenom template engine.'
+outline: [2, 3]
+---
+
 # Parser pdoTools
 
 Parser pdoTools is a separate class. You set it in MODX system settings, and it intercepts page tag processing.
@@ -134,7 +140,7 @@ pdoTools enables this with @FILE:
 
 For security, you can use only `html` and `tpl` files, and only from a predefined directory set in `pdotools_elements_path`.
 
-You can specify a custom directory with the `&elementsPath` parameter. This works **only in pdoTools 2.x (MODX 2)**, and the parameter is deprecated there. In 3.x the passed value is ignored: the path comes only from the `pdotools_elements_path` system setting:
+You can specify a custom directory with the `&elementsPath` parameter. In **3.2.0+ (MODX 3)** a non-empty value wins over the `pdotools_elements_path` system setting (passed values were ignored in 3.0–3.1). In **2.x (MODX 2)** the parameter is deprecated and the `tplPath` alias works next to it with priority:
 
 ::: code-group
 
@@ -156,7 +162,7 @@ You can specify a custom directory with the `&elementsPath` parameter. This work
 
 :::
 
-File will be loaded from `/core/elements/resources/mychunk.tpl` from site root.
+File will be loaded from `/core/elements/resources/mychunk.tpl` from site root. The full file-elements reference is in [File elements](/en/components/pdotools/file-elements).
 
 > @TEMPLATE
 
@@ -290,7 +296,7 @@ parseChunk($name = '', array $properties = [], $prefix = '[[+', $suffix = ']]')
 
 It also creates chunk from given name, parsing @BINDING if any, then replaces placeholders with values, without extra processing.
 
-Simplest and fastest way to format data for chunks.
+The method does not call `modParser`: it only loads the chunk and substitutes placeholder values.
 
 ## Page processing
 
@@ -350,7 +356,7 @@ Superglobal arrays:
 [[#COOKIE.some_key]]
 ```
 
-A FastField string result passes through `strip_tags`: HTML in values is not output.
+A FastField string result passes through `strip_tags`: HTML in values is not output. Values `0` and the empty string are not lost: `0` renders as "0", while an empty string and `false` render empty.
 
 You can specify any fields in arrays:
 
@@ -391,13 +397,13 @@ Templating engine is controlled by these system settings:
 | `pdotools_fenom_options` | JSON string of Fenom options | Empty | both |
 | `pdotools_fenom_cache` | Caching the compiled template (including for pages; the page processing result is not cached) | Off | both |
 | `pdotools_cache_path` | pdoTools/Fenom file cache directory | 3.x: `{core_path}cache/pdotools`; 2.x: `{core_path}cache/default/pdotools` | both (since 3.1.0+/2.14.0+) |
-| `pdotools_filter_path` | Strip `../` from `@FILE` paths | On; always in 2.x | 3.x only |
+| `pdotools_filter_path` | Confine `@FILE` to the elements directory: paths outside `pdotools_elements_path` are refused. A per-call value (including `0`) wins over the setting | On; always in 2.x | 3.x only |
 | `pdotools_fenom_save_on_errors` | Save the chunk source code on a compilation error, for debugging in the MODX cache | Off | both |
 | `pdotools_file_chunk_extensions` | `@FILE` extensions: `html,tpl` for chunks, `php` for snippets | `html,tpl` | both |
-| `pdotools_fenom_syntax` | Fenom syntax (regex) | Regex default in code | both |
+| `pdotools_fenom_syntax` | Fenom syntax (tag detection regex) | Value shipped with the package | both |
 | `pdotools_remove_user_sensitive_data` | Remove sensitive user data from selections | On | both |
 | `pdotools_fenom_safe_input` | Safe input for `$.get`, `$.post` and similar Fenom calls | On | 3.x only (3.1.1+) |
-| `pdotools_sanitize_request` | Request sanitization sources: `get`, `post`, `cookie` (unknown values are silently ignored) | `get` | 3.x only (3.1.1+) |
+| `pdotools_sanitize_request` | Request sanitization sources: `get`, `post`, `cookie` (an unknown name is ignored with a log warning, once per source) | `get` | 3.x only (3.1.1+) |
 | `pdotools_sanitize_skip_keys` | Request keys excluded from sanitization | Empty | 3.x only (3.1.1+) |
 | `pdotools_allow_subqueries` | Allow subqueries in `select` / `groupby` in pdoFetch | Off | 3.x only (3.1.1+) |
 | `pdotools_denied_classes` | xPDO classes denied for selections | `modSession`, `modSystemSetting`, `modUserSetting` and similar service classes | 3.x only (3.1.1+) |
@@ -409,6 +415,8 @@ Enabling **pdotools_fenom_parser** allows Fenom in document/template content, bu
 Often on first Fenom use you see raw code instead of result; usually because JavaScript has curly braces. Wrap scripts in `{ignore}` `{/ignore}` - {[ignore](https://github.com/fenom-template/fenom/blob/master/docs/ru/tags/ignore.md)}.
 
 If enabling Fenom globally, verify it works on all pages.
+
+On a template compile error in **3.2.0+ (MODX 3)** the raw template reaches the page instead of an empty result, and the log entry names the template, line, and reason. Fenom runtime errors in 3.x are also logged as one line with grouped detail below.
 
 #### Syntax
 
@@ -483,13 +491,13 @@ ms2Gallery lexicon: {$_modx->lexicon('ms2gallery_err_gallery_exists')}
 
 Lexicon output uses `{$_modx->lexicon()}`.
 
-#### fastField tags
+#### fastField in Fenom
 
-fastField tags with Fenom, example for heading:
+The same fields in Fenom use the `resource` modifier:
 
 `{27 | resource : 'pagetitle'}`
 
-Where `27` is **resource id**, `pagetitle` - field to output.
+Where `27` is the **resource id** and `pagetitle` is the field to output. The `[[#...]]` tag syntax is covered in [Tags fastField](#tags-fastfield) above.
 
 #### System variables
 
@@ -567,7 +575,7 @@ Fenom works in a single pass; it is not recursive like native MODX parser.
 Single-pass templating is very fast, but **placeholders** are available **only after** the corresponding snippet runs.
 
 Example: need value of `{$mse2_query}` (search query) in form, but form above search results.
-Run snippet mSearch2 and pass results to placeholder, e.g. `searchResults`:
+Run the search snippet through pdoPage (`element => mSearch2`) and pass results to a placeholder, e.g. `searchResults`:
 
 ```fenom
 {'!pdoPage' | snippet: [
@@ -672,7 +680,7 @@ If snippet is called via native MODX method, chunk output uses pdoTools and its 
 
 Examples above are a bit crazy but work fine.
 
-#### Cache management
+#### Cache management {#cache-management}
 
 `{$_modx}` has `modX::cacheManager` for custom caching of snippet calls:
 
@@ -692,6 +700,27 @@ Examples above are a bit crazy but work fine.
 Check cache in `/core/cache/default/`; in example it is saved for 30 minutes.
 
 `set $null = ...` prevents `cacheManager->set` from outputting 1 (true).
+
+#### The {cache} block {#the-cache-block}
+
+Added in **2.14.1 (MODX 2)** and **3.2.0 (MODX 3)**. The block memoizes the Fenom-stage fragment in the MODX cache; on a name hit the stored output is returned without re-running the body:
+
+```fenom
+{cache 'news-list' lifetime=3600}
+  {'!pdoResources' | snippet : ['parents' => 0, 'limit' => 5]}
+{/cache}
+```
+
+The name must be a string literal. `lifetime` is in seconds and defaults to `0` (no expiry); it can also be given as the second positional argument. Empty output and the string `0` are cached like any other content.
+
+Cache keys differ between lines:
+
+- **2.x (MODX 2)**: `fenomcache/<context hash>/<name>`. An internal `/` is allowed in the name; a leading `/`, `..` segments, and backslashes are rejected.
+- **3.x (MODX 3)**: the name itself as a global MODX cache key. `/`, `\`, and `..` anywhere in the name are rejected.
+
+::: warning One key for every visitor
+The cached fragment is served to everyone until `lifetime` expires or the cache is cleared. In 3.x the key is shared across all contexts. Do not put per-user, session, or context data in the block, especially with `lifetime=0`.
+:::
 
 You can also run system processors (if you have permission):
 
@@ -884,7 +913,7 @@ If modifier not found, variable stays unchanged and error is logged.
 
 ### Array merge
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3) and 2.14.0+ (MODX 2)
+::: tip 3.1.0+ · MODX 3 and 2.14.0+ · MODX 2
 The PHP function `array_merge` is allowed in Fenom by default (no extra `pdotools_fenom_options` entry).
 :::
 
@@ -899,7 +928,7 @@ The PHP function `array_merge` is allowed in Fenom by default (no extra `pdotool
 
 #### Type cast modifiers
 
-::: tip Available in pdoTools 3.1.0+ (MODX 3)
+::: tip 3.1.0+ · MODX 3
 Cast a value with the matching PHP function.
 :::
 
@@ -928,7 +957,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
 | `iterable` | — | Built-in modifiers |
 | `replace` | — | Built-in modifiers |
 | `ereplace` | — | Built-in modifiers |
-| `match` | — | Built-in modifiers |
+| `match` | `fnmatch` (3.2.0+ · MODX 3) | Built-in modifiers |
 | `ematch` | — | Built-in modifiers |
 | `split` | — | Built-in modifiers |
 | `esplit` | — | Built-in modifiers |
@@ -1000,7 +1029,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {'' | date : 'Y'} // current year
     ```
 
-    for date +1 day use format per [strftime()](http://docs.php.net/ru/strftime)
+    for date +1 day use the format of PHP's [date()](https://www.php.net/manual/ru/function.date.php)
 
     ```fenom
     {'+1 days' | date : 'Y-m-d'} // tomorrow
@@ -1250,7 +1279,7 @@ Currently available Fenom modifiers (synonyms in parentheses):
     {'very very long text' | wordwrapcut : 3} // ver<br />y<br />ver<br />y<br />lon<br />g<br />tex<br />t
     ```
 
-- **fuzzydate**: outputs date relative to today and yesterday, using system lexicons. If more than 2 days passed, then formats the date (via `strftime` in 2.x, via `formatDateTime` in 3.x).
+- **fuzzydate**: outputs date relative to today and yesterday, using system lexicons. If more than 2 days passed, then formats the date (via `formatDate` in 2.x, via `formatDateTime` in 3.x).
 
     ```fenom
     {'2016-03-20 13:15' | fuzzydate : '%d.%m.%Y'} // 20.03.2016
@@ -1735,7 +1764,7 @@ Notice, that Fenom chunks have some startup minimum, due to template compilation
 
 ## Disabling
 
-If you need to return to the native MODX parser temporarily, you can do it since version 2.8.1.
+If you need to return to the native MODX parser temporarily, you can do it since pdoTools version 2.8.1.
 
 It depends on the component line:
 
@@ -1783,9 +1812,9 @@ If {ignore} did not help, article linked above has two solutions.
 1. Specify to template cached tag `[[*content]]` instead of `{$_modx->resource.content}`.
 2. Move block with {ignore} to resource (often such tags go in chunks).
 
-### Built-in modifiers
+### JS code at the page bottom
 
-Useful when including JS code. For example use modifier `jsToBottom`.
+Use the `jsToBottom` modifier to include JS code.
 @iWatchYouFromAfar gives example code:
 
 ```fenom
@@ -2068,3 +2097,9 @@ Let's summarize capabilities of parser pdoTools:
 - Safe access to advanced functions MODX
 
 pdoTools is distributed from the [official repo](http://modx.com/extras/package/pdotools) and the [modstore.pro repo](https://modstore.pro/pdotools), which allows hoping for wider development of templating technology in MODX.
+
+## See also
+
+- [File elements](/en/components/pdotools/file-elements) — the `@FILE` binding and the `file:`/`template:` sources.
+- [pdoParser](/en/components/pdotools/classes/pdoparser) — the parser class and its settings.
+- [MODX 2 and MODX 3: differences](/en/components/pdotools/differences)

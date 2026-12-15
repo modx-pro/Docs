@@ -1,3 +1,8 @@
+---
+title: Snippet pdoSitemap
+description: 'Snippet for generating a sitemap for search engines (sitemap.xml).'
+---
+
 # pdoSitemap
 
 Snippet for generating a sitemap for search engines (sitemap.xml). Accepts parameters from [GoogleSitemap](https://docs.modx.com/current/en/extras/googlesitemap) snippet (converts them to its own) and can replace it.
@@ -31,7 +36,7 @@ Exclude resources from the map with snippet parameters when possible.
 | **&sitemapSchema** | `http://www.sitemaps.org/schemas/sitemap/0.9`   | Sitemap schema.                                                                                                 |
 | **&forceXML**      | `1`                                             | Force output as XML.                                                                           |
 | **&priorityTV**    |                                                 | Extra field that stores [priority](http://www.sitemaps.org/ru/protocol.html#prioritydef) of the document. The snippet adds this field to the TV selection itself; it does not need to be added to **&includeTVs**. |
-| **&cacheKey**      |                                                 | Explicit cache key for the snippet result. By default the key is computed automatically (`sitemap/<md5>` from the call properties). |
+| **&cacheKey**      |                                                 | Explicit cache key for the snippet result. By default the key is computed automatically (`sitemap/<md5>` from the call properties; in 3.x the `&return` mode is part of the key too). |
 
 The snippet reads obsolete GoogleSiteMap parameters as aliases of its own:
 
@@ -43,7 +48,7 @@ The snippet reads obsolete GoogleSiteMap parameters as aliases of its own:
 | `maxDepth` | `depth` |
 | `hideDeleted` | `showDeleted` (value inverted) |
 | `published` | `showUnpublished` (value inverted) |
-| `searchable` | `showUnsearchable` (does not work: the key is never read) |
+| `searchable` | `hideUnsearchable` (and `showUnsearchable` in 3.x) |
 | `googleSchema` | `sitemapSchema` |
 | `excludeResources` | `resources` (each id with a minus) |
 | `excludeChildrenOf` | `parents` (each id with a minus) |
@@ -55,7 +60,7 @@ The snippet reads obsolete GoogleSiteMap parameters as aliases of its own:
 
 GoogleSiteMap calls using these parameters keep working after renaming the snippet to `pdoSitemap`. The item list is additionally passed into the wrapper (`&tplWrapper`) as the `[[+items]]` placeholder.
 
-The `searchable` alias does not work: the snippet writes it to the non-existent `showUnsearchable` key instead of `hideUnsearchable`. Use `&hideUnsearchable` directly.
+The `searchable` alias is written to `hideUnsearchable` (in 3.x also to `showUnsearchable` with inverse polarity) and wins over a directly passed `&hideUnsearchable`.
 
 By default, documents hidden from the menu (`hidemenu=1`) are excluded, except `Ticket` and `Article` class resources. The `&showHidden=`1`` parameter removes this filter. Unsearchable documents are also hidden by default: `&hideUnsearchable` is on in the snippet properties.
 
