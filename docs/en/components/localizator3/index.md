@@ -76,7 +76,7 @@ The tab and the Localization page show a warning if the `vuetools` service is do
 
 ## Dependencies
 
-- [pdoTools](/components/pdotools/): resource selection and output
+- [pdoTools]/en/components/pdotools/): resource selection and output
 - [VueTools](/components/vuetools/): Vue UI for the tab and the Localization page
 
 ## Installation

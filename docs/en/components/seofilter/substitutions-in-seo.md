@@ -62,4 +62,4 @@ With min/max selections:
 | **replace** | Replace string | `{$raion \| replace : "district" : ""}` | Pushkin district | Pushkin |
 | **option** | MODX system setting | `{'site_name' \| option}` | | MODX Revolution |
 
-Chain modifiers with `|`: `{'site_name' | option | upper}`. Full list in [Fenom](/en/components/pdotools/parser#fenom-templating-engine) docs.
+Chain modifiers with `|`: `{'site_name' | option | upper}`. Full list in [Fenom](/en/components/pdotools/parser#shablonizator-fenom) docs.

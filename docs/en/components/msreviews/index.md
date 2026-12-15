@@ -125,7 +125,7 @@ items: [
 ### Зависимости
 
 - **[MiniShop3](/components/minishop3/)** — товары `msProduct`, заказы, verified purchase
-- **[pdoTools](/components/pdotools/) 3.0+** — отрисовка чанков витрины. Без него сниппеты вернут пустую строку
+- **[pdoTools]/en/components/pdotools/) 3.0+** — отрисовка чанков витрины. Без него сниппеты вернут пустую строку
 
 ### Опционально
 
