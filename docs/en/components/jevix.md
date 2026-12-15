@@ -55,6 +55,16 @@ As an output filter for a placeholder (MODX syntax only):
 
 In Fenom, call the snippet directly as shown above and pass the value via the `input` parameter.
 
+Example result (input and output):
+
+```html
+<!-- Before -->
+<p onclick="alert(1)">Привет! <script>alert(1)</script> Ссылка: https://modx.pro</p>
+
+<!-- After -->
+<p>Привет! Ссылка: <a href="https://modx.pro" rel="noopener noreferrer">modx.pro</a></p>
+```
+
 ## Snippet parameters
 
 | Name | Default | Description |
@@ -67,7 +77,7 @@ In Fenom, call the snippet directly as shown above and pass the value via the `i
 
 All other parameters with the `cfg` prefix pass straight through to the filtering core. The full list with default values lives in the snippet properties in the MODX manager and in the [properties.jevix.php](https://github.com/modx-pro/modx-jevix/blob/modx2/_build/properties/properties.jevix.php) file in the sources. Values that are JSON must be valid JSON: a broken value is logged to the system log and skipped, the remaining parameters keep working.
 
-Parameters passed via output filter `options` (JSON) intentionally override snippet properties: that is trusted configuration written by the template author.
+Parameters passed via output filter `options` (JSON) intentionally override snippet properties: that is trusted configuration written by the template author. Invalid JSON in `options` is logged to the system log and ignored: the snippet works with the element properties. If the component class fails to load, the snippet returns the "Could not load Jevix class!" message and logs the error.
 
 ## Presets
 
@@ -86,15 +96,15 @@ The plugin filters resource fields and TVs on save — the `OnBeforeDocFormSave`
 | Property | Default | Description |
 | --- | --- | --- |
 | **fields** | `content` | Comma-separated resource fields and TVs to filter. |
-| **preset** | `''` | Filtering preset. Empty uses the `jevix_preset` system setting. |
+| **preset** | `''` | Filtering preset. Empty uses the `jevix_preset` system setting, and `article` when the setting is also empty. |
 
-The plugin does not loop on the follow-up save: filtering is idempotent, already-clean values do not change. Generated YouTube embeds survive later saves of the same resource.
+TVs are filtered by their stored value, not the rendered output. The plugin does not loop on the follow-up save: filtering is idempotent, already-clean values do not change. Generated YouTube embeds survive later saves of the same resource.
 
 ## System settings
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `jevix_preset` | `textfield` | `''` | Default preset for snippet and plugin calls without an explicit `preset`. Empty means no preset. |
+| `jevix_preset` | `textfield` | `''` | Default preset (`comments`, `strict`, or `article`) for calls without an explicit `preset`. Empty means no preset for the snippet; the plugin falls back to `article`. |
 
 ## Sources
 
