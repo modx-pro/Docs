@@ -13,9 +13,9 @@ compatibility:
 
 # Jevix
 
-Jevix brings HTML down to a whitelist of allowed tags and attributes. You use it for comments, forms, and fields without an editor: the snippet cuts `script`, event handlers, and `javascript:` links, applies typography, replaces newlines with `<br>`, turns bare URLs into links, and converts YouTube links inside `<video>` into iframes.
+Jevix reduces HTML to a whitelist of allowed tags and attributes. Use it for comments, forms, and fields without an editor. The snippet removes `script`, event handlers, and `javascript:` links, applies typography, replaces newlines with `<br>`, turns bare URLs into links, and converts YouTube links inside `<video>` into iframes.
 
-The filtering core is the [modx-pro/jevix](https://github.com/modx-pro/jevix) library. It ships inside the package, so there is nothing extra to install.
+The filtering core is the [modx-pro/jevix](https://github.com/modx-pro/jevix) library. It ships inside the package; nothing extra to install.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ The filtering core is the [modx-pro/jevix](https://github.com/modx-pro/jevix) li
 - PHP 7.4+; on MODX 3 the MODX 3 requirements apply (PHP 8.1+, 8.2+ recommended)
 - the `mbstring` extension
 
-One and the same transport package installs on both MODX lines. The release package is built on MODX 2; a package built locally on MODX 3 does not carry over to MODX 2.
+The same transport package installs on both MODX lines. The release package is built on MODX 2. A package built locally on MODX 3 does not carry over to MODX 2.
 
 ## Installation
 
@@ -53,9 +53,9 @@ As an output filter for a placeholder (MODX syntax only):
 [[+content:jevix=`{"preset":"comments"}`]]
 ```
 
-In Fenom, call the snippet directly as shown above and pass the value via the `input` parameter.
+In Fenom, call the snippet as shown above and pass the value in the `input` parameter.
 
-Example result (input and output):
+Input and output:
 
 ```html
 <!-- Before -->
@@ -75,9 +75,9 @@ Example result (input and output):
 | **&debug** | `false` | Turn on `display_errors` and full `error_reporting` while processing. Development only. |
 | **&logErrors** | `false` | Write parser errors to the MODX system log. |
 
-All other parameters with the `cfg` prefix pass straight through to the filtering core. The full list with default values lives in the snippet properties in the MODX manager and in the [properties.jevix.php](https://github.com/modx-pro/modx-jevix/blob/modx2/_build/properties/properties.jevix.php) file in the sources. Values that are JSON must be valid JSON: a broken value is logged to the system log and skipped, the remaining parameters keep working.
+All other parameters with the `cfg` prefix pass straight through to the filtering core. The full list with default values is in the snippet properties in the MODX manager and in [properties.jevix.php](https://github.com/modx-pro/modx-jevix/blob/modx2/_build/properties/properties.jevix.php) in the sources. A JSON value must be valid JSON. A broken value is logged to the system log and skipped; the remaining parameters keep working.
 
-Parameters passed via output filter `options` (JSON) intentionally override snippet properties: that is trusted configuration written by the template author. Invalid JSON in `options` is logged to the system log and ignored: the snippet works with the element properties. If the component class fails to load, the snippet returns the "Could not load Jevix class!" message and logs the error.
+Parameters passed in the output filter `options` (JSON) intentionally override snippet properties. This is trusted configuration written by the template author. Invalid JSON in `options` is logged to the system log and ignored; the snippet works with the element properties. If the component class fails to load, the snippet returns the "Could not load Jevix class!" message and logs the error.
 
 ## Presets
 
@@ -91,14 +91,14 @@ Explicitly set properties always win over a preset. A preset only governs values
 
 ## JevixFilter plugin
 
-The plugin filters resource fields and TVs on save — the `OnBeforeDocFormSave` and `OnDocFormSave` events fired by the MODX save processors. A bare `$resource->save()` call does not fire them: filtering applies to saves through the manager or API processors, not to direct model saves in code.
+The plugin filters resource fields and TVs on save. It runs on the `OnBeforeDocFormSave` and `OnDocFormSave` events, which the MODX save processors fire. A bare `$resource->save()` call fires neither event, so filtering applies to saves through the manager or API processors, not to direct model saves in code.
 
 | Property | Default | Description |
 | --- | --- | --- |
 | **fields** | `content` | Comma-separated resource fields and TVs to filter. |
 | **preset** | `''` | Filtering preset. Empty uses the `jevix_preset` system setting, and `article` when the setting is also empty. |
 
-TVs are filtered by their stored value, not the rendered output. The plugin does not loop on the follow-up save: filtering is idempotent, already-clean values do not change. Generated YouTube embeds survive later saves of the same resource.
+TVs are filtered by their stored value, not by the rendered output. The plugin does not loop on the follow-up save: filtering is idempotent, and already clean values do not change. Generated YouTube embeds survive later saves of the same resource.
 
 ## System settings
 
