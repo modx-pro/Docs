@@ -143,6 +143,7 @@ $modx->event->returnedValues['orderData'] = [
     'last_name' => $props['lastname'],
 ];
 ```
+
 :::
 
 ## Запрет отправки Measurement Protocol
