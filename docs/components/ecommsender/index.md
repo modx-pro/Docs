@@ -107,6 +107,65 @@ items: [
 | `ecs_redirect_timeout` | задержка перед переходом на оплату или страницу «Спасибо», мс |
 | `ecs_debug`, `ecs_log_level` | логирование через mxLogger (если установлен) |
 | `ecs_protected_order_keys` | с 1.4.2: ключи `properties` заказа, которые защищает плагин `ecsOrderGuard` (по умолчанию `analytics,order_created,purchase,dl_purchase`) |
+| `ecs_mp_blocked_hosts` | с 1.5.0: шаблоны хостов через запятую (`*.prod.site.com`), с которых не уходят хиты Measurement Protocol. Пусто — запрета нет |
+| `ecs_mp_blocked_contexts` | с 1.5.0: ключи контекстов через запятую (`mgr`), из которых не уходят хиты Measurement Protocol. Пусто — запрета нет |
+
+## Хеши данных покупателя
+
+С версии 1.5.0 после события [`ecsOnBeforeHashUserData`](events#ecsonbeforehashuserdata),
+кроме `hash_<ключ>` из `hashedKeys`, в чанках доступны дополнительные плейсхолдеры. Значение —
+SHA-256, 64 hex-символа в нижнем регистре; поле, пустое после нормализации, не хешируется.
+Для работы нужен непустой `hashedKeys` в конфиге.
+
+| Плейсхолдер | Нормализация |
+|---|---|
+| `hash_<ключ телефона>_e164` (`orderData.hash_phone_e164`, `userData.hash_phone_e164`, `userData.hash_mobilephone_e164`) | телефон в E.164: `+` и все цифры. Пишется, только если номер начинается с `+` или `00` (код страны), иначе хеша нет |
+| `orderData.hash_first_name`, `orderData.hash_last_name` | нижний регистр, без пунктуации и символов, без пробелов по краям; пробелы внутри остаются |
+| `orderData.hash_city` | нижний регистр, без пунктуации, символов и пробелов |
+| `orderData.hash_state` | для США — двухбуквенный код штата (`california` → `ca`), для остальных стран — как город |
+| `orderData.hash_zip` | нижний регистр, без пробелов и дефисов; для США — первые 5 цифр |
+| `orderData.hash_country` | ISO 3166-1 alpha-2 в нижнем регистре; значение не из двух латинских букв не хешируется |
+
+`hash_phone` по-прежнему считается только из цифр (формат Meta), `hash_phone_e164` — с `+`
+(формат Google Ads). Номер без кода страны приведите к E.164 в `ecsOnBeforeHashUserData`.
+
+Источники: ключи `first_name`, `last_name`, `city`, `state`, `zip`, `country` в `orderData`
+(их можно вернуть из `ecsOnBeforeHashUserData`) главнее полей адреса заказа `address_city`,
+`address_region`, `address_index`, `address_country`. Страна берётся только из адреса доставки.
+
+::: warning
+Без `first_name`/`last_name` имя и фамилия берутся из `address_receiver`: первое слово
+и остаток. Для формата «Фамилия Имя» поля перепутаются — надёжнее отдать их через событие:
+
+```php
+$modx->event->returnedValues['orderData'] = [
+    'first_name' => $props['firstname'],
+    'last_name' => $props['lastname'],
+];
+```
+
+:::
+
+## Запрет отправки Measurement Protocol
+
+С версии 1.5.0 серверную отправку можно запретить со стендов и из админки:
+
+- `ecs_mp_blocked_hosts` — шаблоны хоста через запятую, например `*.prod.site.com`. Хост —
+  `HTTP_HOST` запроса; без него (CLI, cron) — системная настройка `http_host`;
+- `ecs_mp_blocked_contexts` — ключи контекстов через запятую. `mgr` — оформление и смена
+  статуса заказа в админке; запрос админки и её коннекторов распознаётся, даже если шина
+  переключила контекст по cookie `ueb_context`.
+
+При совпадении хиты MP не уходят, а в mxLogger пишется запись уровня error (видна при
+штатном `ecs_log_level`) `MP skipped <событие>: host|context <значение>` с содержимым хитов
+(`ms` замаскирован). Событие заказа при этом считается отправленным: флаг в `properties`
+заказа ставится, и повторно событие не уйдёт. По умолчанию настройки пустые — отправка
+как раньше.
+
+::: warning
+Запрет касается только Measurement Protocol. Пуши в `dataLayer` (браузер → GTM) этими
+настройками не останавливаются.
+:::
 
 ## Разметка
 
