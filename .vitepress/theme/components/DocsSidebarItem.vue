@@ -132,7 +132,6 @@ function onItemClick() {
 
 .text {
   flex-grow: 1;
-  margin: 0.83em 0;
   padding: 0.25rem 0;
   line-height: 1.7142857;
   font-size: 0.875rem;
