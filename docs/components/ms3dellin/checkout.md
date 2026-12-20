@@ -7,6 +7,8 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 Виджет расчёта «Деловыми линиями» подключается через сниппет **`ms3Dellin`** и набор чанков внутри обёртки `.ms3dellin__wrapper` (или атрибута `data-msdl-widget`).
 
+![Виджет ms3Dellin на чекауте: тариф, стоимость и срок доставки, сводка по терминалу](screenshots/checkout-widget.png)
+
 ## Быстрый пример
 
 В чанк [`tpl.msOrder`](/components/minishop3/frontend/order) **после блока выбора доставки** добавьте:

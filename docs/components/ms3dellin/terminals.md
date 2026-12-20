@@ -17,6 +17,8 @@ description: Селекты терминалов Dellin, iframe карты, де
 6. При выборе терминала ID и КЛАДР населённого пункта уходят в `set_terminal_selection`, обновляются скрытые поля `window._ms3DellinTerminalIds` / `window._ms3DellinArrivalSettlementKladr`, и запускается пересчёт тарифа.
 7. При оформлении заказа плагин **ms3Dellin Order terminals** сохраняет выбор из сессии в `properties` заказа и адреса (`msOnCreateOrder`).
 
+![Селект терминала получения в форме заказа](screenshots/terminals-selects.png)
+
 Списки терминалов перезапрашиваются при изменении поля `dellin_kladr` / `order[data][dellin_kladr]`, города, индекса и после события `ms3dellin:terminal-mode-synced`.
 
 ## Настройки
