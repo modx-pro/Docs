@@ -43,7 +43,7 @@ return [[
    onclick="event.preventDefault();frontendManager.open(this.href)">Редактировать</a>
 ```
 
-`frontendManager.open(url)` открывает адрес в модальном iframe. К URL добавляется `&frame=1`, поэтому в адресе уже должен быть query-параметр, например `?a=...`.
+`frontendManager.open(url)` открывает адрес в модальном iframe. Параметр `frame=1` добавляется и к URL с query-строкой, и к URL без неё (`?frame=1` или `&frame=1`), перед якорем.
 
 ## Свой чанк панели
 
@@ -68,13 +68,13 @@ return [[
 
 Если ваш чанк выводит ссылку на заказы отдельно, оберните её в `{if $orders_url}`.
 
-Если настройка `frontendmanager_frontend_tpl` отсутствует, класс ищет чанк `tpl.frontendmanager.panel`, а установленный чанк называется `tpl.frontendmanager`. Не удаляйте настройку, пока не переименуете чанк.
+Если настройка `frontendmanager_frontend_tpl` отсутствует, используется чанк `tpl.frontendmanager` (константа `DEFAULT_CHUNK`).
 
 ## JavaScript API
 
 | Метод | Назначение |
 | --- | --- |
-| `frontendManager.open(url)` | Открывает адрес в модальном iframe (добавляет `&frame=1`). |
+| `frontendManager.open(url)` | Открывает адрес в модальном iframe (добавляет `frame=1` к URL с query-строкой или без неё). |
 | `frontendManager.close()` | Закрывает окно, снимает `inert` с фона и возвращает фокус. |
 | `frontendManager.clearCache()` | Очищает кэш через коннектор и перезагружает страницу. |
 

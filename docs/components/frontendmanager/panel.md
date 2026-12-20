@@ -57,7 +57,7 @@ flowchart LR
 
 ## Скрытие панели
 
-Клик по иконке MODX переключает класс `fm-hide` у `body` и записывает cookie `fm-hide` (`path=/`, `SameSite=Lax`). Средняя кнопка мыши открывает сам менеджер в новой вкладке: иконка является ссылкой с `target="_blank"`. Cookie старых версий, ограниченная путём каталога страницы, удаляется.
+Обычный клик по иконке MODX переключает класс `fm-hide` у `body` и записывает cookie `fm-hide` (`path=/`, `SameSite=Lax`). `Ctrl+Click` (`Cmd+Click` на macOS), `Shift+Click`, `Enter` и средняя кнопка мыши открывают сам менеджер в новой вкладке: иконка является ссылкой с `target="_blank"`. Cookie старых версий, ограниченная путём каталога страницы, удаляется.
 
 ![Скрытая панель frontendManager: видна только иконка MODX](screenshots/frontendmanager-panel-hidden.png)
 
