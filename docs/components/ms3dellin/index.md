@@ -87,7 +87,7 @@ Resolver `ms3dellin_sync_delivery_methods()` создаёт **четыре** з�
 | [Системные настройки](settings) | Все 42 ключа `ms3dellin_*`, синхронизация доставок, события MODX |
 | [Чекаут и сниппеты](checkout) | `ms3Dellin`, чанки, события JS, JS API, `ms3Dellin.Order` и `ms3Dellin.Product.cost` |
 | [Терминалы и карта](terminals) | Селекты терминалов, iframe карты, действия коннектора |
-| [Вебхуки и менеджер](integration) | Вебхуки отгрузок, вкладка заказа, CMP, миграция с ms3Dellin2 |
+| [Вебхуки и менеджер](integration) | Вебхуки отгрузок, вкладка заказа, CMP |
 | [FAQ](faq) | Частые ошибки и диагностика |
 
 ## Поддержка

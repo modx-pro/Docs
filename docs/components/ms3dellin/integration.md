@@ -138,22 +138,6 @@ CMP на Vue 3 + PrimeVue требует VueTools. В верхней карто�
 
 ![CMP ms3Dellin: вкладка «Справочники»](/components/ms3dellin/screenshots/cmp-dictionary-tab.png)
 
-## Миграция с ms3Dellin2
-
-ms3Dellin **не наследует** код ms3Dellin2: это новая реализация для MODX 3 / MiniShop3 1.15+.
-
-| Возможность ms3Dellin2 | ms3Dellin |
-| --- | --- |
-| Платформа | MODX 3 + MiniShop3 (с MS2 «из коробки» не совместим) |
-| Четыре сценария адрес/терминал | Четыре отдельные доставки MS3 с `dellin_mode` в `properties` |
-| Локальные таблицы терминалов и точек | Нет: справочник внешний (dev.dellin.ru), список терминалов через API `get_terminals` |
-| Карта | КЛАДР: `tplDellinMap` + Яндекс.Карты 2.1; терминалы: официальный iframe Dellin |
-| GeoLocation | `&pointName` у `ms3Dellin.Order` → сессия `ms3dellin_point_name`; опционально GeoLocation2 (`&geoLocation2=1`) |
-| Сниппеты заказа/товара | `ms3Dellin.Order`, `ms3Dellin.Product.cost` |
-| События запроса/ответа калькулятора | `ms3DellinOnBeforeRequest`, `ms3DellinOnAfterRequest` |
-| Событие `ms3DellinOnGetProductOption` | Нет: в MS3 другая модель опций, логику переносите в свои плагины |
-| Сохранение данных доставки в заказ | Через выбранный метод, сессию и поля адреса MS3; ID терминалов сохраняет плагин `ms3Dellin Order terminals` при `ms3dellin_terminal_persist_enabled` |
-
 ## Диагностика вебхуков
 
 | Проблема | Проверка |
