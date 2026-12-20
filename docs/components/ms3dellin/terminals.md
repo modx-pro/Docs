@@ -5,25 +5,25 @@ description: Селекты терминалов Dellin, iframe карты, де
 
 # Терминалы и карта
 
-Поддержка терминалов «Деловых линий» на чекауте: выбор терминала прибытия и отправления, официальный iframe карты, синхронизация с полями заказа.
+На чекауте доступны терминалы «Деловых линий»: выбор терминала прибытия и отправления, официальный iframe карты и синхронизация с полями заказа.
 
 ## Как это работает
 
-1. У доставки в `properties` задан `dellin_mode` с участием терминала: `door_terminal`, `terminal_door` или `terminal_terminal`.
-2. В форме заказа выведен `tplDellinTerminalSelectForm`: скрытые поля ID терминалов и два селекта.
+1. У доставки в `properties` есть `dellin_mode` с участием терминала: `door_terminal`, `terminal_door` или `terminal_terminal`.
+2. Форма заказа содержит `tplDellinTerminalSelectForm`: скрытые поля ID терминалов и два селекта.
 3. `dellin-terminals.js` переключает видимость селектов по `data-terminal-mode` (`both`, `arrival`, `derival`) и заполняет их.
-4. Для селекта прибытия КЛАДР берётся со страницы (поле КЛАДР или индекс). Для селекта отправления используется `ms3dellin_derival_point`, а город отправления передаётся параметром `&derivalCity`.
+4. Для селекта прибытия скрипт берёт КЛАДР со страницы (поле КЛАДР или индекс). Для селекта отправления скрипт использует `ms3dellin_derival_point`, а город отправления передаёт параметром `&derivalCity`.
 5. При вводе валидной точки скрипт вызывает коннектор **`get_terminals`** с параметрами `arrival_kladr` и `arrival_city`. Сервер фильтрует список по городу (по границам слов, «Омск» не совпадает с «Томск») и по префиксу КЛАДР.
-6. При выборе терминала ID и КЛАДР населённого пункта уходят в `set_terminal_selection`, обновляются скрытые поля `window._ms3DellinTerminalIds` / `window._ms3DellinArrivalSettlementKladr`, и запускается пересчёт тарифа.
+6. При выборе терминала скрипт отправляет ID и КЛАДР населённого пункта в `set_terminal_selection`, обновляет скрытые поля `window._ms3DellinTerminalIds` / `window._ms3DellinArrivalSettlementKladr` и запускает пересчёт тарифа.
 7. При оформлении заказа плагин **ms3Dellin Order terminals** сохраняет выбор из сессии в `properties` заказа и адреса (`msOnCreateOrder`).
 
-![Селект терминала получения в форме заказа](screenshots/terminals-selects.png)
+![Селект терминала получения в форме заказа](/components/ms3dellin/screenshots/terminals-selects.png)
 
-Списки терминалов перезапрашиваются при изменении поля `dellin_kladr` / `order[data][dellin_kladr]`, города, индекса и после события `ms3dellin:terminal-mode-synced`.
+Скрипт перезапрашивает списки терминалов при изменении поля `dellin_kladr` / `order[data][dellin_kladr]`, города, индекса и после события `ms3dellin:terminal-mode-synced`.
 
 ## Настройки
 
-Все ключи терминалов (`ms3dellin_terminal_ui_enabled`, `ms3dellin_arrival_terminal_field`, `ms3dellin_derival_terminal_field`, `ms3dellin_terminals_map_url`, `ms3dellin_terminals_api_url`, `ms3dellin_hide_kladr_map_for_terminal_delivery`, `ms3dellin_terminal_persist_enabled`) описаны в [Системных настройках](settings#terminaly-dellin).
+Все ключи терминалов (`ms3dellin_terminal_ui_enabled`, `ms3dellin_arrival_terminal_field`, `ms3dellin_derival_terminal_field`, `ms3dellin_terminals_map_url`, `ms3dellin_terminals_api_url`, `ms3dellin_hide_kladr_map_for_terminal_delivery`, `ms3dellin_terminal_persist_enabled`) смотрите в [Системных настройках](settings#terminaly-dellin).
 
 ## Чанки терминалов
 
@@ -49,7 +49,7 @@ description: Селекты терминалов Dellin, iframe карты, де
 
 :::
 
-Чанк рендерит оба селекта и оба скрытых поля. `dellin-terminals.js` показывает нужный селект по `data-terminal-mode`:
+Чанк выводит оба селекта и оба скрытых поля. `dellin-terminals.js` показывает нужный селект по `data-terminal-mode`:
 
 - `door_terminal` → режим `arrival`;
 - `terminal_door` → режим `derival`;
@@ -83,11 +83,11 @@ description: Селекты терминалов Dellin, iframe карты, де
 
 Чанк выводит:
 
-- название и адрес выбранного терминала (`[data-msdl-terminal-info]`, обновляется по событию `ms3dellin:terminal-changed`);
+- название и адрес выбранного терминала (`[data-msdl-terminal-info]`, `dellin-terminals.js` обновляет их по событию `ms3dellin:terminal-changed`);
 - **iframe официальной карты Dellin** `[data-msdl-terminal-map]` (атрибуты `loading="lazy"`, `referrerpolicy="strict-origin-when-cross-origin"`);
 - скрытую внешнюю ссылку `[data-msdl-terminal-map-external]` с `a[data-msdl-terminal-map-external-link]` (`target="_blank"`, `rel="noopener noreferrer"`), текст ссылки — `ms3dellin_terminals_map_open_external`.
 
-URL iframe запрашивается коннектором `get_terminals_map_url` и собирается на сервере: `lang=ru`, `arrival`, при валидном значении `derival` из `ms3dellin_derival_point`, `terminalID` при выбранном терминале, `appKey` для `public_v1` или `sessionID` + `appKey` для `session_v2`.
+Действие коннектора `get_terminals_map_url` возвращает URL iframe. Сервер собирает его из значений: `lang=ru`, `arrival`, при валидном значении `derival` из `ms3dellin_derival_point`, `terminalID` при выбранном терминале, `appKey` для `public_v1` или `sessionID` + `appKey` для `session_v2`.
 
 ### tplDellinCheckoutSummary: сводка терминала
 
@@ -113,7 +113,7 @@ Content-Security-Policy: frame-src 'self' https://dev.dellin.ru;
 
 ## Город отправления для терминалов отправления
 
-Для режимов `terminal_door` и `terminal_terminal` список терминалов отправления строится по `ms3dellin_derival_point`, а город отправления передаётся как `&derivalCity`:
+Для режимов `terminal_door` и `terminal_terminal` виджет строит список терминалов отправления по `ms3dellin_derival_point`, а город отправления передаёт как `&derivalCity`:
 
 ```fenom
 {'ms3Dellin' | snippet : ['derivalCity' => 'Москва']}
@@ -129,7 +129,7 @@ Content-Security-Policy: frame-src 'self' https://dev.dellin.ru;
 
 Параметр сниппета `&terminalsRequireArrivalCity=1` (по умолчанию `0`):
 
-- при пустом поле города запрос `get_terminals` для селекта **прибытия** не отправляется;
+- при пустом поле города скрипт не отправляет запрос `get_terminals` для селекта **прибытия**;
 - на селект отправления параметр не влияет;
 - отдельной системной настройки нет.
 
@@ -155,7 +155,7 @@ Content-Security-Policy: frame-src 'self' https://dev.dellin.ru;
 
 ## API коннектора: терминалы
 
-Коннектор: `assets/components/ms3dellin/connector.php`. Frontend-действия не требуют авторизации менеджера.
+Коннектор: `assets/components/ms3dellin/connector.php`. Действия витрины не требуют авторизации менеджера.
 
 ### get_terminals
 
@@ -188,11 +188,11 @@ Content-Security-Policy: frame-src 'self' https://dev.dellin.ru;
 | `arrival_terminal_id` | ID терминала прибытия. |
 | `arrival_settlement_kladr` | КЛАДР населённого пункта прибытия. Пустая строка очищает значение. |
 
-Ответ: `{success:true}`. Если не передан ни один из ключей терминалов: `{success:false, message:'no_terminal_fields'}`. Значения, которые не переданы, сохраняются из сессии.
+Ответ: `{success:true}`. Если не передан ни один из ключей терминалов: `{success:false, message:'no_terminal_fields'}`. Если ключ не передан, сервер оставляет значение из сессии.
 
 ## Остальные действия коннектора
 
-| Action | Параметры | Ответ |
+| Действие | Параметры | Ответ |
 | --- | --- | --- |
 | `calculate` | `arrival_kladr` / `kladr` / `index`, `delivery_id`, ID терминалов, `arrival_postal_fallback`, `ms3dellin_debug` | `{success:true, data: [...], selected, empty_reason?, message?, debug?}` |
 | `select_method` | `code` | `{success:true}` |

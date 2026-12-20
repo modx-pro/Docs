@@ -9,11 +9,11 @@ description: Частые вопросы и диагностика ms3Dellin —
 
 ## Виджет не показывает методы
 
-1. В настройках заданы **`ms3dellin_derival_point`** и режим **`ms3dellin_api_mode`** с корректными **`ms3dellin_app_key`** (и `ms3dellin_login`/`ms3dellin_password` для `session_v2`).
-2. На чекауте введён **код пункта назначения**, который принимает API: **почтовый индекс РФ (6 цифр)** или **КЛАДР населённого пункта (11–25 цифр)** в поле **`dellin_kladr`** (имя из **`ms3dellin_arrival_kladr_field`**) и/или в поле **`index`** (см. [Чекаут](checkout)).
-3. Подключены **`[[!ms3Dellin]]`**, чанки статуса и методов внутри **одной** обёртки `.ms3dellin__wrapper` с **`data-msdl-widget`**.
-4. В консоли браузера нет ошибок, а запрос к `connector.php` отвечает JSON. Ответ **`invalid_arrival_kladr`** означает неверную длину или состав строки (после нормализации остаются только цифры).
-5. Выбран способ доставки Dellin: при других доставках виджет скрыт.
+1. Задайте в настройках **`ms3dellin_derival_point`** и режим **`ms3dellin_api_mode`** с корректными **`ms3dellin_app_key`** (и `ms3dellin_login`/`ms3dellin_password` для `session_v2`).
+2. Введите на чекауте **код пункта назначения**, который принимает API: **почтовый индекс РФ (6 цифр)** или **КЛАДР населённого пункта (11–25 цифр)** в поле **`dellin_kladr`** (имя из **`ms3dellin_arrival_kladr_field`**) и/или в поле **`index`** (см. [Чекаут](checkout)).
+3. Подключите **`[[!ms3Dellin]]`**, чанки статуса и методов внутри **одной** обёртки `.ms3dellin__wrapper` с **`data-msdl-widget`**.
+4. Проверьте консоль браузера: ошибок нет, запрос к `connector.php` отвечает JSON. Ответ **`invalid_arrival_kladr`** означает неверную длину или состав строки (после нормализации остаются только цифры).
+5. Выберите способ доставки Dellin: при других доставках виджет скрыт.
 
 ## «Укажите код КЛАДР…» / неверный адрес
 
@@ -59,18 +59,18 @@ description: Частые вопросы и диагностика ms3Dellin —
 
 ## Вебхук возвращает `401 Unauthorized`
 
-1. В **MiniShop3 → Настройки → Доставки → {Dellin} → Properties** есть непустое поле `secret` / `secret_key` / `webhook_secret`.
+1. Проверьте, что в **MiniShop3 → Настройки → Доставки → {Dellin} → Properties** есть непустое поле `secret` / `secret_key` / `webhook_secret`.
 2. URL вебхука в ЛК Dellin указывает на **`https://ваш-сайт.ru/api/v1/delivery/webhook/{delivery_id}`** с правильным `delivery_id`.
-3. Заголовок подписи (`X-Dellin-Signature`, `X-Signature` или `X-Webhook-Signature`) приходит и считается по сырому телу запроса.
+3. Сервер получает заголовок подписи (`X-Dellin-Signature`, `X-Signature` или `X-Webhook-Signature`) и считает подпись по сырому телу запроса.
 
-Секрет задаётся только вручную в properties доставки: пакет не сохраняет его из ответов API. Если секрет пуст, в журнале ошибок MODX будет строка `[ms3Dellin] Webhook secret не задан: ...`.
+Секрет укажите только вручную в properties доставки: пакет не сохраняет его из ответов API. Если секрет пуст, в журнале ошибок MODX будет строка `[ms3Dellin] Webhook secret не задан: ...`.
 
 ## Вебхук возвращает `400 Bad Request`
 
 Одна из причин:
 
 - тело запроса не JSON;
-- статус в payload не распознан: `parseWebhook()` вернул `null`. Проверьте поля `status` / `state` / `order_status` / `requestStatus` / `status_name` / `statusName` и таблицу маппинга в [Вебхуках](integration).
+- `parseWebhook()` не распознал статус в теле запроса и вернул `null`. Проверьте поля `status` / `state` / `order_status` / `requestStatus` / `status_name` / `statusName` и таблицу маппинга в [Вебхуках](integration).
 
 ## Вебхук возвращает `404 Not Found`
 
@@ -90,31 +90,31 @@ description: Частые вопросы и диагностика ms3Dellin —
 
 ## Карта КЛАДР не загружается
 
-1. `ms3dellin_map_enabled = 1`.
-2. Задан **`ms3dellin_yandex_map_api_key`** (ключ Яндекс.Карт JS API 2.1). Без ключа `dellin-map.js` не подключается вообще.
-3. CSP сайта разрешает `script-src` на `api-maps.yandex.ru`.
-4. Чанк `tplDellinMap` выведен внутри `.ms3dellin__wrapper`, а карта не отключена параметром `&map=0`.
-5. При выбранной терминальной доставке карта КЛАДР скрыта настройкой `ms3dellin_hide_kladr_map_for_terminal_delivery` (это норма).
+1. Включите `ms3dellin_map_enabled = 1`.
+2. Задайте **`ms3dellin_yandex_map_api_key`** (ключ Яндекс.Карт JS API 2.1). Без ключа сниппет `ms3Dellin` не подключает `dellin-map.js`.
+3. Разрешите в CSP сайта `script-src` на `api-maps.yandex.ru`.
+4. Выведите чанк `tplDellinMap` внутри `.ms3dellin__wrapper` и не отключайте карту параметром `&map=0`.
+5. Учтите: при выбранной терминальной доставке настройка `ms3dellin_hide_kladr_map_for_terminal_delivery` скрывает карту КЛАДР (это норма).
 
 ## Терминалы не загружаются / список пуст
 
-1. Выбрана доставка с `dellin_mode`: `door_terminal`, `terminal_door` или `terminal_terminal`.
-2. Введён валидный КЛАДР/индекс прибытия.
-3. Заполнено поле города (`city` / `order[data][city]` или `&arrivalCitySelector`): по нему фильтруется список.
-4. `ms3dellin_terminal_ui_enabled = 1`.
-5. CSP: `frame-src` на `dev.dellin.ru` для iframe карты терминалов.
-6. Для `terminal_door` / `terminal_terminal`: задан `&derivalCity=`, если `ms3dellin_derival_point` — это индекс.
-7. Для селекта прибытия можно включить `&terminalsRequireArrivalCity=1`, чтобы не запрашивать список до заполнения города; на селект отправления параметр не влияет.
+1. Выберите доставку с `dellin_mode`: `door_terminal`, `terminal_door` или `terminal_terminal`.
+2. Введите валидный КЛАДР/индекс прибытия.
+3. Заполните поле города (`city` / `order[data][city]` или `&arrivalCitySelector`): по нему сервер фильтрует список.
+4. Включите `ms3dellin_terminal_ui_enabled = 1`.
+5. Разрешите в CSP `frame-src` на `dev.dellin.ru` для iframe карты терминалов.
+6. Для `terminal_door` / `terminal_terminal`: укажите `&derivalCity=`, если `ms3dellin_derival_point` — это индекс.
+7. Для селекта прибытия можно включить `&terminalsRequireArrivalCity=1`, чтобы не запрашивать список до заполнения города. На селект отправления параметр не влияет.
 
 Тексты ошибок: `ms3dellin_terminals_need_kladr`, `ms3dellin_terminals_need_derival`, `ms3dellin_terminals_need_city`, `ms3dellin_terminals_no_match_city`, `ms3dellin_terminals_empty`.
 
 ## Автоподстановка КЛАДР через mxDadata не работает
 
-1. Пакет **mxDadata** установлен и включён (`mxdadata_enabled = 1`).
-2. В mxDadata задан **`mxdadata_api_token`** (непустой).
-3. `ms3dellin_resolve_kladr_mxdadata = 1` (или `&resolveKladrMxDadata=1` в сниппете).
-4. В форме заказа заполнены **город** и **6-значный индекс**: только тогда виджет запрашивает подсказку и подставляет КЛАДР НП.
-5. Debounce не мешает: `&resolveKladrDebounceMs` не меньше 200, по умолчанию 500 мс.
+1. Установите пакет **mxDadata** и включите его (`mxdadata_enabled = 1`).
+2. Укажите в mxDadata **`mxdadata_api_token`** (непустой).
+3. Включите `ms3dellin_resolve_kladr_mxdadata = 1` (или `&resolveKladrMxDadata=1` в сниппете).
+4. Заполните в форме заказа **город** и **6-значный индекс**: только тогда виджет запрашивает подсказку и подставляет КЛАДР НП.
+5. Задержка не мешает: `&resolveKladrDebounceMs` не меньше 200, по умолчанию 500 мс.
 
 Ответ коннектора `resolve_kladr` содержит поле `reason`:
 
@@ -124,7 +124,7 @@ description: Частые вопросы и диагностика ms3Dellin —
 | `no_mxdadata` | Пакет mxDadata не установлен. |
 | `mxdadata_off` | mxDadata выключен. |
 | `invalid_input` | Нет города или индекс не 6 цифр. |
-| `no_dadata_token` | В mxDadata не задан токен DaData. |
+| `no_dadata_token` | В mxDadata не задан API-токен DaData (`mxdadata_api_token`). |
 | `query_too_short` | Слишком короткий запрос. |
 | `rate_limit` | Ограничение DaData (HTTP 429), повторите позже. |
 | `suggest_error` | Ошибка запроса подсказок DaData. |
@@ -136,7 +136,7 @@ description: Частые вопросы и диагностика ms3Dellin —
 
 ## Ошибка установки: `Package provider not found`
 
-Пакет платный и распространяется через **modstore.pro**. Подключите провайдер в **Extras → Installer → Download Extras**, затем обновите список пакетов.
+Пакет платный, его распространяет **modstore.pro**. Подключите провайдер в **Extras → Installer → Download Extras**, затем обновите список пакетов.
 
 ## «Dellin - от адреса до адреса» создано несколько раз
 
@@ -148,8 +148,8 @@ description: Частые вопросы и диагностика ms3Dellin —
 2. Файл: `core/cache/ms3dellin_requests.log`.
 3. Формат: одна строка на запрос `Y-m-d H:i:s<TAB>{JSON}` с полями `api` (`dellin_calculator`), `from`, `to`, `weight`, `url`, `request`, `response`, `time_ms`. В теле запроса маскируется только `request.password` (`***`). Записи больше 150000 байт сохраняются как `{_truncated: true, original_bytes, preview}`.
 
-Очистка: кнопка **Очистить журнал** в CMP (action `clear_log`) удаляет файл. Очистка кэша (кнопка **Очистить кэш**, action `clear_cache`) удаляет партицию `ms3dellin` и журнал не трогает.
+Очистка: кнопка **Очистить журнал** в CMP (действие `clear_log`) удаляет файл. Очистка кэша (кнопка **Очистить кэш**, действие `clear_cache`) удаляет партицию `ms3dellin` и журнал не трогает.
 
 ## Выбранный тариф залип или не сбрасывается
 
-При смене способа доставки `dellin.js` вызывает `clear_checkout`: сбрасываются метод, ID терминалов и КЛАДР населённого пункта в сессии. Вручную: `window.ms3Dellin.clearDellinCheckoutSession()` или POST `action=clear_checkout` на коннектор.
+При смене способа доставки `dellin.js` вызывает `clear_checkout`: действие сбрасывает метод, ID терминалов и КЛАДР населённого пункта в сессии. Вручную: `window.ms3Dellin.clearDellinCheckoutSession()` или POST `action=clear_checkout` на коннектор.

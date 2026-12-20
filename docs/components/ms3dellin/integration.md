@@ -14,12 +14,12 @@ ms3Dellin реализует `ShipmentProviderInterface` (MiniShop3 1.15+): пр
 | MiniShop3 | >= 1.15.0-beta1 |
 | `ms3_shipment_enabled` | Включено в системных настройках MS3 |
 
-Без этого компонент работает как раньше (расчёт на чекауте), но вебхуки не обрабатываются, а вкладка заказа не показывает данные Dellin.
+Без этого компонент работает как раньше (расчёт на чекауте). Он не обрабатывает вебхуки, а вкладка заказа не показывает данные Dellin.
 
 ## Включение отгрузок
 
 1. В **Системные настройки** → `ms3_shipment_enabled = Да`.
-2. В **MiniShop3 → Настройки → Доставки** откройте доставку с классом `DellinDelivery` и заполните `properties.secret` (или `secret_key`, `webhook_secret`). Секрет задаётся **только вручную**: пакет не сохраняет его из ответов API и не создаёт при синхронизации доставок.
+2. В **MiniShop3 → Настройки → Доставки** откройте доставку с классом `DellinDelivery` и заполните `properties.secret` (или `secret_key`, `webhook_secret`). Секрет укажите **только вручную**: пакет не сохраняет его из ответов API и не создаёт при синхронизации доставок.
 3. Укажите URL вебхука в ЛК Dellin (раздел API / Интеграции / Вебхуки) или через API `api.dellin.ru/v1/webhooks/...`:
 
    ```
@@ -34,11 +34,11 @@ ms3Dellin реализует `ShipmentProviderInterface` (MiniShop3 1.15+): пр
 
 Маршрут `POST /api/v1/delivery/webhook/{delivery_id}` публичный. Контроллер `DeliveryWebhookController`:
 
-1. Проверяет `ShipmentLifecycleService::isEnabled($modx)`; если отгрузки выключены — 404 (`ms3_err_shipment_disabled`).
+1. Проверяет `ShipmentLifecycleService::isEnabled($modx)`. Если отгрузки выключены — 404 (`ms3_err_shipment_disabled`).
 2. Ищет доставку по `delivery_id` и проверяет, что её класс реализует `ShipmentProviderInterface` (`DellinDelivery` реализует).
 3. Читает JSON-тело запроса.
-4. Вызывает `DellinDelivery::verifyWebhook($rawBody, $payload, $headers, $method)`; при `false` — **401**.
-5. Вызывает `DellinDelivery::parseWebhook($payload, $headers)`; при `null` — **400**.
+4. Вызывает `DellinDelivery::verifyWebhook($rawBody, $payload, $headers, $method)`. При `false` — **401**.
+5. Вызывает `DellinDelivery::parseWebhook($payload, $headers)`. При `null` — **400**.
 6. Передаёт событие в `ShipmentLifecycleService::applyProviderEvent($event, $deliveryId, $provider)`.
 
 Дальше MS3 обновляет отгрузку, а статус заказа меняет `OrderStatusService` по правилам самой MiniShop3. Отдельной настройки `ms3_shipment_status_mapping` в MS3 нет.
@@ -47,11 +47,11 @@ ms3Dellin реализует `ShipmentProviderInterface` (MiniShop3 1.15+): пр
 
 Dellin подписывает **сырое тело** запроса. Проверка в `DellinDelivery::verifyWebhook()`:
 
-- секрет берётся из `properties` доставки: `secret`, `secret_key` или `webhook_secret` (через `ShipmentWebhookHmac::secretFrom()`);
+- Секрет берёт компонент из `properties` доставки: `secret`, `secret_key` или `webhook_secret` (через `ShipmentWebhookHmac::secretFrom()`);
 - заголовки подписи (в нижнем регистре): `x-dellin-signature`, `x-signature`, `x-webhook-signature`;
-- подпись проверяется `ShipmentWebhookHmac::verify($rawBody, $signature, $secret)`. Резервная проверка `hash_equals(hash_hmac('sha256', $rawBody, $secret), $signature)` выполняется только если класса `ShipmentWebhookHmac` нет (старая сборка MiniShop3).
+- Подпись проверяется `ShipmentWebhookHmac::verify($rawBody, $signature, $secret)`. Резервную проверку `hash_equals(hash_hmac('sha256', $rawBody, $secret), $signature)` выполняет компонент, только если класса `ShipmentWebhookHmac` нет (старая сборка MiniShop3).
 
-Если секрет пуст, вебхук отклоняется, а в журнал ошибок MODX пишется:
+Если секрет пуст, компонент отклоняет вебхук и пишет в журнал ошибок MODX:
 
 ```
 [ms3Dellin] Webhook secret не задан: укажите secret в properties способа доставки (secret / secret_key / webhook_secret).
@@ -73,11 +73,11 @@ Dellin подписывает **сырое тело** запроса. Прове
 | `shipped` | забран, отправлен, погружен, машина на адресе, shipped, picked, dispatched |
 | `preparing` | ожидается забор, новый, создан, принят, обработан, preparing, processing, new, created |
 
-Неизвестный или пустой статус даёт `null`: событие не создаётся, MS3 отвечает **400**.
+Неизвестный или пустой статус даёт `null`: компонент не создаёт событие, MS3 отвечает **400**.
 
-Поля события берутся из payload с альтернативными именами:
+Поля события берутся из JSON-тела с альтернативными именами:
 
-| Поле события | Ключи payload |
+| Поле события | Ключи JSON-тела |
 | --- | --- |
 | `orderId` | `order_id`, `ms_order_id`, `external_order_id`, `orderId` (положительное целое) |
 | `externalId` | `request_id`, `order_number`, `orderNumber`, `doc_id`, `uuid`, `external_id` |
@@ -88,7 +88,7 @@ Dellin подписывает **сырое тело** запроса. Прове
 
 ## Пример полезной нагрузки
 
-Иллюстративный JSON с ключами из таблицы выше; реальный формат смотрите в документации Dellin.
+Иллюстративный JSON с ключами из таблицы выше. Реальный формат смотрите в документации Dellin.
 
 ```json
 {
@@ -110,9 +110,9 @@ Dellin подписывает **сырое тело** запроса. Прове
 - **Адрес доставки**: индекс, город, адрес.
 - **Вес и стоимость**: вес заказа и стоимость доставки.
 
-Для нового заказа или заказа без доставки Dellin выводится `ms3dellin_order_tab_not_applicable`. Отгрузок, страховой суммы, объёма, габаритов и кнопок опроса в вкладке нет.
+Для нового заказа или заказа без доставки Dellin плагин выводит `ms3dellin_order_tab_not_applicable`. Вкладка не показывает отгрузки, страховую сумму, объём, габариты и кнопки опроса.
 
-![Вкладка «Деловые линии» в карточке заказа: доставка, адрес, вес и стоимость, терминал](screenshots/order-dellin-tab.png)
+![Вкладка «Деловые линии» в карточке заказа: доставка, адрес, вес и стоимость, терминал](/components/ms3dellin/screenshots/order-dellin-tab.png)
 
 ## CMP (Extras → Деловые линии)
 
@@ -124,19 +124,19 @@ CMP на Vue 3 + PrimeVue требует VueTools. В верхней карто�
 
 Кнопка **Рассчитать** вызывает действие `test_calculate`. Таблица результата: услуга, стоимость, срок.
 
-![CMP ms3Dellin: вкладка «Тестовый расчёт»](screenshots/cmp-test-tab.png)
+![CMP ms3Dellin: вкладка «Тестовый расчёт»](/components/ms3dellin/screenshots/cmp-test-tab.png)
 
 ### Журнал запросов
 
-Содержимое `core/cache/ms3dellin_requests.log`: дата, откуда, куда, вес, габариты (см), ответ, время (мс), режим API. Кнопка **Очистить журнал** удаляет файл. При выключенном логировании выводится подсказка включить `ms3dellin_log_enabled`.
+Содержимое `core/cache/ms3dellin_requests.log`: дата, откуда, куда, вес, габариты (см), ответ, время (мс), режим API. Кнопка **Очистить журнал** удаляет файл. При выключенном логировании CMP показывает подсказку включить `ms3dellin_log_enabled`.
 
-![CMP ms3Dellin: вкладка «Журнал запросов»](screenshots/cmp-log-tab.png)
+![CMP ms3Dellin: вкладка «Журнал запросов»](/components/ms3dellin/screenshots/cmp-log-tab.png)
 
 ### Справочники
 
 Краткие ссылки на документацию Dellin: код, название, категория. Кнопка **Обновить подсказки** перезагружает данные, есть фильтр по названию. Полные справочники находятся в личном кабинете [dev.dellin.ru](https://dev.dellin.ru/).
 
-![CMP ms3Dellin: вкладка «Справочники»](screenshots/cmp-dictionary-tab.png)
+![CMP ms3Dellin: вкладка «Справочники»](/components/ms3dellin/screenshots/cmp-dictionary-tab.png)
 
 ## Миграция с ms3Dellin2
 
@@ -154,15 +154,15 @@ ms3Dellin **не наследует** код ms3Dellin2: это новая ре�
 | Событие `ms3DellinOnGetProductOption` | Нет: в MS3 другая модель опций, логику переносите в свои плагины |
 | Сохранение данных доставки в заказ | Через выбранный метод, сессию и поля адреса MS3; ID терминалов сохраняет плагин `ms3Dellin Order terminals` при `ms3dellin_terminal_persist_enabled` |
 
-При обновлении с MODX 2 → 3 установите ms3Dellin как новый пакет: старые настройки `msdellin_*` автоматически не мигрируют, значения переносятся вручную.
+При обновлении с MODX 2 → 3 установите ms3Dellin как новый пакет: старые настройки `msdellin_*` автоматически не мигрируют, значения переносите вручную.
 
 ## Диагностика вебхуков
 
 | Проблема | Проверка |
 | --- | --- |
 | `401 Unauthorized` | В `properties` доставки есть `secret` / `secret_key` / `webhook_secret`? Приходит заголовок подписи (`X-Dellin-Signature` и т.п.)? Подпись считается по сырому телу? |
-| `400 Bad Request` | Тело — валидный JSON? Статус в payload распознаётся `parseWebhook()` (см. таблицу маппинга)? |
+| `400 Bad Request` | Тело — валидный JSON? `parseWebhook()` распознаёт статус в теле запроса (см. таблицу маппинга)? |
 | `404 Not Found` | `ms3_shipment_enabled = Да`? `delivery_id` существует и имеет класс `DellinDelivery`? URL соответствует маршруту `/api/v1/delivery/webhook/{delivery_id}`? |
 | Статус заказа не меняется | Отгрузка для заказа создана и связана с ним? Статус отгрузки обновился? Правила смены статуса заданы в самой MiniShop3? |
 
-Вебхуки не пишутся в `ms3dellin_requests.log` (журнал ведёт только калькулятор). Ошибки проверки секрета смотрите в журнале ошибок MODX.
+ms3Dellin не пишет вебхуки в `ms3dellin_requests.log` (журнал ведёт только калькулятор). Ошибки проверки секрета смотрите в журнале ошибок MODX.

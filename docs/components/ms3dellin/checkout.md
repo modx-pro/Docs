@@ -5,9 +5,9 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 # Чекаут и сниппеты
 
-Виджет расчёта «Деловыми линиями» подключается через сниппет **`ms3Dellin`** и набор чанков внутри обёртки `.ms3dellin__wrapper` (или атрибута `data-msdl-widget`).
+Сниппет **`ms3Dellin`** и набор чанков внутри обёртки `.ms3dellin__wrapper` (или атрибута `data-msdl-widget`) подключают виджет расчёта «Деловыми линиями».
 
-![Виджет ms3Dellin на чекауте: тариф, стоимость и срок доставки, сводка по терминалу](screenshots/checkout-widget.png)
+![Виджет ms3Dellin на чекауте: тариф, стоимость и срок доставки, сводка по терминалу](/components/ms3dellin/screenshots/checkout-widget.png)
 
 ## Быстрый пример
 
@@ -54,7 +54,7 @@ description: Подключение ms3Dellin, чанков, событий и J
 | `arrivalCitySelector` | string | — | CSS-селектор поля города прибытия (для фильтра терминалов). |
 | `terminalsRequireArrivalCity` | string | `0` | `1` не запрашивает терминалы прибытия, пока не заполнено поле города. На селект отправления не влияет. |
 | `resolveKladrMxDadata` | string | из настройки | `1`/`0` включает или выключает автоподстановку КЛАДР через mxDadata (приоритет над настройкой). |
-| `resolveKladrDebounceMs` | string | `500` (JS) | Debounce в мс для автоподстановки КЛАДР. Значение меньше 200 поднимается до 200. |
+| `resolveKladrDebounceMs` | string | `500` (JS) | Задержка в мс для автоподстановки КЛАДР. Значение меньше 200 скрипт поднимает до 200. |
 | `debug` | string | — | `1`/`true`/`yes` включает отладочный вывод. Также работает GET-параметр `msdl_debug=1`. |
 
 ### Автопоиск поля КЛАДР (по приоритету)
@@ -78,9 +78,9 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 Условия подключения:
 
-- `dellin.js` и `dellin-checkout-summary.js` подключаются всегда.
-- `dellin-map.js` подключается, только если `config.mapEnabled = true` (карта включена, задан `ms3dellin_yandex_map_api_key` и КЛАДР-карта не скрыта терминальным режимом).
-- `dellin-terminals.js` подключается при `ms3dellin_terminal_ui_enabled = 1` независимо от выбранной доставки (сам блок терминалов показывается только для Dellin-доставок).
+- Сниппет подключает скрипты `dellin.js` и `dellin-checkout-summary.js` всегда.
+- Сниппет подключает `dellin-map.js`, только если `config.mapEnabled = true` (карта включена, задан `ms3dellin_yandex_map_api_key` и КЛАДР-карта не скрыта терминальным режимом).
+- Сниппет подключает `dellin-terminals.js` при `ms3dellin_terminal_ui_enabled = 1` независимо от выбранной доставки (блок терминалов виден только для доставок Dellin).
 
 Версия в `?v=` берётся из `full_version` MODX или максимального `mtime` файлов пакета.
 
@@ -133,7 +133,7 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 ### tplDellinMap: карта КЛАДР (опционально)
 
-Корень `.ms3dellin__map-section` с атрибутом `data-msdl-map-section` и изначально `hidden`; внутри подсказка `[data-msdl-map-hint]`, контейнер карты `.ms3dellin__map[role=application]` и правовая подпись `[data-msdl-map-legal]`.
+Корень `.ms3dellin__map-section` с атрибутом `data-msdl-map-section` и изначально `hidden`. Внутри подсказка `[data-msdl-map-hint]`, контейнер карты `.ms3dellin__map[role=application]` и правовая подпись `[data-msdl-map-legal]`.
 
 Карта активна при `ms3dellin_map_enabled` и ключе `ms3dellin_yandex_map_api_key`. Положите чанк **внутри** `.ms3dellin__wrapper`.
 
@@ -149,11 +149,11 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 :::
 
-При выбранной доставке с терминальным `dellin_mode` секция скрывается, если включено `ms3dellin_hide_kladr_map_for_terminal_delivery`.
+При выбранной доставке с терминальным `dellin_mode` `dellin.js` скрывает секцию, если включено `ms3dellin_hide_kladr_map_for_terminal_delivery`.
 
 ### tplDellinTerminalSelectForm: селекты терминалов в форме заказа
 
-Выводите **в форме заказа** (обычно `tpl.msOrder`). Чанк рендерит оба скрытых поля и оба селекта (прибытие и отправление). Видимость селектов переключает `dellin-terminals.js` по `data-terminal-mode`:
+Выводите **в форме заказа** (обычно `tpl.msOrder`). Чанк выводит оба скрытых поля и оба селекта (прибытие и отправление). Видимость селектов переключает `dellin-terminals.js` по `data-terminal-mode`:
 
 - корень `.ms3dellin__terminals.ms3dellin__terminals-form[data-msdl-dellin-only="1"][hidden]`;
 - скрытые `input` `#msdlHiddenArrivalTerminalId[data-msdl-hidden-terminal="arrival"]` и `#msdlHiddenDerivalTerminalId[data-msdl-hidden-terminal="derival"]` с именами из `ms3dellin_arrival_terminal_field` / `ms3dellin_derival_terminal_field`;
@@ -228,11 +228,11 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 ## Удалённые элементы (1.2.0)
 
-Не используйте в новых интеграциях (подтверждено changelog пакета):
+Не используйте в новых интеграциях (история изменений пакета подтверждает это):
 
 - сниппет **`msdlLexiconScript`**: лексикон выводит **`ms3Dellin`**;
 - чанк **`tplDellinTerminalBlock`**: заменён парой **`tplDellinTerminalSelectForm`** + **`tplDellinTerminalMapBlock`**;
-- action коннектора **`get_methods`**: методы приходят в ответе **`calculate`**;
+- действие коннектора **`get_methods`**: методы приходят в ответе **`calculate`**;
 - Leaflet/OSM на карте терминалов: карта терминалов теперь iframe Dellin;
 - автоматическую миграцию устаревшей доставки и блок **`ms3dellin3`** в resolver.
 
@@ -240,10 +240,10 @@ description: Подключение ms3Dellin, чанков, событий и J
 
 | Сниппет | Назначение | Параметры |
 | --- | --- | --- |
-| `ms3Dellin.Order` | Выполняет цепочку сниппетов оформления по порядку и склеивает вывод. | `elements` (имена через запятую), `pointName` (кладётся в сессию `ms3dellin_point_name`) |
+| `ms3Dellin.Order` | Выполняет цепочку сниппетов оформления по порядку и собирает вывод. | `elements` (имена через запятую), `pointName` (кладётся в сессию `ms3dellin_point_name`) |
 | `ms3Dellin.Product.cost` | Примерный расчёт для карточки товара. | `product`, `delivery`, `arrival_kladr`, `pointName`, `weight`, `price`, `tpl` |
 
-`ms3Dellin.Product.cost`: если `weight` пуст, берётся вес товара из `msProductData.weight` × `ms3dellin_weight_coefficient`, иначе `ms3dellin_default_weight`. `price` — стоимость товара в копейках. При невалидном КЛАДР или пустом списке тарифов сниппет возвращает пустую строку. Без `tpl` возвращает только `cost` первого тарифа, с `tpl` отдаёт чанк с полями `name`, `cost`, `min_days`, `max_days`.
+`ms3Dellin.Product.cost`: если `weight` пуст, сниппет берёт вес товара из `msProductData.weight` × `ms3dellin_weight_coefficient`, иначе `ms3dellin_default_weight`. `price` — стоимость товара в копейках. При невалидном КЛАДР или пустом списке тарифов сниппет возвращает пустую строку. Без `tpl` возвращает только `cost` первого тарифа, с `tpl` отдаёт чанк с полями `name`, `cost`, `min_days`, `max_days`.
 
 ## Интеграция с ms3Hooks
 
@@ -254,9 +254,9 @@ description: Подключение ms3Dellin, чанков, событий и J
 - `index` / почтового индекса;
 - `delivery` — способ доставки (также событие `ms3:order:delivery-change`).
 
-Дополнительно слушаются DOM-события `input`/`change` и радиокнопки `.ms3dellin__method-input`. При старте форма ищется с повторами через `[0, 200, 600]` мс.
+Дополнительно слушаются DOM-события `input`/`change` и радиокнопки `.ms3dellin__method-input`. При старте скрипт ищет форму с повторами через `[0, 200, 600]` мс.
 
-Если `ms3Hooks` недоступен (кастомная форма), вызывайте пересчёт вручную:
+Если `ms3Hooks` недоступен (своя форма), вызывайте пересчёт вручную:
 
 ```javascript
 document.querySelector('#my-kladr').addEventListener('change', function() {
@@ -315,7 +315,7 @@ const text = window.ms3Dellin.getLexicon('ms3dellin_calculating');
 
 ## Очистка сессии: clear_checkout
 
-Action коннектора `clear_checkout` (без параметров) сбрасывает в сессии выбранный метод, ID терминалов и КЛАДР населённого пункта прибытия. `dellin.js` вызывает его при смене доставки (`hideWidget()` / `handleDeliveryChange()`). Его можно вызвать и вручную через `window.ms3Dellin.clearDellinCheckoutSession()`.
+Действие коннектора `clear_checkout` (без параметров) сбрасывает в сессии выбранный метод, ID терминалов и КЛАДР населённого пункта прибытия. `dellin.js` вызывает его при смене доставки (`hideWidget()` / `handleDeliveryChange()`). Его можно вызвать и вручную через `window.ms3Dellin.clearDellinCheckoutSession()`.
 
 ## Программный расчёт стоимости (PHP)
 
@@ -332,7 +332,7 @@ $rates = ms3dellin_calculate_tariff(
         'dimensions' => ['length' => 30, 'width' => 20, 'height' => 15], // см
         'delivery_id' => 15,                              // ID доставки MS3 (опц.)
         'terminal_ids' => ['derival' => 123, 'arrival' => 456], // ID терминалов (опц.)
-        'arrival_postal_fallback' => '190000',             // фоллбэк индекса (опц.)
+        'arrival_postal_fallback' => '190000',             // запасной индекс (опц.)
     ]
 );
 

@@ -9,15 +9,15 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 
 Путь в менеджере: **Системные настройки** → пространство имён `ms3dellin` (или **Extras → Деловые линии → Системные настройки**).
 
-![Настройки ms3dellin в менеджере](screenshots/system-settings-ms3dellin.png)
+![Настройки ms3dellin в менеджере](/components/ms3dellin/screenshots/system-settings-ms3dellin.png)
 
 ## Общее
 
 | Ключ | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
-| `ms3dellin_delivery_id` | textfield | _(пусто)_ | ID способов доставки MS3 через запятую. Пустое значение: авторежим, все доставки с классом `DellinDelivery`; если таких нет, виджет работает при любой доставке. |
-| `ms3dellin_arrival_kladr_field` | textfield | `dellin_kladr` | Поле адреса или заказа с кодом пункта назначения (6 цифр индекса или КЛАДР 11–25). Если пусто, используется `index` / `order[data][index]`. |
-| `ms3dellin_log_enabled` | combo-boolean | `0` | Писать запросы калькулятора в `core/cache/ms3dellin_requests.log`. Пароль в теле запроса маскируется (`***`). Вебхуки не логируются. |
+| `ms3dellin_delivery_id` | textfield | _(пусто)_ | ID способов доставки MS3 через запятую. Пустое значение: авторежим, все доставки с классом `DellinDelivery`. Если таких нет, виджет работает при любой доставке. |
+| `ms3dellin_arrival_kladr_field` | textfield | `dellin_kladr` | Поле адреса или заказа с кодом пункта назначения (6 цифр индекса или КЛАДР 11–25). Если пусто, используется `dellin_kladr`. |
+| `ms3dellin_log_enabled` | combo-boolean | `0` | Писать запросы калькулятора в `core/cache/ms3dellin_requests.log`. Пароль в теле запроса маскируется (`***`). Вебхуки в журнал не попадают. |
 | `ms3dellin_cache_ttl` | numberfield | `3600` | TTL файлового кэша результатов (секунды): расчёт тарифов, списки терминалов, КЛАДР. |
 
 ## Подключение к API
@@ -25,7 +25,7 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 | Ключ | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
 | `ms3dellin_derival_point` | textfield | _(пусто)_ | **Обязательно.** Пункт отгрузки для калькулятора: 6-значный индекс или КЛАДР НП (11–25 цифр). Справочники: [dev.dellin.ru](https://dev.dellin.ru/). |
-| `ms3dellin_api_mode` | textfield | `public_v1` | `public_v1`: публичный калькулятор v1 + **app_key**. `session_v2`: авторизация по **логину/паролю** + **app_key**, расчёт через v2 API. Неизвестное значение нормализуется в `public_v1` с предупреждением. |
+| `ms3dellin_api_mode` | textfield | `public_v1` | `public_v1`: публичный калькулятор v1 + **app_key**. `session_v2`: авторизация по **логину/паролю** + **app_key**, расчёт через v2 API. Неизвестное значение нормализует пакет в `public_v1` с предупреждением. |
 | `ms3dellin_app_key` | text-password | _(пусто)_ | Ключ приложения из ЛК. Для `public_v1` — публичный калькулятор. Для `session_v2` — передаётся в authorize (`appKey`/`appkey`). |
 | `ms3dellin_login` | textfield | _(пусто)_ | Логин API для `session_v2`. |
 | `ms3dellin_password` | text-password | _(пусто)_ | Пароль API для `session_v2`. |
@@ -51,13 +51,13 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 | `ms3dellin_product_height_key` | textfield | _(пусто)_ | Поле товара для высоты. Пусто: `height`. |
 | `ms3dellin_default_volume_m3` | textfield | `0.02` | Объём по умолчанию (м³), если объём не выводится из габаритов. |
 
-Габариты позиций агрегируются по корзине (см. `include/cart.php`).
+Пакет агрегирует габариты позиций по корзине (см. `include/cart.php`).
 
 ## Страховка
 
 | Ключ | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
-| `ms3dellin_insurance_enabled` | combo-boolean | `0` | При `1` и стоимости корзины больше нуля в запрос передаётся объявленная стоимость (`statedPrice`): стоимость корзины в рублях с округлением до копеек. |
+| `ms3dellin_insurance_enabled` | combo-boolean | `0` | При `1` и стоимости корзины больше нуля пакет передаёт в запрос объявленную стоимость (`statedPrice`): стоимость корзины в рублях с округлением до копеек. |
 
 ## Карта КЛАДР (опционально)
 
@@ -82,21 +82,21 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 
 | Ключ | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
-| `ms3dellin_terminal_ui_enabled` | combo-boolean | `1` | Подключать `dellin-terminals.js` на чекауте (селекты терминалов и карта). Скрипт подключается независимо от выбранной доставки; блок показывается только для доставок Dellin. |
+| `ms3dellin_terminal_ui_enabled` | combo-boolean | `1` | Подключать `dellin-terminals.js` на чекауте (селекты терминалов и карта). Пакет подключает скрипт независимо от выбранной доставки. Блок терминалов виден только для доставок Dellin. |
 | `ms3dellin_arrival_terminal_field` | textfield | `dellin_arrival_terminal_id` | Имя поля ID терминала назначения в форме заказа. |
 | `ms3dellin_derival_terminal_field` | textfield | `dellin_derival_terminal_id` | Имя поля ID терминала отправления. |
 | `ms3dellin_terminals_map_url` | textfield | `https://dev.dellin.ru/api/terminals/map/` | Базовый URL iframe карты терминалов. |
 | `ms3dellin_terminals_api_url` | textfield | `https://api.dellin.ru/v3/public/terminals.json` | URL официального API списка терминалов v3. |
 | `ms3dellin_hide_kladr_map_for_terminal_delivery` | combo-boolean | `1` | Скрывать блок карты КЛАДР (`tplDellinMap`) при выбранной доставке с терминальным `dellin_mode`, чтобы не дублировать карты. |
-| `ms3dellin_terminal_persist_enabled` | combo-boolean | `1` | Плагин **ms3Dellin Order terminals** сохраняет выбранные терминалы из сессии в адрес заказа при `msOnCreateOrder`. Событие `msOnUpdateOrder` зарегистрировано для старых сборок MS3, но в 1.15 не вызывается. |
+| `ms3dellin_terminal_persist_enabled` | combo-boolean | `1` | Плагин **ms3Dellin Order terminals** сохраняет выбранные терминалы из сессии в адрес заказа при `msOnCreateOrder`. Плагин регистрирует событие `msOnUpdateOrder` для старых сборок MS3, но MS3 1.15 его не вызывает. |
 
 ## Автоподстановка КЛАДР (mxDadata)
 
 | Ключ | Тип | По умолчанию | Описание |
 | --- | --- | --- | --- |
-| `ms3dellin_resolve_kladr_mxdadata` | combo-boolean | `0` | При `1` на чекауте после ввода **города** и **6-значного индекса** виджет запрашивает подсказку адреса DaData через пакет **mxDadata** (`SuggestService`), подставляет **КЛАДР НП** в поле `dellin_kladr` и пересчитывает тарифы. Токен DaData задаётся только в mxDadata (`mxdadata_api_token`); отдельный вызов DaData из ms3Dellin не выполняется. Пакет mxDadata должен быть установлен, включён (`mxdadata_enabled`) и иметь непустой токен. |
+| `ms3dellin_resolve_kladr_mxdadata` | combo-boolean | `0` | При `1` на чекауте после ввода **города** и **6-значного индекса** виджет запрашивает подсказку адреса DaData через пакет **mxDadata** (`SuggestService`). Затем подставляет **КЛАДР НП** в поле `dellin_kladr` и пересчитывает тарифы. Токен DaData задаётся только в mxDadata (`mxdadata_api_token`). ms3Dellin не вызывает DaData отдельно. Пакет mxDadata должен быть установлен, включён (`mxdadata_enabled`) и иметь непустой токен. |
 
-В сниппете **ms3Dellin** настройку можно переопределить: `&resolveKladrMxDadata=1|0` (приоритет над настройкой). Параметр `&resolveKladrDebounceMs=` задаёт задержку debounce в мс (не меньше 200), по умолчанию 500. Отдельной системной настройки для debounce нет.
+В сниппете **ms3Dellin** настройку можно переопределить: `&resolveKladrMxDadata=1|0` (приоритет над настройкой). Параметр `&resolveKladrDebounceMs=` задаёт задержку в мс (не меньше 200), по умолчанию 500. Отдельной системной настройки для задержки нет.
 
 ## Синхронизация доставок
 
@@ -139,14 +139,15 @@ return ms3dellin_sync_delivery_logos($modx);
 | Тарифы | Публичные | Договорные, для клиента API |
 | Вебхуки | Работают одинаково | Работают одинаково |
 
-Начните с `public_v1`. Если тарифов нет или нужны договорные цены, переключитесь на `session_v2` (требуется учётная запись API). Без логина и пароля `session_v2` откатывается на `public_v1` с предупреждением в журнале MODX.
+Начните с `public_v1`. Если тарифов нет или нужны договорные цены, переключитесь на `session_v2` (требуется учётная запись API). Без логина и пароля пакет переводит `session_v2` на `public_v1` и пишет предупреждение в журнал MODX.
 
 ## Устаревшие настройки после обновления
 
 При установке или обновлении `resolver_settings.php`:
 
-- переносит старые dotted-ключи `ms3dellin.*` → `ms3dellin_*` (например `ms3dellin.core_path`);
-- удаляет устаревшие ключи Leaflet/OSM: `ms3dellin_map_tile_url`, `ms3dellin_osm_tile_url`, `ms3dellin_map_osm_attribution`, `ms3dellin_map_osm_layer`, `ms3dellin_leaflet_css_url`, `ms3dellin_leaflet_js_url`, `ms3dellin_map_provider`, `ms3dellin_map_engine` и их dotted-варианты, а также любые ключи `ms3dellin*` с `leaflet` или `openstreetmap` в имени;
+- переносит старые ключи с точкой `ms3dellin.*` → `ms3dellin_*` (например `ms3dellin.core_path`);
+- удаляет устаревшие ключи Leaflet/OSM: `ms3dellin_map_tile_url`, `ms3dellin_osm_tile_url`, `ms3dellin_map_osm_attribution`, `ms3dellin_map_osm_layer`, `ms3dellin_leaflet_css_url`, `ms3dellin_leaflet_js_url`, `ms3dellin_map_provider`, `ms3dellin_map_engine` и их варианты с точкой;
+- удаляет любые ключи `ms3dellin*` с `leaflet` или `openstreetmap` в имени;
 - исправляет `xtype=list` на `textfield` у `ms3dellin_api_mode` и `ms3dellin_cart_weight_unit` (MODX 3 не поддерживает `list` для системных настроек);
 - заполняет официальные URL API, только если поле пустое;
 - создаёт недостающие настройки из транспорта.
