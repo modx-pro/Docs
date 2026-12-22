@@ -226,7 +226,7 @@ Available parameters:
 * **$profile** — modUserProfile object.
 * **$data** — array of values sent from the frontend.
 
-Since 2.13.0-pl **$data** contains only the fields saved to the profile (see `updateFields`), not the whole form.
+Since 2.13.0-pl (3.2.2-pl for MODX 3) **$data** contains only the fields saved to the profile (see `updateFields`), not the whole form.
 
 ::: details Plugin example
 

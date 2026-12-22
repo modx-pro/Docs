@@ -202,7 +202,7 @@ Add hidden field with name from `errorFieldName` manually.
 :::
 
 ::: warning
-Since 2.13.0-pl, use the `updateFields` preset parameter to limit which fields may be saved, e.g. `'updateFields' => 'fullname,phone'`. Other form fields are ignored, so they cannot be tampered with from the browser. Without it, all form fields are saved except system ones (`sudo`, `primary_group`, `class_key`, `remote_key` and similar).
+Since 2.13.0-pl (3.2.2-pl for MODX 3), use the `updateFields` preset parameter to limit which fields may be saved, e.g. `'updateFields' => 'fullname,phone'`. Other form fields are ignored, so they cannot be tampered with from the browser. Without it, all form fields are saved except system ones (`sudo`, `primary_group`, `class_key`, `remote_key` and similar).
 
 Another user's profile (the `uid` field) can only be changed by a manager who is logged in to the admin area and has the `save_user` permission. Everyone else gets an error.
 :::
