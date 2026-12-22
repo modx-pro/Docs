@@ -259,6 +259,8 @@ switch ($modx->event->name){
 * **$profile** - объект modUserProfile.
 * **$data** - массив значений переданных с фронта.
 
+С версии 2.13.0-pl **$data** содержит только поля, которые записаны в профиль (см. `updateFields`), а не всю форму.
+
 ::: details Пример плагина
 
 ```php:line-numbers
