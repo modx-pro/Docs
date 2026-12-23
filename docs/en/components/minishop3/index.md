@@ -135,6 +135,7 @@ items: [
           { text: 'Errors', link: 'development/web-api/errors' },
           { text: 'CORS and rate limit', link: 'development/web-api/cors' },
           { text: 'Examples', link: 'development/web-api/examples' },
+          { text: 'Postman collection', link: 'development/web-api/postman' },
         ],
       },
       { text: 'API Router', link: 'development/routing' },
