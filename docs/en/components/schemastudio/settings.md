@@ -114,7 +114,7 @@ The demo Installation page (ID 3) has an individual override that enables the op
 
 ![Individual configuration for the Installation resource](./images/manager/18-resource-override.png)
 
-![Service image property mapped to the climatepro_image TV](./images/manager/19-resource-service-image.png)
+![Service image property mapped to an image TV](./images/manager/19-resource-service-image.png)
 
 Use the preview before and after saving. Open JSON-LD Preview (**Предпросмотр JSON-LD**) and use the tabs Graph composition (**Состав графа**), JSON-LD, and Diagnostics (**Диагностика**). You can copy the JSON-LD or open the page from the preview. Preview does not save anything, so save your changes separately.
 
