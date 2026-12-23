@@ -1,5 +1,9 @@
 # Чанки
 
+:::warning
+Начиная с версии 1.2.0 значения из адреса страницы выводятся плейсхолдерами `$valueHtml`, `$currentHtml`, `$startHtml`, `$endHtml` — они уже подготовлены для HTML. Не выводите в разметку `$.get[$key]` напрямую. Если вы копировали чанки пакета, обновите копии по примерам ниже: обновление пакета их не меняет.
+:::
+
 ## tpl.ffForm
 
 ### Описание
@@ -99,6 +103,8 @@
 
 * `$key` - ключ фильтра.
 * `$.get` - массив $_GET.
+* `$valueHtml` - значение фильтра, подготовленное для вывода в HTML.
+* `$selected` - выбрано ли значение (true или false).
 * `$idx` - номер итерации, начиная с 0.
 
 ### Атрибуты
@@ -109,11 +115,10 @@
 
 ```fenom:line-numbers
 {if $value != '0'}
-    {set $values = $.get[$key] | split: ','}
     <div class="form-check col-auto">
-        <input class="form-check-input" type="checkbox" data-ff-filter="{$key}" name="{$key}[]" value="{$value}" id="{$key}-{$idx}" {($value in list $values) ? 'checked' : ''}>
+        <input class="form-check-input" type="checkbox" data-ff-filter="{$key}" name="{$key}[]" value="{$valueHtml}" id="{$key}-{$idx}" {$selected ? 'checked' : ''}>
         <label class="form-check-label" for="{$key}-{$idx}">
-            {$value}
+            {$valueHtml}
         </label>
     </div>
 {/if}
@@ -133,6 +138,7 @@
 
 * `$key` - ключ фильтра.
 * `$.get` - массив $_GET.
+* `$currentHtml` - текущее значение фильтра, подготовленное для вывода в HTML.
 * `$min` - минимальная дата.
 * `$max` - максимальная дата.
 
@@ -147,7 +153,7 @@
 
 ```fenom:line-numbers
 <div class="col-md-3 mb-3">
-    <input type="text" placeholder="{('ff_frontend_'~$key) | lexicon}" class="form-control" data-ff-filter="{$key}" data-ff-datepicker data-ff-min="{$min}" data-ff-max="{$max}" name="{$key}" value="{$.get[$key]}">
+    <input type="text" placeholder="{('ff_frontend_'~$key) | lexicon}" class="form-control" data-ff-filter="{$key}" data-ff-datepicker data-ff-min="{$min}" data-ff-max="{$max}" name="{$key}" value="{$currentHtml}">
 </div>
 ```
 :::tip
@@ -168,6 +174,7 @@
 
 * `$key` - ключ фильтра.
 * `$.get` - массив $_GET.
+* `$startHtml`, `$endHtml` - текущие границы диапазона, подготовленные для вывода в HTML.
 * `$min` - минимальное число.
 * `$max` - максимальное число.
 
@@ -183,18 +190,13 @@
 ### Пример разметки
 
 ```fenom:line-numbers
-{if $.get[$key]}
-    {set $vals = $.get[$key] | split}
-{/if}
-{set $start = $vals[0]?:$min}
-{set $end = $vals[1]?:$max}
 <div class="col-md-3 mb-3">
     <div class="row">
         <div class="col-5">
-            <input type="number" value="{$start}" data-ff-start="{$key}" data-ff-filter="{$key}" name="{$key}[]">
+            <input type="number" value="{$startHtml}" data-ff-start="{$key}" data-ff-filter="{$key}" name="{$key}[]">
         </div>
         <div class="col-5">
-            <input type="number" value="{$end}" data-ff-end="{$key}" data-ff-filter="{$key}" name="{$key}[]">
+            <input type="number" value="{$endHtml}" data-ff-end="{$key}" data-ff-filter="{$key}" name="{$key}[]">
         </div>
     </div>
     <div data-ff-range="{$key}" data-ff-min="{$min}" data-ff-max="{$max}"></div>
@@ -265,6 +267,8 @@
 
 * `$key` - ключ фильтра.
 * `$.get` - массив $_GET.
+* `$valueHtml` - значение фильтра, подготовленное для вывода в HTML.
+* `$selected` - выбрано ли значение (true или false).
 * `$value` - значение фильтра.
 
 ### Атрибуты
@@ -277,14 +281,13 @@
 {if $value != '0'}
     {switch $key}
     {case 'parent'}
-    {set $caption = ($value | resource: 'pagetitle')}
+    {set $caption = ($value | resource: 'pagetitle' | escape)}
     {case 'vendor'}
-    {set $caption = ($value | vendor: 'name')}
+    {set $caption = ($value | vendor: 'name' | escape)}
     {default}
-    {set $caption = $value}
+    {set $caption = $valueHtml}
     {/switch}
-    {set $values = $.get[$key] | split: ','}
-    <option value="{$value}" {($value in list $values) ? 'selected' : ''}>{$caption}</option>
+    <option value="{$valueHtml}" {$selected ? 'selected' : ''}>{$caption}</option>
 {/if}
 ```
 
