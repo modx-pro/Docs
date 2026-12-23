@@ -23,7 +23,7 @@ flowchart TB
   Remains -->|нет| Zero[0 или явный ноль Data]
   Zero --> Stock
   Stock --> Soft[минус soft-reserve]
-  Soft --> Available[available в basket/check]
+  Soft --> Available[available_quantity в basket/check]
 ```
 
 ## Обычный miniShop2
@@ -43,41 +43,44 @@ flowchart TB
 | Как храните склад | Что сделать |
 |-------------------|-------------|
 | `msProductData.remains` | Ничего: работает из коробки |
-| `ms2_product_remains` | Нужен пакет с fallback Remains (0.1.1+; при `Data.remains=0` читает таблицу) |
+| `ms2_product_remains` | Нужен пакет 0.1.1+: при `Data.remains = 0` он читает таблицу Remains |
 | Только TV | Пока не поддерживается. Пишите остаток в `remains` или в таблицу Remains, либо дождитесь настройки `stock_tv` (её ещё нет) |
 
 ## Проверка
 
 ```bash
-# Успех: HTTP 200, у item available === true (bool). Число остатка — только в details.errors[].available при INSUFFICIENT_STOCK
+# Успех: HTTP 200, тело {"items":[...]}
 curl -sS -X POST "$BASE/api/v1/checkout/basket/check" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d "{\"items\":[{\"offer_id\":$OFFER,\"count\":1}]}"
 ```
 
-Пример успешного фрагмента ответа (цены в копейках):
+Пример успешного фрагмента ответа (цены в рублях):
 
 ```json
 {
-  "valid": true,
   "items": [
     {
-      "offer_id": "42",
+      "id": "42",
       "name": "Товар",
-      "count": 1,
-      "price": 199900,
-      "final_price": 179900,
-      "regular_price": 199900,
-      "currency": "RUB",
-      "available": true
+      "regular_price": 1999,
+      "decimal_regular_price": "1999.00",
+      "final_price": 1799,
+      "decimal_final_price": "1799.00",
+      "warehouses": [
+        { "id": "main", "available_quantity": 5 }
+      ],
+      "dimensions": { "weight": 500 },
+      "characteristics": [],
+      "variations": []
     }
-  ],
-  "total": 179900,
-  "currency": "RUB"
+  ]
 }
 ```
 
-Цены в ответе (`price`, `final_price`, `total`) — в копейках. В менеджере MS2 сравните остаток каталога с тем, что уходит в ошибку `INSUFFICIENT_STOCK`. Если на витрине «есть», а check падает, смотрите TV / Remains / поле Data.
+У item нет полей `available`, `price`, `valid` и `currency`. Цены: `final_price` и `regular_price` — целые рубли (floor), `decimal_*` — строки с копейками. Остаток — `warehouses[].available_quantity` (склад минус активный резерв). Корень ответа содержит только `items`.
 
-См. также [troubleshooting](troubleshooting) (`BASKET_CHECK_FAILED`) и [faq](faq).
+При нехватке остатка или отсутствии товара ответ 422 `{"error":"Basket validation failed"}`. Коды `PRODUCT_NOT_FOUND` и `INSUFFICIENT_STOCK` с числом доступного пишутся в лог пакета. В менеджере MS2 сравните остаток каталога с логом. Если на витрине «есть», а check падает, смотрите TV / Remains / поле Data.
+
+См. также [Устранение неисправностей](troubleshooting) (`BASKET_CHECK_FAILED`).

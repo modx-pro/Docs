@@ -17,7 +17,7 @@ description: Установка msYandexCommerce из modstore и первая �
 
 ## Установка пакета
 
-Удобный путь: провайдер **modstore.pro** в менеджере пакетов. Пакет публикуется на [modstore.pro](https://modstore.pro/).
+Проще всего поставить пакет через провайдера **modstore.pro** в менеджере пакетов: пакет публикуется на [modstore.pro](https://modstore.pro/).
 
 1. **Система → Управление пакетами → Провайдеры** → добавьте **modstore.pro**:
    - URL: `https://modstore.pro/extras/`
@@ -25,7 +25,7 @@ description: Установка msYandexCommerce из modstore и первая �
 2. Убедитесь, что установлены **miniShop2** и (для кнопки на витрине) **pdoTools**.
 3. **Управление пакетами** → установите **msYandexCommerce**. Если ставите с витрины, в **Show Details** укажите провайдер **modstore.pro**.
 4. **Управление → Очистить кэш**.
-5. Плагин **`msyandexcommerce_bootstrap`** на событии **`OnMODXInit`** после установки должен оставаться **включённым**: он подключает автозагрузку классов. Точки входа API, CMP и сниппет сами подключают `bootstrap.php`, поэтому выключенный плагин эти входы не останавливает.
+5. После установки плагин **`msyandexcommerce_bootstrap`** на событии **`OnMODXInit`** должен оставаться **включённым**: он подключает автозагрузку классов. Точки входа API, CMP и сниппет сами подключают `bootstrap.php`, поэтому выключенный плагин эти входы не останавливает.
 
 ### Обновление с `ms2yandexcommerce`
 
@@ -40,7 +40,7 @@ description: Установка msYandexCommerce из modstore и первая �
 
 ## После установки
 
-1. Откройте меню **Yandex Commerce (YCP)** → **Обновить**. «Обновить» показывает только `api_token_configured`, не сам токен. Ответ `diagnostics/check` (JSON в `object`):
+1. Откройте меню **Yandex Commerce (YCP)** → **Обновить**. Кнопка показывает только `api_token_configured`, не сам токен. Ответ `diagnostics/check` (JSON в `object`):
    - `status`, `enabled`, `mode`, `timestamp`
    - `minishop2`, `api_token_configured`, `tables` (флаги по таблицам пакета)
    - `ready` = `enabled` && токен задан && miniShop2 доступен && все `tables` true
@@ -48,3 +48,12 @@ description: Установка msYandexCommerce из modstore и первая �
 3. Включите `msyandexcommerce_enabled` и заполните склады / delivery / payment. См. [Конфигурация](configuration).
 
 Проверка: `GET …/assets/components/msyandexcommerce/api.php/health` → `{"status":"ok"}`. Ответ не означает `ready`.
+
+## Обновление на проде {#updating-on-prod}
+
+1. **Управление пакетами** → загрузить ZIP → установить или обновить.
+2. Меню **Yandex Commerce** → **Обновить**.
+3. В ответе диагностики смотрите `ready`, `minishop2`, `tables`, `api_token_configured`.
+4. Если токен регенерировали, сразу скопируйте его и обновите токен доступа в кабинете YCP. Старый Bearer перестанет работать.
+
+Не правьте файлы пакета руками поверх transport: следующее обновление затрёт правки. После обновления при необходимости очистите кэш MODX. У mgr-assets диагностики в URL есть `?v=`, чтобы браузер не держал старый JS/CSS.

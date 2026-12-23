@@ -38,6 +38,17 @@ description: curl/Postman и тестовый заказ в кабинете YCP
 
 Фид Маркета / Яндекс Товаров нужен для витрины и `offer_id`. Checkout бьёт в ваш `api.php`, не в Partner API Маркета.
 
+## Юнит-тесты
+
+```bash
+composer install
+composer test
+```
+
+PHPUnit 9, PHP 7.4+. HTTP и живой MODX не используются. Покрыты нормализация, корзина, сессия, переход `checkout` → `placing` → `placed`, компенсация.
+
+Сначала зелёный `composer test`, потом контур A.
+
 ## Два контура
 
 ```text
@@ -90,7 +101,7 @@ flowchart TB
 ```
 
 1. `GET $BASE/health` → `{"status":"ok"}`.
-2. `GET $BASE/api/v1/warehouses` → склад из настроек MODX. Ту же ручку дергает кнопка **Обновить склады через YCP** в кабинете Яндекса (в MODX её нет).
+2. `GET $BASE/api/v1/warehouses` → склад из настроек MODX. Ту же ручку вызывает кнопка **Обновить склады через YCP** в кабинете Яндекса (в MODX её нет).
 3. `POST $BASE/api/v1/checkout/basket/check`
 
 ```json
@@ -140,7 +151,7 @@ curl -sS -X POST "$BASE/api/v1/checkout/basket/check" \
 
 Коллекция Postman: [msyandexcommerce-ycp.postman_collection.json](/components/msyandexcommerce/postman/msyandexcommerce-ycp.postman_collection.json). Import → задайте `baseUrl`, `token`, `offerId`. После «Checkout» `sessionId` пишется сам.
 
-Если кабинет YCP принимает только боевой домен, коллекцией бейте в тот же prod URL. Берите копеечный SKU, `payment_method: cod`, после `placed` сразу `order/cancel`. Яндекс при этом сам ничего не шлёт.
+Если кабинет YCP принимает только боевой домен, коллекцией бейте в тот же боевой URL. Берите копеечный SKU, `payment_method: cod`, после `placed` сразу `order/cancel`. Яндекс при этом сам ничего не шлёт.
 
 ## B. Путь в кабинете
 
@@ -158,18 +169,12 @@ https://staging.example/assets/components/msyandexcommerce/api.php
 Яндекс сам дописывает `/api/v1/...`. См. [ycp](ycp).
 
 1. «Проверить подключение». Смотрите лог пакета и ответ кабинета. При ошибке справка предлагает писать в поддержку Яндекса с текстом ошибки и данными подключения.
-2. Компания, домен, оплата, доставка, склады. Склады: в кабинете Яндекса **Обновить склады через YCP** (способ подключения YCP/API, не Битрикс). Где искать и что делать, если кнопки нет: [configuration](configuration#где-кнопка-обновить-склады-через-ycp).
+2. Компания, домен, оплата, доставка, склады. Склады: в кабинете Яндекса **Обновить склады через YCP** (способ подключения YCP/API, не Битрикс). Где искать и что делать, если кнопки нет: [configuration](configuration#warehouses-in-cabinet).
 3. Фид в «Товары» → «Источники данных» должен пройти проверку. В кабинете YCP: «Тестирование фида» → «Выгрузить фид из Яндекс Товаров». Должен подтянуться один валидный фид.
 4. «Товары» → тестовый заказ: корзина, резерв, оплата/доставка, заказ в miniShop2. Сразу отмените в кабинете или через `order/cancel`.
 5. «Опубликовать» только после зелёного теста. URL на прод не переключайте, пока staging-заказ не создал корректный `msOrder`.
 
 Для первого прогона в кабинете проще выбрать только постоплату. Онлайн (Яндекс Pay + касса) подключайте отдельно.
-
-## Прод: проверка боевого URL
-
-Когда B на staging зелёный: тот же пакет на проде, настройки, curl на боевой `api.php`, затем кабинет. Кнопку не публикуйте, пока проверка не прошла.
-
-Порядок выхода: [production-go-live](production-go-live).
 
 ## Чеклист
 
@@ -192,4 +197,5 @@ https://staging.example/assets/components/msyandexcommerce/api.php
 - [Кабинет](https://merchants.yandex.ru/shop?tab=checkout)
 - [Загрузка фида](https://yandex.ru/support/merchants/ru/connect/feed-load)
 - [Тестовые заказы Маркета (не YCP)](https://yandex.ru/dev/market/partner-api/doc/ru/concepts/sandbox)
+- [Выход на прод](production-go-live)
 - Официальные страницы YCP: [ycp](ycp)

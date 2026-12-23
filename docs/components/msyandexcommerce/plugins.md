@@ -1,15 +1,22 @@
 ---
-title: Плагины доставки
-description: Событие ms2ycpOnDeliveryOptions и примеры плагинов
+title: Плагины и события
+description: События ms2ycpOnResolveAddress и ms2ycpOnDeliveryOptions, примеры плагинов
 ---
 
-# Плагины сайта
+# Плагины и события
 
-Тарифы и сроки на сайте меняет плагин на `ms2ycpOnDeliveryOptions`. Пакет не зашивает Москву, область и СДЭК.
+Тарифы и сроки на сайте меняет плагин на `ms2ycpOnDeliveryOptions`, адрес доставляет плагин на `ms2ycpOnResolveAddress`. Пакет не зашивает Москву, область и СДЭК.
+
+| Событие | Когда вызывается | Что вернуть |
+| --- | --- | --- |
+| `ms2ycpOnResolveAddress` | до расчёта доставки и при `placed` | `$modx->event->returnedValues['address'] = $address;` |
+| `ms2ycpOnDeliveryOptions` | после слотов по умолчанию | `$modx->event->returnedValues['options'] = $options;` |
 
 Контракт события и поля option: [delivery](delivery). Подставьте свои id `msDelivery`.
 
-Во всех примерах `price` в копейках. `350` в этом поле = 3,50 ₽.
+Во всех примерах стоимость в рублях: `price` и `cost` пакет трактует как рубли. `350` = 350 ₽.
+
+Поля `title`, `type`, `currency`, `date_from` и `date_to` во внутренней строке нужны плагину и логу. В публичный ответ Яндекса попадают только `id`, `cost` и `delivery_date_interval`.
 
 ## Как повесить
 
@@ -25,9 +32,48 @@ description: Событие ms2ycpOnDeliveryOptions и примеры плаги
 }
 ```
 
+## 0. Регион по координатам {#region-by-coordinates}
+
+Яндекс может прислать населённый пункт без региона: `locality` = «деревня Рождествено», в `address` только номер дома. Координаты при этом есть в `address.lat` и `address.lon`.
+
+Плагин на `ms2ycpOnResolveAddress` определяет регион сам. Геокодер пакет не вызывает и ответ плагина не кэширует: кэш делайте в плагине.
+
+```php
+<?php
+/** @var modX $modx */
+
+if ($modx->event->name !== 'ms2ycpOnResolveAddress') {
+    return;
+}
+
+$params = $modx->event->params;
+$address = is_array($params['address'] ?? null) ? $params['address'] : [];
+$lat = $address['lat'] ?? null;
+$lon = $address['lon'] ?? null;
+if (!is_numeric($lat) || !is_numeric($lon)) {
+    return;
+}
+
+// Свой геокодер: DaData или другой сервис. Верните region, city, index.
+// $resolved = your_reverse_geocode((float) $lat, (float) $lon);
+$resolved = [
+    'region' => 'Московская область',
+    'city' => (string) ($address['city'] ?? ''),
+];
+
+$address['region'] = $resolved['region'];
+if ($resolved['city'] !== '') {
+    $address['city'] = $resolved['city'];
+}
+
+$modx->event->returnedValues['address'] = $address;
+```
+
+После этого `ms2ycpOnDeliveryOptions` получает уже этот адрес. Тот же адрес уходит в заказ при `placed`. Контракт события: [delivery](delivery#resolve-address-event).
+
 ## 1. Москва / область / самовывоз
 
-Courier: один id на город, другой на область. Pickup не меняется.
+Курьер: один id на город, другой на область. Самовывоз не меняется.
 
 ```php
 <?php
@@ -89,7 +135,7 @@ $options = [[
     'id' => '5',
     'type' => 'courier',
     'title' => 'Курьер по Москве',
-    'price' => 35000,
+    'price' => 350,
     'currency' => 'RUB',
     'date_from' => $dates['date_from'],
     'date_to' => $dates['date_to'],
@@ -100,7 +146,7 @@ if ($city !== 'москва') {
         'id' => '8',
         'type' => 'courier',
         'title' => 'Курьер по области',
-        'price' => 59000,
+        'price' => 590,
         'currency' => 'RUB',
         'date_from' => date('Y-m-d', strtotime('+2 days')),
         'date_to' => date('Y-m-d', strtotime('+5 days')),
@@ -147,6 +193,48 @@ unset($row);
 
 $modx->event->returnedValues['options'] = $options;
 ```
+
+## 3a. Пропустить праздничные дни {#skip-holidays}
+
+Слоты и цены пакета оставляете. Из окна убираете дни, когда доставки нет. Каждый оставшийся день станет отдельным вариантом, даже если `delivery_split_days` выключен.
+
+```php
+<?php
+/** @var modX $modx */
+
+$options = $modx->event->params['options'] ?? [];
+if (!is_array($options)) {
+    return;
+}
+
+$blocked = ['2026-12-31', '2027-01-01', '2027-01-02'];
+
+foreach ($options as &$row) {
+    if (!is_array($row)) {
+        continue;
+    }
+    $from = (string) ($row['date_from'] ?? '');
+    $to = (string) ($row['date_to'] ?? $from);
+    $start = DateTimeImmutable::createFromFormat('Y-m-d', $from);
+    $end = DateTimeImmutable::createFromFormat('Y-m-d', $to);
+    if ($start === false || $end === false) {
+        continue;
+    }
+    $dates = [];
+    for ($day = $start; $day <= $end; $day = $day->modify('+1 day')) {
+        $date = $day->format('Y-m-d');
+        if (!in_array($date, $blocked, true)) {
+            $dates[] = $date;
+        }
+    }
+    $row['dates'] = $dates;
+}
+unset($row);
+
+$modx->event->returnedValues['options'] = $options;
+```
+
+Пустой `dates` убирает этот option. У курьера и самовывоза списки могут отличаться. Правила разбора `dates`: [delivery](delivery#plugin-dates).
 
 ## 4. Убрать самовывоз вне города
 
@@ -206,7 +294,7 @@ foreach ($options as &$row) {
         }
         $cost += (float) $delivery->get('weight_price') * $weight;
     }
-    $row['price'] = (int) round($cost * 100);
+    $row['price'] = $cost;
     $row['title'] = (string) $delivery->get('name');
 }
 unset($row);
@@ -254,7 +342,7 @@ foreach ($options as &$row) {
 
     if (method_exists($delivery, 'getCost')) {
         $cost = (float) $delivery->getCost($orderStub, $delivery, $cartCost);
-        $row['price'] = (int) round($cost * 100);
+        $row['price'] = $cost;
     }
 }
 unset($row);
@@ -262,7 +350,7 @@ unset($row);
 $modx->event->returnedValues['options'] = $options;
 ```
 
-`getCost` у объекта `msDelivery` в стандартном MS2 может отсутствовать. Тогда грузите handler класса из поля `class` у доставки. Код СДЭКа в пакет не копируем.
+`getCost` у объекта `msDelivery` в стандартном MS2 может отсутствовать. Тогда загружайте обработчик класса из поля `class` у доставки. Код СДЭКа в пакет не копируется.
 
 ## 7. СДЭК: только каркас
 
@@ -294,7 +382,7 @@ $modx->event->returnedValues['options'] = [
         'id' => (string) $idCdekCourier,
         'type' => 'courier',
         'title' => 'СДЭК курьер',
-        'price' => (int) round($quote['price'] * 100),
+        'price' => $quote['price'],
         'currency' => 'RUB',
         'date_from' => $quote['date_from'],
         'date_to' => $quote['date_to'],
@@ -317,7 +405,7 @@ $modx->event->returnedValues['options'] = [
 
 | Что сделали | Что будет |
 |-------------|-----------|
-| `price` в рублях (`350`) | Яндекс увидит 3,50 ₽ |
+| `price` в копейках (`35000`) | Яндекс увидит 35 000 ₽ |
 | Вернули `[]` | Пакет оставит слоты по умолчанию |
 | Строка без `id` | Строка выкинется |
 | Не отметили событие у плагина | Доезжают только слоты из настроек |

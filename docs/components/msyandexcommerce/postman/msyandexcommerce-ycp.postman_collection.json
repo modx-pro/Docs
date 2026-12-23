@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "msYandexCommerce YCP",
-            "description": "Эмуляция клиента Yandex Commerce Protocol + smoke Pay webhook против api.php пакета (0.1.3+).\n\nПеременные:\n- baseUrl — путь к api.php **без** /api/v1 и без /v1/webhook\n- token — msyandexcommerce_api_token (Bearer)\n- offerId — id ресурса msProduct\n- deliveryId — id msDelivery из delivery/options\n- sessionId — заполняется тестом после Checkout (пишется и в collection, и в active environment)\n- externalOrderId — внешний order_id для placed (попадёт в ycp_external_order_id и в ответ order_number)\n- yapayJwt — сырой JWT для POST /v1/webhook (без Bearer)\n\nКонтракт ответов:\n- checkout → order_number = session_id\n- placed → order_number = external order_id из тела\n- Pay webhook ошибки → {\"reasonCode\":\"…\"}, не YCP error.code\n\nКабинет Яндекса часто принимает только боевой домен. Бейте коллекцией в тот же URL, что в кабинете.",
+            "description": "Эмуляция клиента Yandex Commerce Protocol + smoke Pay webhook против api.php пакета (0.1.14+, OpenAPI YCP 0.0.14).\n\nПеременные:\n- baseUrl — путь к api.php **без** /api/v1 и без /v1/webhook\n- token — msyandexcommerce_api_token (Bearer)\n- offerId — id ресурса msProduct\n- deliveryId — id выбранного варианта из delivery/options (при split: id_msDelivery:ГГГГ-ММ-ДД); выставляется тестом автоматически\n- sessionId — заполняется тестом после Checkout (пишется и в collection, и в active environment)\n- externalOrderId — внешний order_id для placed (попадёт в ycp_external_order_id и в ответ order_number)\n- acquiringId — acquiring_id из placed; именно его Яндекс Пэй присылает как order.orderId в вебхуке\n- yapayJwt — сырой JWT для POST /v1/webhook (без Bearer)\n\nКонтракт ответов:\n- checkout → order_number = session_id\n- placed → order_number = external order_id из тела\n- Ошибки YCP → {\"error\": \"текст\"} (схема Error спецификации). Pay webhook → {\"reasonCode\":\"…\"}, не YCP error\n\nПоля 0.1.9: customer.full_name, delivery.ycp_delivery_option_id, delivery.delivery_date_interval, acquiring_id. Все три номера и дата доставки видны в окне заказа miniShop2.\n\n0.1.11+: включите msyandexcommerce_delivery_split_days — тогда delivery/options возвращает по одному варианту на каждый день с id вида «1:2026-12-05». Яндекс присылает этот id в checkout и placed, пакет берёт из него дату доставки. Без настройки id числовой, дата берётся из интервала. Неизвестный вариант доставки в placed → 422 UNKNOWN_DELIVERY (пункты 5b и 6c).\n\nФорматы тел и параметров приведены к OpenAPI YCP 0.0.14 (официальный справочник, версия 0.0.14). Идентификаторы placed, cancel, order/delivered и GET /order передаются в query-строке, как в спецификации. Расширения пакета, которых нет в спецификации: date_from/date_to в delivery/options, delivery.id в checkout и placed, генерация session_id, если поле не передано. Описания запросов помечают их явно.\n\nКабинет Яндекса часто принимает только боевой домен. Бейте коллекцией в тот же URL, что в кабинете.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,9 +10,12 @@
     { "key": "offerId", "value": "1" },
     { "key": "sessionId", "value": "" },
     { "key": "externalOrderId", "value": "ya-postman-1" },
-    { "key": "deliveryId", "value": "1" },
+    { "key": "acquiringId", "value": "ya-acquiring-1" },
+    { "key": "deliveryId", "value": "1:2026-12-05" },
     { "key": "yapayJwt", "value": "" },
-    { "key": "idempotencyKey", "value": "postman-checkout-1" }
+    { "key": "idempotencyKey", "value": "postman-checkout-1" },
+    { "key": "sessionIdUnknown", "value": "" },
+    { "key": "idempotencyKeyUnknown", "value": "postman-checkout-unknown-1" }
   ],
   "auth": {
     "type": "bearer",
@@ -21,7 +24,7 @@
   "item": [
     {
       "name": "YCP",
-      "description": "Маршруты Yandex Commerce Protocol. Нужны enabled=true, HTTPS, Bearer token. Цены в ответах — копейки.",
+      "description": "Маршруты Yandex Commerce Protocol. Нужны enabled=true, HTTPS, Bearer token. Цены товаров и доставки — рубли. В basket/check поле товара — id, остатки — warehouses.",
       "item": [
         {
           "name": "0. Health (без auth)",
@@ -38,7 +41,8 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/warehouses"
+            "description": "По OpenAPI обязательны query limit и offset.",
+            "url": "{{baseUrl}}/api/v1/warehouses?limit=1000&offset=0"
           }
         },
         {
@@ -48,22 +52,60 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    {\n      \"offer_id\": {{offerId}},\n      \"count\": 1\n    }\n  ]\n}"
+              "raw": "{\n  \"items\": [\n    {\n      \"id\": \"{{offerId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"offers_id_from_merchant_center\": true,\n  \"locality\": \"Москва\",\n  \"is_health_check\": false\n}"
             },
-            "description": "Цены в копейках. available=true при успехе. INSUFFICIENT_STOCK → details.errors[].available.",
+            "description": "Обязательные поля OpenAPI 0.0.14: items, offers_id_from_merchant_center, locality, is_health_check. Пакет читает items[].id и quantity (offer_id/count тоже принимаются). Ответ: id, final_price целыми рублями, decimal_final_price, warehouses[].id = id из GET /warehouses, available_quantity. INSUFFICIENT_STOCK пишется в лог пакета.",
             "url": "{{baseUrl}}/api/v1/checkout/basket/check"
           }
         },
         {
           "name": "3. Delivery options",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const options = pm.response.json().delivery_options || [];",
+                  "pm.test('delivery_options is a non-empty array', function () {",
+                  "  pm.expect(options).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test('option has numeric cost in rubles', function () {",
+                  "  pm.expect(options[0].cost).to.be.a('number');",
+                  "});",
+                  "pm.test('option has delivery_date_interval', function () {",
+                  "  pm.expect(options[0]).to.have.property('delivery_date_interval');",
+                  "});",
+                  "pm.test('ids are numeric or split composite id:Y-m-d', function () {",
+                  "  options.forEach(function (o) {",
+                  "    pm.expect(String(o.id)).to.match(/^\\d+(:\\d{4}-\\d{2}-\\d{2})?$/);",
+                  "  });",
+                  "});",
+                  "pm.test('split ids are unique and each day is a single-day interval', function () {",
+                  "  const ids = options.map(function (o) { return String(o.id); });",
+                  "  pm.expect(new Set(ids).size).to.eql(ids.length);",
+                  "  options.filter(function (o) { return String(o.id).indexOf(':') !== -1; }).forEach(function (o) {",
+                  "    const i = o.delivery_date_interval;",
+                  "    pm.expect(i.start_interval.date).to.eql(i.end_interval.date);",
+                  "    pm.expect(String(o.id)).to.eql(String(o.id).split(':')[0] + ':' + i.start_interval.date);",
+                  "  });",
+                  "});",
+                  "if (options.length) {",
+                  "  pm.collectionVariables.set('deliveryId', String(options[0].id));",
+                  "  pm.environment.set('deliveryId', String(options[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    {\n      \"offer_id\": {{offerId}},\n      \"count\": 1\n    }\n  ]\n}"
+              "raw": "{\n  \"items\": [\n    {\n      \"id\": \"{{offerId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"delivery_target\": {\n    \"delivery_method\": \"courier\",\n    \"address\": {\n      \"locality\": \"Москва\",\n      \"address\": \"улица Примерная, 10с2\",\n      \"apartment\": \"10\",\n      \"entrance\": \"2\",\n      \"floor\": \"3\",\n      \"intercom\": \"10\",\n      \"coordinates\": {\n        \"lat\": 55.755814,\n        \"lon\": 37.617635\n      }\n    }\n  },\n  \"date_from\": \"2026-12-05\",\n  \"date_to\": \"2026-12-06\"\n}"
             },
-            "description": "Тарифы + date_from/date_to. Подставьте id из ответа в переменную deliveryId перед Checkout.",
+            "description": "Тело по OpenAPI 0.0.14: items и delivery_target.address (locality, address, apartment, entrance, floor, coordinates). date_from/date_to — расширение пакета, задаёт окно доставки; в OpenAPI этих полей нет. При включённой настройке split_days каждый день становится отдельным вариантом с id «id:дата»; тест сам запишет id первого варианта в deliveryId.",
             "url": "{{baseUrl}}/api/v1/checkout/delivery/options"
           }
         },
@@ -72,7 +114,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/v1/checkout/delivery/pickup_points"
+            "url": "{{baseUrl}}/api/v1/checkout/delivery/pickup_points?limit=1000&offset=0"
           }
         },
         {
@@ -83,8 +125,8 @@
               "script": {
                 "type": "text/javascript",
             "exec": [
-              "pm.test('checkout 2xx', function () {",
-              "  pm.response.to.be.success;",
+              "pm.test('checkout 201', function () {",
+              "  pm.response.to.have.status(201);",
               "});",
               "try {",
               "  const j = pm.response.json();",
@@ -108,9 +150,9 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    {\n      \"offer_id\": {{offerId}},\n      \"count\": 1\n    }\n  ],\n  \"delivery\": {\n    \"id\": {{deliveryId}}\n  },\n  \"customer\": {\n    \"first_name\": \"Ivan\",\n    \"last_name\": \"Testov\",\n    \"phone\": \"+79001234567\",\n    \"email\": \"ycp-test@example.com\"\n  },\n  \"address\": {\n    \"city\": \"Moscow\",\n    \"street\": \"Tverskaya\",\n    \"house\": \"1\",\n    \"flat\": \"10\",\n    \"postcode\": \"101000\"\n  }\n}"
+              "raw": "{\n  \"session_id\": \"{{$guid}}\",\n  \"warehouse_id\": \"1\",\n  \"items\": [\n    {\n      \"id\": \"{{offerId}}\",\n      \"quantity\": 1,\n      \"regular_price\": 1999,\n      \"decimal_regular_price\": \"1999.00\",\n      \"final_price\": 1999,\n      \"decimal_final_price\": \"1999.00\"\n    }\n  ],\n  \"customer\": {\n    \"full_name\": \"Тестов Иван\",\n    \"phone\": \"+79001234567\",\n    \"email\": \"ycp-test@example.com\"\n  },\n  \"delivery\": {\n    \"delivery_method\": \"courier\",\n    \"service_type\": \"ycp\",\n    \"service_display_name\": \"YCP\",\n    \"price\": 0,\n    \"id\": \"{{deliveryId}}\",\n    \"ycp_delivery_option_id\": \"{{deliveryId}}\",\n    \"delivery_date_interval\": {\n      \"start_interval\": {\n        \"date\": \"2026-12-05\"\n      },\n      \"end_interval\": {\n        \"date\": \"2026-12-06\"\n      },\n      \"time_zone\": 3\n    },\n    \"delivery_notes\": \"Позвонить за час\",\n    \"address\": {\n      \"locality\": \"Москва\",\n      \"address\": \"улица Примерная, 10с2\",\n      \"apartment\": \"10\",\n      \"entrance\": \"2\",\n      \"floor\": \"3\",\n      \"intercom\": \"10\",\n      \"coordinates\": {\n        \"lat\": 55.755814,\n        \"lon\": 37.617635\n      }\n    }\n  }\n}"
             },
-            "description": "Создаёт сессию + soft-reserve. Ответ: session_id, order_number (= session_id), status=checkout. Повтор с тем же Idempotency-Key не удваивает резерв.",
+            "description": "Создаёт сессию + soft-reserve по OpenAPI YCP 0.0.14: обязательные items, customer, delivery; warehouse_id. Адрес лежит в delivery.address и имеет структуру Address (locality, address, apartment, entrance, floor, intercom, coordinates), а не верхний плоский address. full_name уходит в msOrder.fullname целиком. ycp_delivery_option_id — как Яндекс присылает выбранную доставку; при split_days это составной id «id:дата», и дата из него важнее даты из интервала. price=0 — явная цена из чекаута (имеет приоритет перед пересчётом). Интервал, time_zone и delivery_notes попадут в properties заказа и окно заказа miniShop2. session_id обязателен в теле по спецификации; пакет генерирует его сам, только если поле не передано (расширение). Расширение пакета в теле: delivery.id. Повтор с тем же Idempotency-Key не удваивает резерв.",
             "url": "{{baseUrl}}/api/v1/checkout"
           }
         },
@@ -148,10 +190,10 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"order_id\": \"{{externalOrderId}}\",\n  \"payment_method\": \"cod\"\n}"
+              "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"order_id\": \"{{externalOrderId}}\",\n  \"order_number\": 1234,\n  \"order_items\": [\n    {\n      \"order_item_id\": \"{{sessionId}}\",\n      \"id\": \"{{offerId}}\"\n    }\n  ],\n  \"acquiring_id\": \"{{acquiringId}}\",\n  \"payment_method\": \"on_delivery\",\n  \"delivery\": {\n    \"id\": \"{{deliveryId}}\",\n    \"ycp_delivery_option_id\": \"{{deliveryId}}\",\n    \"delivery_date_interval\": {\n      \"start_interval\": {\n        \"date\": \"2026-12-05\"\n      }\n    },\n    \"delivery_notes\": \"Позвонить за час\"\n  }\n}"
             },
-            "description": "Создаёт msOrder. order_number и external_order_id = order_id из тела (не msOrder.id). payment_method: cod | online. Повтор с тем же session_id идемпотентен.",
-            "url": "{{baseUrl}}/api/v1/checkout/placed"
+            "description": "Создаёт msOrder по OpenAPI YCP 0.0.14: в query обязательны session_id, order_id, payment_method (те же поля есть в теле); в теле также order_number (integer) и order_items. delivery в теле — расширение пакета. Допустимые payment_method — online и on_delivery (пакет дополнительно принимает cod). acquiring_id пишется в msOrder.properties.ycp_acquiring_id — по нему Яндекс Пэй ищет заказ в вебхуке. delivery.id — тот же составной id из delivery/options; если он есть, выбранная дата перезаписывает дату из интервала. Повтор с тем же session_id идемпотентен. Неизвестный вариант доставки → 422 UNKNOWN_DELIVERY, заказ не создаётся.",
+            "url": "{{baseUrl}}/api/v1/checkout/placed?session_id={{sessionId}}&order_id={{externalOrderId}}&payment_method=on_delivery"
           }
         },
         {
@@ -164,24 +206,119 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"order_id\": \"{{externalOrderId}}\",\n  \"payment_method\": \"online\"\n}"
+              "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"order_id\": \"{{externalOrderId}}\",\n  \"order_number\": 1234,\n  \"order_items\": [\n    {\n      \"order_item_id\": \"{{sessionId}}\",\n      \"id\": \"{{offerId}}\"\n    }\n  ],\n  \"acquiring_id\": \"{{acquiringId}}\",\n  \"payment_method\": \"online\",\n  \"online_payment_method\": \"card\"\n}"
             },
-            "description": "Тот же placed с payment_method=online (нужен payment_online_id). Для нового цикла сначала снова Checkout с другим idempotencyKey / новым sessionId.",
-            "url": "{{baseUrl}}/api/v1/checkout/placed"
+            "description": "Тот же placed с payment_method=online (нужен payment_online_id), online_payment_method=card и acquiring_id для Яндекс Пэй. Для нового цикла сначала снова Checkout с другим idempotencyKey / новым sessionId.",
+            "url": "{{baseUrl}}/api/v1/checkout/placed?session_id={{sessionId}}&order_id={{externalOrderId}}&payment_method=online"
+          }
+        },
+        {
+          "name": "5b. Checkout для отказа UNKNOWN_DELIVERY",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('checkout 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const j = pm.response.json();",
+                  "if (j.session_id) {",
+                  "  pm.collectionVariables.set('sessionIdUnknown', j.session_id);",
+                  "  pm.environment.set('sessionIdUnknown', j.session_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKeyUnknown}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{$guid}}\",\n  \"warehouse_id\": \"1\",\n  \"items\": [\n    {\n      \"id\": \"{{offerId}}\",\n      \"quantity\": 1,\n      \"regular_price\": 1999,\n      \"decimal_regular_price\": \"1999.00\",\n      \"final_price\": 1999,\n      \"decimal_final_price\": \"1999.00\"\n    }\n  ],\n  \"customer\": {\n    \"full_name\": \"Тестов Иван\",\n    \"phone\": \"+79001234567\",\n    \"email\": \"ycp-test@example.com\"\n  },\n  \"delivery\": {\n    \"delivery_method\": \"courier\",\n    \"service_type\": \"ycp\",\n    \"service_display_name\": \"YCP\",\n    \"price\": 0,\n    \"id\": \"{{deliveryId}}\",\n    \"ycp_delivery_option_id\": \"{{deliveryId}}\",\n    \"delivery_date_interval\": {\n      \"start_interval\": {\n        \"date\": \"2026-12-05\"\n      },\n      \"end_interval\": {\n        \"date\": \"2026-12-06\"\n      },\n      \"time_zone\": 3\n    },\n    \"delivery_notes\": \"Позвонить за час\",\n    \"address\": {\n      \"locality\": \"Москва\",\n      \"address\": \"улица Примерная, 10с2\",\n      \"apartment\": \"10\",\n      \"entrance\": \"2\",\n      \"floor\": \"3\",\n      \"intercom\": \"10\",\n      \"coordinates\": {\n        \"lat\": 55.755814,\n        \"lon\": 37.617635\n      }\n    }\n  }\n}"
+            },
+            "description": "Отдельная сессия для пункта 6c. Тело совпадает с пунктом 5, адрес — в delivery.address. Не меняет sessionId основного сценария.",
+            "url": "{{baseUrl}}/api/v1/checkout"
+          }
+        },
+        {
+          "name": "6c. Placed с неизвестным вариантом доставки (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('unknown delivery option is 422', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('error is a string (OpenAPI Error schema)', function () {",
+                  "  pm.expect(pm.response.json().error).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": \"{{sessionIdUnknown}}\",\n  \"order_id\": \"{{externalOrderId}}\",\n  \"order_number\": 1234,\n  \"order_items\": [\n    {\n      \"order_item_id\": \"{{sessionIdUnknown}}\",\n      \"id\": \"{{offerId}}\"\n    }\n  ],\n  \"acquiring_id\": \"{{acquiringId}}\",\n  \"payment_method\": \"on_delivery\",\n  \"delivery\": {\n    \"id\": \"CDEK\",\n    \"ycp_delivery_option_id\": \"CDEK\"\n  }\n}"
+            },
+            "description": "Сессия из 5b, в placed пришёл вариант CDEK, которого нет среди активных msDelivery. Ожидается 422, error — строка, заказ не создаётся, сессия остаётся в checkout. Внутренний код UNKNOWN_DELIVERY пишется в лог пакета.",
+            "url": "{{baseUrl}}/api/v1/checkout/placed?session_id={{sessionIdUnknown}}&order_id={{externalOrderId}}&payment_method=on_delivery"
           }
         },
         {
           "name": "7. Order status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('items is an array', function () {",
+                  "  pm.expect(j.items).to.be.an('array');",
+                  "});",
+                  "pm.test('delivery_statuses start with new', function () {",
+                  "  pm.expect(j.delivery_statuses[0].status).to.eql('new');",
+                  "  pm.expect(j.delivery_statuses[0].timestamp).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "description": "delivery_statuses: delivered | cancelled | in_progress (по status_*_id).",
+            "description": "Query: order_id (обязателен по спецификации). Ответ: items (id, quantity, refused_count) и delivery_statuses: первый элемент new, далее in_progress | delivered | cancelled.",
             "url": {
-              "raw": "{{baseUrl}}/api/v1/order?session_id={{sessionId}}&order_id={{externalOrderId}}",
+              "raw": "{{baseUrl}}/api/v1/order?order_id={{externalOrderId}}",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "order"],
               "query": [
-                { "key": "session_id", "value": "{{sessionId}}" },
                 { "key": "order_id", "value": "{{externalOrderId}}" }
               ]
             }
@@ -195,11 +332,8 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Idempotency-Key", "value": "{{sessionId}}-cancel" }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"order_id\": \"{{externalOrderId}}\"\n}"
-            },
-            "url": "{{baseUrl}}/api/v1/order/cancel"
+            "description": "Тела нет: order_id передаётся в query (OpenAPI YCP 0.0.14). 200 — отменён, 404 — заказ не найден.",
+            "url": "{{baseUrl}}/api/v1/order/cancel?order_id={{externalOrderId}}"
           }
         },
         {
@@ -210,12 +344,8 @@
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Idempotency-Key", "value": "{{sessionId}}-checkout-cancel" }
             ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"session_id\": \"{{sessionId}}\"\n}"
-            },
-            "description": "Отмена сессии до placed. Soft-reserve снимается. Не путать с order/cancel.",
-            "url": "{{baseUrl}}/api/v1/checkout/cancel"
+            "description": "Отмена сессии до placed. Soft-reserve снимается. Не путать с order/cancel. Тела нет: session_id передаётся в query (OpenAPI YCP 0.0.14).",
+            "url": "{{baseUrl}}/api/v1/checkout/cancel?session_id={{sessionId}}"
           }
         },
         {
@@ -228,16 +358,17 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"session_id\": \"{{sessionId}}\",\n  \"order_id\": \"{{externalOrderId}}\"\n}"
+              "raw": "{\n  \"purchased_items\": [\n    {\n      \"id\": \"{{offerId}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
             },
-            "url": "{{baseUrl}}/api/v1/order/delivered"
+            "description": "order_id в query, purchased_items в теле — обязательные поля по OpenAPI YCP 0.0.14.",
+            "url": "{{baseUrl}}/api/v1/order/delivered?order_id={{externalOrderId}}"
           }
         }
       ]
     },
     {
       "name": "Yandex Pay webhook",
-      "description": "POST /v1/webhook — JWT ES256, без Bearer. Нужны yapay_webhook_enabled и yapay_merchant_id. Callback URL в ЛК Pay = baseUrl без /v1/webhook.\n\nУспех: HTTP 200, пустое тело.\nОшибки: {\"reasonCode\":\"FORBIDDEN\"|\"UNAUTHORIZED\"|\"TOKEN_EXPIRED\"|\"ORDER_NOT_FOUND\"}.\nДедуп: повтор того же eventId → 200 без смены статуса.",
+      "description": "POST /v1/webhook — JWT ES256, без Bearer. Нужны yapay_webhook_enabled и yapay_merchant_id. Callback URL в ЛК Pay = baseUrl без /v1/webhook.\n\nУспех: HTTP 200, пустое тело.\nОшибки: {\"reasonCode\":\"FORBIDDEN\"|\"UNAUTHORIZED\"|\"TOKEN_EXPIRED\"|\"ORDER_NOT_FOUND\"}.\nДедуп: повтор того же eventId → 200 без смены статуса.\n\norder.orderId ищется по external_order_id, затем по msOrder.properties.ycp_acquiring_id (acquiringId из placed), затем как числовой msOrder.id.",
       "item": [
         {
           "name": "11. Pay webhook CAPTURED (JWT)",
@@ -251,7 +382,7 @@
               "mode": "raw",
               "raw": "{{yapayJwt}}"
             },
-            "description": "Тело = сырой JWT (три части через точку), не JSON. order.orderId в payload должен совпасть с externalOrderId (ycp_external_order_id) или numeric msOrder.id после placed.\n\nПеременную yapayJwt заполните валидным JWT (sandbox JWKS при mode=sandbox). Подпись пакетом не генерируется.",
+            "description": "Тело = сырой JWT (три части через точку), не JSON. order.orderId в payload должен совпасть с externalOrderId, acquiringId (ycp_acquiring_id) или numeric msOrder.id после placed.\n\nПеременную yapayJwt заполните валидным JWT (sandbox JWKS при mode=sandbox). Подпись пакетом не генерируется.",
             "url": "{{baseUrl}}/v1/webhook"
           }
         },

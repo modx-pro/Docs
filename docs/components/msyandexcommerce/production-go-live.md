@@ -7,13 +7,13 @@ description: "Порядок: staging, проверка боевого URL и п
 
 У YCP нет отдельной песочницы. Кнопка «Купить в 1 клик» в [кабинете Яндекс Товаров](https://merchants.yandex.ru/shop?tab=checkout) ходит на ваш HTTPS `api.php`. Сначала зелёный curl на боевой URL, потом тестовый заказ в кабинете.
 
-План тестов: [testing](testing). Ключи: [configuration](configuration). Эндпоинты: [ycp](ycp).
+План тестов: [testing](testing). Ключи: [configuration](configuration). Маршруты: [ycp](ycp).
 
 ## Порядок
 
 ```text
 1. Delivery options (courier / pickup)
-2. Установка или обновление на проде (как на staging)
+2. Установка или обновление на проде
 3. Диагностика в mgr MODX
 4. Настройки прода + Bearer в кабинет
 5. Curl / Postman на боевом api.php
@@ -49,26 +49,13 @@ curl -sS -X POST "$BASE/api/v1/checkout/delivery/options" \
 
 Оплата: `payment_online_id` / `payment_cod_id` ([payment](payment)). Для первой проверки удобнее `payment_method: cod`.
 
-## 2. Получение пакета
+## 2. Установка и обновление
 
-Скачайте актуальный transport с [modstore.pro](https://modstore.pro/) (провайдер `https://modstore.pro/extras/`). В менеджере пакетов при Install укажите этот провайдер.
+Скачайте transport на [modstore.pro](https://modstore.pro/) и обновите пакет в **Управлении пакетами**. Порядок, диагностика и предупреждение о токене: [Установка → Обновление на проде](installation#updating-on-prod).
 
-## 3. Деплой на прод
+## 3. Диагностика в mgr
 
-Ставьте так же, как на staging:
-
-1. **Управление пакетами** → загрузить ZIP → установить или обновить.
-2. Меню **Yandex Commerce** → **Обновить**.
-3. В ответе диагностики смотрите `ready`, `minishop2`, `tables`, `api_token_configured`.
-4. Если токен регенерировали, сразу скопируйте его и обновите токен доступа в кабинете YCP. Старый Bearer перестанет работать.
-
-Не правьте файлы пакета руками поверх transport: следующий update затрёт правки. Цепочка: репозиторий → build → install.
-
-После update при необходимости очистите кэш MODX. У mgr-assets диагностики в URL есть `?v=`, чтобы браузер не держал старый JS/CSS.
-
-## 4. Диагностика в mgr
-
-Экран **Yandex Commerce** живёт в админке сайта (MODX). К кабинету Яндекса он не относится. Настройки вроде `msyandexcommerce_warehouse_id` = `main` тоже в system settings MODX.
+Экран **Yandex Commerce** живёт в админке сайта (MODX). К кабинету Яндекса он не относится. Настройки вроде `msyandexcommerce_warehouse_id` = `main` тоже в **системных настройках** MODX.
 
 После деплоя:
 
@@ -84,7 +71,7 @@ curl -sS -X POST "$BASE/api/v1/checkout/delivery/options" \
 
 В `connector.php` после проверки mgr-сессии вызывается `session_write_close()`, чтобы страница и connector не блокировали друг друга на одной PHP-сессии.
 
-## 5. Настройки на проде
+## 4. Настройки на проде
 
 Всё в **Системные настройки** MODX, area `yandexcommerce`.
 
@@ -119,9 +106,9 @@ curl -sS "$BASE/health"
 
 ### Склад: MODX и кабинет Яндекса
 
-Кнопка **Обновить склады через YCP** только в кабинете Яндекса, не в MODX. Путь, способ YCP/API и curl: [configuration](configuration#где-кнопка-обновить-склады-через-ycp).
+Кнопка **Обновить склады через YCP** только в кабинете Яндекса, не в MODX. Путь, способ YCP/API и curl: [configuration](configuration#warehouses-in-cabinet).
 
-## 6. Проверка боевого URL
+## 5. Проверка боевого URL
 
 Тот же сценарий, что контур A в [testing](testing) (curl/Postman), но `BASE` указывает на боевой `api.php`.
 
@@ -165,7 +152,7 @@ curl -sS -X POST "$BASE/api/v1/checkout/basket/check" \
 
 Негативные проверки по желанию: без Bearer → `401`; неверный токен → `401`; `enabled=false` → `503 DISABLED`.
 
-## 7. Кабинет Яндекса
+## 6. Кабинет Яндекса
 
 Только после зелёного curl на боевом URL.
 
@@ -173,7 +160,7 @@ curl -sS -X POST "$BASE/api/v1/checkout/basket/check" \
 2. URL API = боевой base (см. выше).
 3. Токен доступа магазина = текущий `api_token` с прода.
 4. «Проверить подключение». Смотрите ответ кабинета и лог пакета.
-5. «Обновить склады через YCP» (если кнопки нет: [configuration](configuration#где-кнопка-обновить-склады-через-ycp)).
+5. «Обновить склады через YCP» (если кнопки нет: [configuration](configuration#warehouses-in-cabinet)).
 6. Фид: `offer_id` = id товара MS2. В кабинете: «Тестирование фида» → выгрузка уже проверенного фида.
 7. «Товары» → один тестовый заказ. Сразу отмените в кабинете или через `order/cancel`.
 8. «Опубликовать» кнопку только когда проверка и заказ в MS2 выглядят нормально. В выдаче кнопка может появиться с задержкой (до ~36 ч по справке Яндекса).

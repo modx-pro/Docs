@@ -17,7 +17,7 @@ GET  https://shop.example/assets/components/msyandexcommerce/api.php/api/v1/ware
 POST https://shop.example/assets/components/msyandexcommerce/api.php/api/v1/checkout/basket/check
 ```
 
-Кабинет Яндекс Товаров склеивает base URL с путями `/api/v1/...`, см. [справку YCP](https://yandex.ru/support/merchants-ru-ycp/ru/). Rewrite на `api.php` укорачивает base. Он не обязателен, если PATH_INFO доходит до PHP.
+Кабинет Яндекс Товаров склеивает base URL с путями `/api/v1/...`, см. [справку YCP](https://yandex.ru/support/merchants-ru-ycp/ru/). Rewrite на `api.php` укорачивает base, но не обязателен, если PATH_INFO доходит до PHP.
 
 Нет `config.core.php` рядом с деревом `api.php` → HTTP 500, `{"error":{"code":"CONFIG","message":"Config not found"}}` (не `INTERNAL_ERROR` из `ErrorMapper`).
 
@@ -39,9 +39,9 @@ Content-Type: application/json
 
 ## Эндпоинты
 
-Контракт путей из интеграций YCP (Webasyst / Woo). Справка Яндекса описывает операции. Полного OpenAPI нет. После проверки подключения в кабинете сверяйте поля ответа с логом.
+Контракт путей взят из интеграций YCP (Webasyst / Woo): справка Яндекса описывает операции, полного OpenAPI нет. После проверки подключения в кабинете сверяйте поля ответа с логом.
 
-| Method | Path | Handler | Назначение |
+| Метод | Путь | Обработчик | Назначение |
 |--------|------|---------|------------|
 | GET | `/health` | DiagnosticsService | `{"status":"ok"}` |
 | GET | `/api/v1/warehouses` | Config::warehousesResponse | Список складов |
@@ -81,13 +81,13 @@ Checkout дополнительно копирует в сессию `delivery`,
 
 В публичном item нет `count`, `currency`, `valid`.
 
-Ошибки корзины на этом маршруте и на `POST /checkout`: верхний код `422 BASKET_CHECK_FAILED`. `PRODUCT_NOT_FOUND` и `INSUFFICIENT_STOCK` лежат в `details.errors[]` (`code`, `id`, не `offer_id`; у нехватки ещё `available`). Как верхний `error.code` эти два значения бросает только сниппет кнопки, не `Kernel`.
+Ошибки корзины на этом маршруте и на `POST /checkout`: HTTP 422, тело `{"error":"Basket validation failed"}`. Внутренние коды `PRODUCT_NOT_FOUND` и `INSUFFICIENT_STOCK` (поле `id`, не `offer_id`; у нехватки ещё `available`) пишутся в лог пакета, а не в ответ. Как верхний код эти два значения бросает только сниппет кнопки, не `Kernel`.
 
 ## `POST …/delivery/options`
 
-Ответ: `delivery_options[]` с `id` (строка), `title`, `type` (`courier` \| `pickup`), `cost`, `currency: RUB`.
+Ответ: `delivery_options[]`: `id` (строка), `cost` (рубли, float), `delivery_date_interval` (`start_interval.date`, `end_interval.date`, `time_zone`). Поля `title`, `type`, `currency`, `date_from` и `date_to` во внутренней строке есть, но в публичный ответ не попадают.
 
-`cost` в рублях: фикс или `%` от суммы корзины у `msDelivery`, плюс `weight_price × вес`. Поле `price` после `publishCosts` снимается. `date_from` / `date_to` из настроек сроков. Пустой список → `422 NO_DELIVERY`. Пустые `items` в `INVALID_CART` этот маршрут не роняют.
+`cost` в рублях: фикс или `%` от суммы корзины у `msDelivery`, плюс `weight_price × вес`. Поле `price` после `publishCosts` снимается и трактуется как рубли. Даты окна: сегодня + `delivery_offset_days`, затем + `delivery_days_min` / `delivery_days_max`. Пустой список → `422 NO_DELIVERY`. Пустые `items` в `INVALID_CART` этот маршрут не роняют.
 
 ## `POST …/checkout`
 
@@ -96,6 +96,15 @@ Checkout дополнительно копирует в сессию `delivery`,
 `total`: сумма рублёвых `final_price × count`, float, без `floor` и без `× 100`.
 
 Пустой `session_id` генерируется (это не `SESSION_REQUIRED`). Пишет сессию и soft-reserve в `ms_yandexcommerce_reservations`. Остаток в каталоге не уменьшается. Ошибки корзины (`400 INVALID_CART`, `422 BASKET_CHECK_FAILED`) приходят и сюда.
+
+## Деньги {#money}
+
+| Поле | Единица |
+|------|---------|
+| `BasketItem.final_price`, `regular_price` | целые рубли |
+| `decimal_final_price`, `decimal_regular_price` | строка с копейками, например `"1799.50"`. Если непустая, Яндекс берёт её |
+| `delivery_options[].cost` | рубли |
+| `warehouses[].id` в товаре | тот же `id`, что в `GET /api/v1/warehouses` |
 
 ## `GET …/order`
 
@@ -145,17 +154,13 @@ flowchart TB
 
 ```json
 {
-  "error": {
-    "code": "UNAUTHORIZED",
-    "message": "Missing Bearer token",
-    "details": {}
-  }
+  "error": "Missing Bearer token"
 }
 ```
 
-Частые `error.code` на `api.php` (YCP): `UNAUTHORIZED`, `DISABLED`, `HTTPS_REQUIRED`, `NOT_FOUND`, `SESSION_REQUIRED`, `SESSION_NOT_FOUND`, `INVALID_SESSION_STATE`, `EMPTY_CART`, `INVALID_CART`, `NO_DELIVERY`, `ORDER_IN_PROGRESS`, `ORDER_NOT_FOUND`, `ORDER_STATUS_FAILED`, `PAYLOAD_TOO_LARGE`, `INVALID_JSON`, `PAYMENT_NOT_CONFIGURED`, `BASKET_CHECK_FAILED`, `ORDER_CREATE_FAILED`, `MS2_UNAVAILABLE`, `DB_ERROR`.
+Тело содержит единственное поле `error` с текстом. Внутренний код исключения (`errorCode`) в тело не попадает: он пишется в лог и определяет HTTP-статус.
 
-В `details.errors[]` корзины (не верхний код): `PRODUCT_NOT_FOUND`, `INSUFFICIENT_STOCK`.
+Частые коды (HTTP-статус и текст в `error`): `UNAUTHORIZED`, `DISABLED`, `HTTPS_REQUIRED`, `NOT_FOUND`, `SESSION_REQUIRED`, `SESSION_NOT_FOUND`, `INVALID_SESSION_STATE`, `EMPTY_CART`, `INVALID_CART`, `NO_DELIVERY`, `ORDER_IN_PROGRESS`, `ORDER_NOT_FOUND`, `ORDER_STATUS_FAILED`, `PAYLOAD_TOO_LARGE`, `INVALID_JSON`, `PAYMENT_NOT_CONFIGURED`, `BASKET_CHECK_FAILED`, `ORDER_CREATE_FAILED`, `MS2_UNAVAILABLE`, `DB_ERROR`.
 
 `ORDER_NOT_FOUND` (HTTP 404). `GET /order` и `POST /order/delivered`: нет сессии YCP или у сессии нет `order_id`. `POST /order/cancel`: нет сессии по `session_id` / внешнему id / id заказа (`checkout/cancel` при пустом `session_id` → `SESSION_REQUIRED`).
 
@@ -183,7 +188,7 @@ HTTP-код совпадает с `YcpException` (400–503). Неизвестн
 3. Настройка `ycp_api_token` в транспорте есть. Рантайм значение не читает (исходящих вызовов YCP нет).
 4. URL API на `api.php` (примеры выше).
 5. Оплата и доставка в кабинете в соответствии с mapping в MODX ([configuration](configuration)).
-6. Импорт складов в кабинете Яндекса, не в MODX. Путь: [configuration](configuration#где-кнопка-обновить-склады-через-ycp).
+6. Импорт складов в кабинете Яндекса, не в MODX. Путь: [configuration](configuration#warehouses-in-cabinet).
 7. Фид пакет не генерирует. `offer_id` в запросах = id товара `msProduct`.
 8. Проверка подключения и тестовый заказ в кабинете. Полный план: [testing](testing).
 

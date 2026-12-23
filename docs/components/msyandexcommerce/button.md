@@ -7,11 +7,21 @@ description: Сниппет msYandexCommerceButton на карточке тов�
 
 Сниппет `msYandexCommerceButton` ставит кнопку рядом с «В корзину» на карточке товара. По клику браузер уходит на чекаут Яндекса.
 
-Для отрисовки нужен **pdoTools** 2.x. В transport `requires` пакета его нет: только для сниппета и чанка кнопки. YCP API без pdoTools работает. Чанк по умолчанию — `{$checkout_url}`.
+Для отрисовки нужен **pdoTools** 2.x. В transport `requires` пакета его нет: pdoTools нужен только сниппету и чанку кнопки. YCP API без pdoTools работает. Чанк по умолчанию — `msYandexCommerce.button`: он выводит кнопку с `data-checkout-url="{$checkout_url}"`.
 
 ## Вызов
 
 В шаблоне карточки товара (pdoTools / Fenom или классический вызов):
+
+::: code-group
+
+```modx
+[[!msYandexCommerceButton?
+  &product_id=`[[*id]]`
+  &quantity=`1`
+  &tpl=`msYandexCommerce.button`
+]]
+```
 
 ```fenom
 {'!msYandexCommerceButton' | snippet : [
@@ -20,6 +30,8 @@ description: Сниппет msYandexCommerceButton на карточке тов�
   'tpl' => 'msYandexCommerce.button',
 ]}
 ```
+
+:::
 
 | Параметр | По умолчанию | Описание |
 |----------|--------------|----------|
@@ -50,7 +62,7 @@ description: Сниппет msYandexCommerceButton на карточке тов�
 }
 ```
 
-`price` это цена до скидки (`regular_price`). `final_price` берётся после `getPrice()`.
+`price` — это цена до скидки (`regular_price`). `final_price` берётся после `getPrice()`.
 
 1. Кодирует JSON в Base64.
 2. Строит URL по инструкции Яндекса:
@@ -61,7 +73,7 @@ https://checkout.kit.yandex.ru/express?host=<домен>&data=<BASE64>
 
 Домен берётся из `site_url`.
 
-В JS и чанк токен API не попадает. Скрипт только читает `data-checkout-url` и делает `location.href`.
+Ни в JS, ни в чанк токен API не попадает. Скрипт только читает `data-checkout-url` и делает `location.href`.
 
 ## Чанк и стили
 
@@ -75,7 +87,17 @@ https://checkout.kit.yandex.ru/express?host=<домен>&data=<BASE64>
 </button>
 ```
 
-Переменные чанка: `product_id`, `product_name`, `price`, `final_price`, `quantity`, `checkout_url`, `payload`.
+Переменные чанка:
+
+| Плейсхолдер | Значение |
+| --- | --- |
+| `product_id` | id товара |
+| `product_name` | название товара |
+| `price` | цена до скидки |
+| `final_price` | итоговая цена |
+| `quantity` | количество |
+| `checkout_url` | URL checkout.kit.yandex.ru |
+| `payload` | данные кнопки в Base64 |
 
 Дополнительно сниппет выставляет плейсхолдеры `ms2ycp.*` с теми же значениями для соседней разметки шаблона.
 

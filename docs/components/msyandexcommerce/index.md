@@ -9,20 +9,44 @@ compatibility:
   - php74
   - minishop2
 items: [
-  { text: 'Установка', link: 'installation' },
-  { text: 'Конфигурация', link: 'configuration' },
-  { text: 'YCP API', link: 'ycp' },
-  { text: 'Checkout и заказ', link: 'checkout' },
-  { text: 'Остатки', link: 'stock' },
-  { text: 'Доставка', link: 'delivery' },
-  { text: 'Плагины доставки', link: 'plugins' },
-  { text: 'Оплата', link: 'payment' },
-  { text: 'Статусы', link: 'statuses' },
-  { text: 'Кнопка', link: 'button' },
-  { text: 'План тестирования', link: 'testing' },
-  { text: 'Выход на прод', link: 'production-go-live' },
-  { text: 'Устранение неисправностей', link: 'troubleshooting' },
-  { text: 'FAQ', link: 'faq' },
+  {
+    text: 'Начало работы',
+    items: [
+      { text: 'Установка', link: 'installation' },
+      { text: 'Конфигурация', link: 'configuration' },
+      { text: 'Кнопка', link: 'button' },
+    ],
+  },
+  {
+    text: 'Как работает интеграция',
+    items: [
+      { text: 'Checkout и заказ', link: 'checkout' },
+      { text: 'Остатки', link: 'stock' },
+      { text: 'Доставка', link: 'delivery' },
+      { text: 'Плагины и события', link: 'plugins' },
+      { text: 'Оплата', link: 'payment' },
+    ],
+  },
+  {
+    text: 'Справочник',
+    items: [
+      { text: 'YCP API (справочник)', link: 'ycp' },
+    ],
+  },
+  {
+    text: 'Тестирование и запуск',
+    items: [
+      { text: 'План тестирования', link: 'testing' },
+      { text: 'Выход на прод', link: 'production-go-live' },
+    ],
+  },
+  {
+    text: 'Помощь',
+    items: [
+      { text: 'Устранение неисправностей', link: 'troubleshooting' },
+      { text: 'Восстановление', link: 'recovery' },
+    ],
+  },
 ]
 ---
 
@@ -34,9 +58,18 @@ items: [
 
 С чего начать: [Установка](installation) → [Конфигурация](configuration) → [План тестирования](testing).
 
+```mermaid
+flowchart LR
+  Buyer["Покупатель"] --> Btn["Кнопка на сайте"]
+  Btn --> Kit["checkout.kit.yandex.ru"]
+  Kit --> Api["api.php (YCP)"]
+  Api --> Pkg["msYandexCommerce"]
+  Pkg --> MS2["miniShop2"]
+```
+
 ## Возможности
 
-- HTTP API для YCP: корзина, доставка, checkout, placed, cancel, delivered, `GET /health`, склады и чтение заказа. Полный список маршрутов на странице [YCP API](ycp).
+- HTTP API для YCP: корзина, доставка, checkout, placed, cancel, delivered, `GET /health`, склады и чтение заказа. Полный список маршрутов на странице [YCP API](ycp)
 - Сессии checkout, soft-reserve остатков, идемпотентность критичных POST
 - Создание `msOrder` через xPDO + события MS2 + `changeOrderStatus` (без `$order->submit()`)
 - JWT webhook Яндекс Пэй (`POST /v1/webhook`) со сменой статуса при `CAPTURED`
@@ -48,13 +81,3 @@ items: [
 - Генератор товарного фида (`offer_id` в фиде = id ресурса `msProduct`)
 - Полноценный платёжный шлюз Яндекс Пэй (Merchant `order/create` не реализован, есть сопоставление `msPayment` и приём webhook)
 - Отдельный sandbox-хост YCP у Яндекса
-
-## Требования
-
-| Требование | Версия |
-| --- | --- |
-| MODX Revolution | 2.8+ |
-| PHP | 7.4+ |
-| miniShop2 | ≥ 2.4.0 |
-| pdoTools | для кнопки на витрине (в `requires` транспорта нет) |
-| HTTPS | по умолчанию обязателен для публичного API (`https_required`). Исключение: `GET /health` |

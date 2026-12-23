@@ -7,7 +7,7 @@ description: msPayment mapping и JWT webhook Яндекс Пэй
 
 `payment_online_id` / `payment_cod_id` — id `msPayment`.
 
-При `placed` в заказ пишется выбранный `payment`. Пакет **не** вызывает `msPayment->send()`. Онлайн-оплату через кассу магазина настраиваете отдельно. Яндекс Пэй в YCP приходит вебхуком на пакет (ниже).
+При `placed` в заказ пишется выбранный `payment`. Пакет **не** вызывает `msPayment->send()`. Онлайн-оплату через кассу магазина настраиваете отдельно. Яндекс Пэй в YCP приходит вебхуком на пакет.
 
 Пакет не является форком `mspYapay`.
 
@@ -30,15 +30,15 @@ description: msPayment mapping и JWT webhook Яндекс Пэй
 
 ### Callback URL
 
-В ЛК Яндекс Пэй укажите base URL **без** `/v1/webhook` (Яндекс дописывает путь):
+URL маршрута вебхука:
 
 ```text
-https://ваш-домен/assets/components/msyandexcommerce/api.php
+https://ваш-домен/assets/components/msyandexcommerce/api.php/v1/webhook
 ```
 
-Запрос придёт на `…/api.php/v1/webhook`.
+Что именно ждёт поле Callback URL в ЛК Яндекс Пэй (полный путь или base без `/v1/webhook`), сверяйте со [справкой Pay](https://pay.yandex.ru/docs/ru/custom/backend/merchant-api/webhook). В коде маршрут зарегистрирован как `/v1/webhook` относительно `api.php`.
 
-Если у `mspYapay` уже стоит Callback URL на тот же host и он ждёт `/v1/webhook` на своём base — пути конфликтуют. Для YCP Pay используйте base именно `api.php` этого пакета.
+Если у `mspYapay` уже стоит Callback URL на тот же хост и он ждёт `/v1/webhook` на своём base — пути конфликтуют. Для YCP Pay используйте base именно `api.php` этого пакета.
 
 ### Настройки
 
@@ -46,7 +46,7 @@ https://ваш-домен/assets/components/msyandexcommerce/api.php
 |------|--------------|--------|
 | `msyandexcommerce_yapay_webhook_enabled` | `false` | Включить приём вебхука |
 | `msyandexcommerce_yapay_merchant_id` | пусто | UUID мерчанта; сверяется с `merchantId` в payload |
-| `msyandexcommerce_status_paid_id` | `0` | Статус MS2 при `CAPTURED` (0 = `ms2_status_paid` или не менять) |
+| `msyandexcommerce_status_paid_id` | `0` | Статус MS2 при `CAPTURED`. При `0` берётся `ms2_status_paid`, если он задан, иначе статус не меняется |
 
 Нужны также `msyandexcommerce_enabled=true` и HTTPS (как у остального API).
 
@@ -55,10 +55,21 @@ https://ваш-домен/assets/components/msyandexcommerce/api.php
 `order.orderId` из JWT (то же значение, что указали при оформлении заказа в Pay):
 
 1. Сессия по `external_order_id`.
-2. Если строка целиком цифры — сессия / `msOrder` по `msOrder.id`.
-3. Иначе `404` + `reasonCode: ORDER_NOT_FOUND`.
+2. Заказ по `msOrder.properties.ycp_acquiring_id`.
+3. Если строка целиком цифры: сессия по `order_id`, иначе `msOrder` по `msOrder.id`.
+4. Ничего не найдено: `404` + `reasonCode: ORDER_NOT_FOUND`.
 
-До первого живого вебхука неизвестно, пришлёт YCP в Pay свой внешний id или `msOrder.id`. Двойной lookup закрывает оба варианта.
+До первого живого вебхука неизвестно, что именно пришлёт YCP в Pay: внешний id, `acquiring_id` или `msOrder.id`. Lookup закрывает все три варианта.
+
+### Повторы и вебхук раньше placed
+
+Яндекс Пэй повторяет вебхук при любом ответе кроме `200`, каждый раз с новым JWT. По документации Яндекса повторы идут с растущей паузой до 15 минут, всего 24 часа. Ответ `200` останавливает повторы.
+
+Если заказ ещё не создан (вебхук пришёл раньше `placed`), пакет отвечает `404` + `reasonCode: ORDER_NOT_FOUND`. Ответ `200` навсегда потерял бы событие оплаты, поэтому ключ дедупа при `404` не записывается и повтор обрабатывается заново.
+
+Своего лимита по `eventTime` пакет не вводит. Повторы останавливает Яндекс через 24 часа.
+
+В `msyandexcommerce.log` пишется событие без заказа с полями `orderId`, `eventId`, `event`, `paymentStatus`, `eventTime`, `ageSeconds`. Уровень `warning` виден только при `log_level` = `warning` или ниже. Для `CAPTURED` без заказа у конца окна повторов пишется `error` с просьбой проверить вручную, он не зависит от уровня логов.
 
 ```mermaid
 sequenceDiagram
@@ -90,9 +101,9 @@ sequenceDiagram
 
 В `properties` пишутся: `ycp_pay_order_id`, `ycp_pay_status`, `ycp_pay_event_time`, `ycp_pay_event`, при наличии ключа — `ycp_pay_event_id`.
 
-Успех: HTTP `200`. Ошибки (JWT и pre-handler: HTTPS, oversized body, DISABLED): HTTP `403` + тело `{"reasonCode":"…"}` (`FORBIDDEN` / `UNAUTHORIZED` / `TOKEN_EXPIRED`). `PAYLOAD_TOO_LARGE` и `HTTPS_REQUIRED` мапятся в `reasonCode: FORBIDDEN` (HTTP 403). Формат YCP `error.code` на `/v1/webhook` не используется.
+Успех: HTTP `200`. Ошибки JWT и ошибки до обработчика (HTTPS, слишком большое тело, DISABLED): HTTP `403` + тело `{"reasonCode":"…"}` (`FORBIDDEN` / `UNAUTHORIZED` / `TOKEN_EXPIRED`). `PAYLOAD_TOO_LARGE` и `HTTPS_REQUIRED` мапятся в `reasonCode: FORBIDDEN` (HTTP 403). Формат YCP `error.code` на `/v1/webhook` не используется.
 
-### Идемпотентность webhook
+### Идемпотентность вебхука
 
 Ключ события: `eventId` / `event_id` из JWT, иначе SHA-256 от `event|eventTime|orderId|paymentStatus`. Первый раз пишется в `msOrder.properties.ycp_pay_event_id`. Повтор с тем же ключом → HTTP `200` без повторного `changeOrderStatus` и без повторного `ms2ycpOnPaymentNotification`.
 
@@ -104,7 +115,7 @@ sequenceDiagram
 
 Параметры: `payload`, `ms_order_id`, `pay_order_id`, `payment_status`, `event`, `event_id`, `status_changed`.
 
-Плагин может дернуть Yapay или сменить статус сам. GET merchant order API в v1 пакет не вызывает.
+Плагин может вызвать Yapay или сменить статус сам. GET merchant order API в v1 пакет не вызывает.
 
 ## Конфликт id с Yapay
 
