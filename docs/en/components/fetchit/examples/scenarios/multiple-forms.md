@@ -49,9 +49,15 @@ The snippet keeps the properties of each call separately, so the callback e-mail
 
 ## Telling forms apart in scripts
 
-Since 4.1.0 the events are dispatched on the form itself, and for a single form a listener right on it is enough: `form.addEventListener('fetchit:success', …)`.
+Since 4.1.0 the events are dispatched on the form itself. When only one form needs the code, put the listener right on it:
 
-The events come to `document` from all forms at once. Which form sent them is seen from `detail.form`. Give the forms an `id` or a data attribute:
+```js
+document.querySelector('#callback').addEventListener('fetchit:success', () => {
+  console.log('The callback request is sent')
+})
+```
+
+The events come to `document` from all forms at once. `detail.form` shows which form sent them. Give the forms an `id` or a data attribute:
 
 ```html
 <form id="callback" action="…" method="post">…</form>

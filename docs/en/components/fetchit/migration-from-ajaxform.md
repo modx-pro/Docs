@@ -11,11 +11,14 @@ FetchIt does not need jQuery. Its [spam protection](/en/components/fetchit/prote
 
 ## Styles
 
-FetchIt has no styles for invalid fields. Set the classes of such fields in [`fetchit.frontend.input.invalid.class`](/en/components/fetchit/settings#fetchitfrontendinputinvalidclass) and, if needed, [`fetchit.frontend.custom.invalid.class`](/en/components/fetchit/settings#fetchitfrontendcustominvalidclass), and keep the styles in your site theme.
+FetchIt has no styles for invalid fields, keep them in your site theme. Two settings hold the classes of such fields:
+
+- [`fetchit.frontend.input.invalid.class`](/en/components/fetchit/settings#fetchitfrontendinputinvalidclass) for the field itself;
+- [`fetchit.frontend.custom.invalid.class`](/en/components/fetchit/settings#fetchitfrontendcustominvalidclass) for wrappers with the `data-custom` attribute.
 
 ## Notifications
 
-AjaxForm showed popup messages from the start, with the jGrowl plugin. In FetchIt they are off by default: turn on the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications) with `fetchit.frontend.default.notifier`, or plug in your own library.
+AjaxForm showed popup messages from the start, with the jGrowl plugin. In FetchIt they are off by default. Turn on the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications) with the `fetchit.frontend.default.notifier` setting, or plug in your own library.
 
 [Examples](/en/components/fetchit/examples/notifications/).
 
@@ -57,7 +60,7 @@ Main parameters (`form`, `snippet`, `actionUrl`, `clearFieldsOnSuccess`) stay th
 
 Error selectors: use `[data-error="name"]` instead of `.error_name`. The `ajax_form` class is not needed: the snippet adds `data-fetchit`.
 
-Add the blocks `[data-success]` and `[data-validation-error]` to the form (see [selectors](/en/components/fetchit/selectors)): FetchIt puts the message of the whole form there. AjaxForm showed it only in a popup.
+Add the [blocks](/en/components/fetchit/selectors) `[data-success]` and `[data-validation-error]` to the form. FetchIt puts the message of the whole form there. AjaxForm showed it only in a popup.
 
 AjaxForm chunk → FetchIt:
 
@@ -155,7 +158,7 @@ AjaxForm chunk → FetchIt:
 
 The format of the answer is the same: `success`, `message` and `data`. The AjaxForm docs call the first key `status`, but its script actually read `success`.
 
-The `$AjaxForm` variable is no longer there in the snippet. Get the FetchIt object instead; its `success()` and `error()` methods are the same:
+The `$AjaxForm` variable is no longer there in the snippet. Get the FetchIt object instead. Its `success()` and `error()` methods are the same:
 
 ```php
 return $AjaxForm->success('Request accepted'); // [!code --]
@@ -194,7 +197,9 @@ document.addEventListener('fetchit:before', (e) => {
 
 ## Event `af_complete`
 
-AjaxForm had one event after the server response. Its equivalent, [`fetchit:after`](/en/components/fetchit/frontend/events#fetchitafter), also fires on both success and error. When you need only one outcome, listen for [`fetchit:success`](/en/components/fetchit/frontend/events#fetchitsuccess) or [`fetchit:error`](/en/components/fetchit/frontend/events#fetchiterror).
+AjaxForm had one event after the server response. Its equivalent in FetchIt is [`fetchit:after`](/en/components/fetchit/frontend/events#fetchitafter). It also fires on both success and error.
+
+When you need only one outcome, listen for [`fetchit:success`](/en/components/fetchit/frontend/events#fetchitsuccess) or [`fetchit:error`](/en/components/fetchit/frontend/events#fetchiterror).
 
 Before:
 

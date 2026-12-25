@@ -1,6 +1,6 @@
 ---
 title: FetchIt class
-description: "Static properties and methods of FetchIt: forms, instances, Message, observe, init, create, createNotifier, sanitizeHTML and a strict Content-Security-Policy"
+description: "Properties and methods of the FetchIt class: the list of forms, notifications, starting the forms and a strict Content-Security-Policy"
 ---
 
 # FetchIt class
@@ -13,7 +13,7 @@ Types for TypeScript: [`fetchit.d.ts`](/en/components/fetchit/frontend/typescrip
 
 - Type: `HTMLFormElement[]`
 
-Every form an instance was created for. A form taken off the page leaves the list.
+It holds every form an instance was created for. When a form is taken off the page, it leaves the list too.
 
 ## FetchIt.instances
 
@@ -60,7 +60,13 @@ FetchIt.Message = {
 
 `FetchIt` appears once the deferred `fetchit.js` has run, so set `FetchIt.Message` from a deferred script loaded after it, or on `DOMContentLoaded`.
 
-With the `fetchit.frontend.default.notifier` setting on and no `Message` set, FetchIt puts the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications) there when it starts the forms. When your `Message` has neither `success` nor `error`, they are added to it — provided `Message` is set before `DOMContentLoaded`: in a deferred script, not in a `DOMContentLoaded` handler of your own.
+The `fetchit.frontend.default.notifier` setting turns on the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications). What happens to your `Message` depends on its hooks:
+
+- when `Message` is not set, the built-in notifications work;
+- when it has neither `success` nor `error`, the built-in notifications are added to your hooks;
+- when it has at least one of the two, only your `Message` stays.
+
+To have the built-in notifications added to your hooks, set `Message` in a deferred script. A `DOMContentLoaded` handler is too late for that: the forms have been started by then.
 
 Ready examples: [notifications](/en/components/fetchit/examples/notifications/).
 
@@ -79,18 +85,22 @@ FetchIt.Message = FetchIt.createNotifier({ closeLabel: 'Close', duration: 4000 }
 
 ## FetchIt.observe(options)
 
-Since 4.1.0. Starts the forms of the page and watches it: forms inserted later get an instance, and [`destroy()`](/en/components/fetchit/frontend/instance#destroy) is called on removed ones. The script calls the method itself on `DOMContentLoaded`; another call only applies the options:
+Since 4.1.0. The method starts the forms of the page and keeps watching it. A form inserted later gets an instance of its own. For a form taken off the page [`destroy()`](/en/components/fetchit/frontend/instance#destroy) is called.
+
+The script calls the method itself on `DOMContentLoaded`. Another call only applies the options:
 
 | Option | Description |
 | --- | --- |
 | `defaultNotifier` | Show the answers with the built-in notifications |
 | `notifierCloseLabel` | The label of the close button of a notification |
 
-A form whose config is broken, or that cannot start, is sent the normal way and the cause is logged in the console. The other forms are not affected.
+When the config of a form is broken, or the form could not start, it is sent the normal way, with a page reload. The cause appears in the console. The other forms are not affected.
 
 ## FetchIt.init(root)
 
-Since 4.1.0. Starts the forms in `root` (`document` by default) right away, `root` itself included. It is for when you need the instance as soon as the form is inserted: [Forms loaded later](/en/components/fetchit/snippets/fetchit#forms-loaded-later).
+Since 4.1.0. The method starts the forms inside `root` right away, and `root` itself when it is a form. Without an argument it takes the whole `document`.
+
+You rarely need this method: FetchIt picks up an inserted form by itself a moment later. Call it when you need the instance as soon as the form is inserted. More: [Forms loaded later](/en/components/fetchit/snippets/fetchit#forms-loaded-later).
 
 ```js
 container.append(form)
@@ -100,16 +110,25 @@ FetchIt.instances.get(form).setError('email', 'Check the address')
 
 ## FetchIt.create(config)
 
-Creates instances for the forms with the key `config.action` and then calls `observe()`. When no form matches, the console gets a warning.
+The method creates instances for the forms with the key `config.action` and then calls `observe()`. When no form matches, a warning appears in the console.
 
-In FetchIt 4.0 this method started all the forms. Since 4.1.0 it is called by pages cached with FetchIt 4.0. It also matters for a class of your own in `fetchit.frontend.js.classname`:
+In FetchIt 4.0 this method started all the forms. Since 4.1.0 it is called by pages cached with FetchIt 4.0.
 
-- a class with a `create()` of its own gets one `create(config)` call per form key, as in 4.0, and then `observe()`;
-- a script of your own without `observe()` gets only the `create()` calls, for the forms on the page when it loads.
+The method also matters for a class of your own from the `fetchit.frontend.js.classname` setting. How the page starts the forms depends on the methods of the class:
+
+| What the class has | What the page calls |
+| --- | --- |
+| a `create()` of its own | `create(config)` once for each form key, as in 4.0, then `observe()` |
+| no `observe()` | only `create(config)`, for the forms on the page when it loads |
 
 ## FetchIt.events
 
-The names of the events (`before`, `success`, `retry`, `progress` and the rest). Handy when extending the class.
+The names of all the events. Take them from here when you extend the class:
+
+```js
+FetchIt.events.success // 'fetchit:success'
+FetchIt.events.progress // 'fetchit:progress'
+```
 
 ## FetchIt.notify(hook, message)
 
@@ -137,29 +156,43 @@ A fallback text for when the form could not be sent (a network error, an answer 
 
 ## Content-Security-Policy
 
-Since 4.1.0 the forms also work under a policy without `'unsafe-inline'` in `script-src`. FetchIt adds no inline code to the page: the options are in `<meta name="fetchit">`, and `fetchit.js` starts the forms itself. The policy has to allow:
+Since 4.1.0 the forms also work on a site whose security policy forbids inline scripts. That is a policy without `'unsafe-inline'` in `script-src`. FetchIt adds no inline code to the page. The options are in the `<meta name="fetchit">` tag, and the `fetchit.js` file starts the forms.
 
-- the script file, by its address (`'self'`) or by a `nonce` that the site puts on the tag. FetchIt adds no `nonce` of its own;
-- with a [captcha](/en/components/fetchit/protection#captcha), also what its service needs.
+The policy has to allow:
 
-When `fetchit.frontend.js.classname` or `fetchit.frontend.js` names a class or a file of your own, the page keeps the inline script that starts the forms. When the policy blocks it:
+- the script file. You can allow it by its address, for example with `'self'`, or by a `nonce`. The site itself puts the `nonce` attribute on the tag, FetchIt does not add one;
+- the [captcha](/en/components/fetchit/protection#captcha) service, if a captcha is on.
 
-- the bundled `fetchit.js` starts your class, provided the class is a property of `window`:
+### A class or a file of your own
 
-  ```js
-  class Forms extends FetchIt {
-    // …
-  }
+The `fetchit.frontend.js.classname` and `fetchit.frontend.js` settings can name a class or a file of your own. The page then keeps an inline script that starts the forms, and a strict policy blocks it.
 
-  window.Forms = Forms
-  ```
+Forms with a class of your own are started by `fetchit.js` in that case. For this the class has to be a property of `window`:
 
-- a file of your own that replaces `fetchit.js` has to start the forms itself.
+```js
+class Forms extends FetchIt {
+  // …
+}
 
-The trap field of the [protection](/en/components/fetchit/protection) stays hidden under a policy without `'unsafe-inline'` in `style-src` too. The browser then blocks the style that hides the field, so the `hidden` attribute hides it at first, and `fetchit.js` applies the blocked style itself when it starts the form.
+window.Forms = Forms
+```
 
-::: warning
-The `hidden` attribute has no effect when the styles of the site set `display` on every `div` in a form, as `form div { display: flex }` does. Under such a policy visitors then see the field until `fetchit.js` starts the form. Without JavaScript, or with a script of your own instead of `fetchit.js`, they see it all the time. A form with the field filled in is not processed, although the answer says it was a success. Add this rule to the styles of the site:
+A file of your own that replaces `fetchit.js` has to start the forms itself.
+
+### The trap field
+
+Visitors must not see the trap field of the [protection](/en/components/fetchit/protection). An inline style normally hides it. A policy without `'unsafe-inline'` in `style-src` blocks such styles, so the field has a fallback:
+
+1. At first the `hidden` attribute hides it.
+2. Then `fetchit.js` starts the form and applies the blocked style itself.
+
+::: warning When the field still shows
+Some styles of a site are stronger than the `hidden` attribute. For example, the rule `form div { display: flex }` shows every `div` in the form. Under a strict policy visitors then see the trap:
+
+- until `fetchit.js` starts the form;
+- all the time, when JavaScript is off or a script of your own works instead of `fetchit.js`.
+
+A form with the trap filled in is not processed, and the visitor sees a success message. To keep requests from being lost, add this rule to the styles of the site:
 
 ```css
 [hidden] {
@@ -169,7 +202,7 @@ The `hidden` attribute has no effect when the styles of the site set `display` o
 
 :::
 
-On the styles of the notifications under a strict policy: [Built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications).
+How the styles of the notifications behave under a strict policy: [Built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications).
 
 ## When the class is already there
 

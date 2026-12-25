@@ -11,11 +11,14 @@ jQuery для FetchIt не нужен. [Защита от спама](/component
 
 ## Стили
 
-Стилей для полей с ошибками в FetchIt нет. Классы таких полей задайте в [`fetchit.frontend.input.invalid.class`](/components/fetchit/settings#fetchitfrontendinputinvalidclass) и при необходимости в [`fetchit.frontend.custom.invalid.class`](/components/fetchit/settings#fetchitfrontendcustominvalidclass), а сами стили держите в теме сайта.
+Стилей для полей с ошибками в FetchIt нет, держите их в теме сайта. Классы таких полей задают две настройки:
+
+- [`fetchit.frontend.input.invalid.class`](/components/fetchit/settings#fetchitfrontendinputinvalidclass) для самого поля;
+- [`fetchit.frontend.custom.invalid.class`](/components/fetchit/settings#fetchitfrontendcustominvalidclass) для обёрток с атрибутом `data-custom`.
 
 ## Всплывающие сообщения
 
-AjaxForm показывал всплывающие сообщения сразу, через плагин jGrowl. В FetchIt они по умолчанию выключены: включите [встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya) настройкой `fetchit.frontend.default.notifier` или подключите свою библиотеку.
+AjaxForm показывал всплывающие сообщения сразу, через плагин jGrowl. В FetchIt они по умолчанию выключены. Включите [встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya) настройкой `fetchit.frontend.default.notifier` или подключите свою библиотеку.
 
 [Примеры](/components/fetchit/examples/notifications/).
 
@@ -57,7 +60,7 @@ AjaxForm показывал всплывающие сообщения сразу
 
 Селекторы ошибок: вместо `.error_name` используйте `[data-error="name"]`. Класс `ajax_form` не нужен: сниппет ставит `data-fetchit`.
 
-Добавьте в форму блоки `[data-success]` и `[data-validation-error]` (см. [селекторы](/components/fetchit/selectors)): в них FetchIt выводит сообщение всей формы. AjaxForm показывал его только во всплывающем окне.
+Добавьте в форму [блоки](/components/fetchit/selectors) `[data-success]` и `[data-validation-error]`. В них FetchIt выводит сообщение всей формы. AjaxForm показывал его только во всплывающем окне.
 
 Чанк AjaxForm → FetchIt:
 
@@ -155,7 +158,7 @@ AjaxForm показывал всплывающие сообщения сразу
 
 Формат ответа прежний: `success`, `message` и `data`. В документации AjaxForm первый ключ назван `status`, но на деле его скрипт читал `success`.
 
-Переменной `$AjaxForm` в сниппете больше нет. Вместо неё возьмите объект FetchIt, методы `success()` и `error()` у него те же:
+Переменной `$AjaxForm` в сниппете больше нет. Вместо неё возьмите объект FetchIt. Методы `success()` и `error()` у него те же:
 
 ```php
 return $AjaxForm->success('Заявка принята'); // [!code --]
@@ -194,7 +197,9 @@ document.addEventListener('fetchit:before', (e) => {
 
 ## Событие `af_complete`
 
-У AjaxForm было одно событие после ответа сервера. Его аналог, [`fetchit:after`](/components/fetchit/frontend/events#fetchitafter), тоже срабатывает и при успехе, и при ошибке. Если нужен только один исход, слушайте [`fetchit:success`](/components/fetchit/frontend/events#fetchitsuccess) или [`fetchit:error`](/components/fetchit/frontend/events#fetchiterror).
+У AjaxForm было одно событие после ответа сервера. Его аналог в FetchIt: [`fetchit:after`](/components/fetchit/frontend/events#fetchitafter). Оно тоже срабатывает и при успехе, и при ошибке.
+
+Если нужен только один исход, слушайте [`fetchit:success`](/components/fetchit/frontend/events#fetchitsuccess) или [`fetchit:error`](/components/fetchit/frontend/events#fetchiterror).
 
 Было:
 

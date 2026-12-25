@@ -107,9 +107,9 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
 
 :::
 
-Ошибки стоят после `<label>`, а не внутри него: иначе программа экранного доступа прочитает текст ошибки дважды.
+Ошибки стоят после `<label>`. Если поместить их внутрь, программа экранного доступа прочитает текст ошибки дважды.
 
-Сниппет сам ставит форме `data-fetchit`, `data-fetchit-config` и `method="post"`, заменяя свои значения этих атрибутов.
+Сниппет сам ставит форме `method="post"` и атрибуты `data-fetchit` и `data-fetchit-config`. Если они уже есть в теге, их значения заменяются.
 
 Класс невалидного поля по умолчанию: `is-invalid` (настройка `fetchit.frontend.input.invalid.class`). Подстройте под свою вёрстку.
 
@@ -117,7 +117,7 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
 
 Пока `fetchit.frontend.default.notifier` выключен, уведомления не показываются: видны только блоки в форме и ошибки полей. Включите настройку, чтобы показывать ответы [встроенными уведомлениями](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya), или подключите свою библиотеку: [Всплывающие сообщения](/components/fetchit/examples/notifications/).
 
-После ответа с ошибками фокус переходит на [первое поле с ошибкой](/components/fetchit/selectors#dostupnost-oshibok). После успеха поля очищаются, если `clearFieldsOnSuccess` не отключён (`1` по умолчанию).
+После ответа с ошибками фокус переходит на [первое поле с ошибкой](/components/fetchit/selectors#dostupnost-oshibok). После успеха поля очищаются. Чтобы они остались заполненными, поставьте параметр `&clearFieldsOnSuccess=0`.
 
 ## Защита от спама
 
@@ -126,7 +126,7 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
 Что об этом стоит знать:
 
 - на сайте для разработки и в автотестах поставьте `fetchit.protection.min_time` и `fetchit.protection.rate_limit` в `0`;
-- страницы с формами исключите из кеша всей страницы на стороне сервера или CDN либо включите [`fetchit.page_cache`](/components/fetchit/protection#kesh-vsey-stranicy);
+- страницы с формами исключите из кеша всей страницы на сервере или в CDN. Вместо этого можно включить настройку [`fetchit.page_cache`](/components/fetchit/protection#kesh-vsey-stranicy);
 - если спам всё равно проходит, включите proof-of-work или капчу.
 
 Подробно: [Защита от спама](/components/fetchit/protection).
