@@ -5,7 +5,7 @@ description: "FetchIt system settings: the script and error classes, built-in no
 
 # Component settings
 
-The MODX namespace is `fetchit`. The keys below are the full ones; in the manager they are split into the Main and Protection areas.
+The MODX namespace is `fetchit`. The keys below are the full ones; in the manager they are split into areas: the main settings, spam protection and captcha.
 
 ## Frontend
 
@@ -13,15 +13,15 @@ The MODX namespace is `fetchit`. The keys below are the full ones; in the manage
 
 - Default: `[[+assetsUrl]]js/fetchit.js`
 
-Path to the script with the form-handling class. The package also ships a minified `js/fetchit.min.js` — about 19 KB instead of 36 (about 7 KB instead of 10 gzipped).
+Path to the script with the form-handling class. The package also ships a minified `js/fetchit.min.js`: about 34 KB instead of 70 (about 11 KB instead of 20 gzipped).
 
-The plugin loads the script in `<head>` with `defer`. When a page with a form has no `<head>`, or the setting points at something that is not a `.js` file, the script is not added and the cause goes to the MODX log.
+The plugin loads the script in `<head>` with `defer`. When a page with a form has a `<body>` but no `<head>`, or the setting points at something that is not a `.js` file, the script is not added and the cause goes to the MODX log. A fragment with neither `<head>` nor `<body>` gets no script: it belongs on the page [the fragment is loaded into](/en/components/fetchit/snippets/fetchit#forms-loaded-later).
 
 ### `fetchit.frontend.js.classname`
 
 - Default: `FetchIt`
 
-Name of the global class that creates instances. It goes into the inline `FetchIt.create({...})` call. Change it only if you extended the bundled class with your own. When no class of that name is on the page, the form is submitted the normal way and the console gets a warning.
+Name of the global class that creates instances. Change it only if you extended the bundled class with your own. When no class of that name is on the page, the form is submitted the normal way and the console gets an error. How a class of your own starts, and what it needs under a strict policy: [Content-Security-Policy](/en/components/fetchit/frontend/class#content-security-policy).
 
 ### `fetchit.frontend.input.invalid.class`
 
@@ -44,6 +44,12 @@ Show the answers of the server and failed submissions with the [built-in notific
 ::: warning
 Before FetchIt 4 this setting loaded the Notyf library. Notyf is no longer in the package: styles for `.notyf__toast` and scripts that call `new Notyf()` need to change, or load Notyf yourself.
 :::
+
+### `fetchit.page_cache`
+
+- Default: `No`
+
+Since 4.1.0. Turn it on when a full-page cache serves the pages with forms: nginx, a CDN or a static cache plugin. After that, clear the page cache and keep pages in it for less than 90 days. In detail: [Full-page cache](/en/components/fetchit/protection#full-page-cache).
 
 ## Protection
 
@@ -89,13 +95,13 @@ The window of the limit, in seconds. `0` turns the limit off.
 
 - Default: `1`
 
-The protection log: `0` nothing, `1` problems and refusals that may affect people, `2` every refusal. Mistakes in the captcha and proof-of-work settings are always logged.
+The protection log: `0` nothing, `1` problems and refusals that may affect people, `2` every refusal. Mistakes in the captcha and proof-of-work settings and problems of the `fetchit_store` table are always logged.
 
 ### `fetchit.protection.proxies`
 
 - Default: empty
 
-Trusted proxies or CDNs: IP addresses or CIDR ranges, comma separated. They make the limit count by the address of the visitor instead of the address of the proxy.
+Trusted proxies or CDNs: IP addresses or CIDR ranges, comma separated. A range with a wrong mask is skipped and logged. They make the limit count by the address of the visitor instead of the address of the proxy.
 
 ### `fetchit.protection.ip_header`
 
@@ -109,6 +115,12 @@ The header a trusted proxy passes the visitor's address in, for example `CF-Conn
 
 The difficulty of the [proof of work](/en/components/fetchit/protection#proof-of-work) in bits. `0` turns it off, and it never goes above 24. With proof of work on, a form cannot be sent without JavaScript.
 
+### `fetchit.protection.store`
+
+- Default: `files`
+
+Since 4.1.0. Where the state of the protection is kept: `files` (files and the MODX cache, for one server) or `db` (the `fetchit_store` table in the database of the site, for several servers). An empty value means `files`. With any other value the forms are refused and the cause is logged. In detail: [Store](/en/components/fetchit/protection#store).
+
 ## Captcha
 
 In detail: [Captcha](/en/components/fetchit/protection#captcha).
@@ -117,7 +129,7 @@ In detail: [Captcha](/en/components/fetchit/protection#captcha).
 
 - Default: empty
 
-`turnstile`, `recaptcha` or `smartcaptcha`. Empty means no captcha.
+`turnstile`, `recaptcha`, `smartcaptcha` or `hcaptcha` (since 4.1.0). Empty means no captcha.
 
 ### `fetchit.captcha.site_key`
 

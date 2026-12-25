@@ -25,8 +25,8 @@ The mask pattern is set with the `data-maska` attribute: `#` is any digit, the r
     data-maska="+7 (###) ###-##-##"
     placeholder="+7 (___) ___-__-__"
     autocomplete="tel" inputmode="tel">
-  <span data-error="phone">[[+fi.error.phone]]</span>
 </label>
+<span data-error="phone">[[+fi.error.phone]]</span>
 ```
 
 ```fenom
@@ -35,8 +35,8 @@ The mask pattern is set with the `data-maska` attribute: `#` is any digit, the r
     data-maska="+7 (###) ###-##-##"
     placeholder="+7 (___) ___-__-__"
     autocomplete="tel" inputmode="tel">
-  <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
 </label>
+<span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
 ```
 
 :::

@@ -19,12 +19,12 @@ description: "Клиентская проверка формы FetchIt схем�
 <form action="[[~[[*id]]]]" method="post" novalidate>
   <label> Имя
     <input type="text" name="name" value="[[+fi.name]]">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label> E-mail
     <input type="email" name="email" value="[[+fi.email]]">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
   <label>
     <input type="checkbox" name="agree" value="1">
     Согласен на обработку персональных данных
@@ -40,12 +40,12 @@ description: "Клиентская проверка формы FetchIt схем�
 <form action="{$_modx->resource.id | url}" method="post" novalidate>
   <label> Имя
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}">
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   <label> E-mail
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}">
-    <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   </label>
+  <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   <label>
     <input type="checkbox" name="agree" value="1">
     Согласен на обработку персональных данных

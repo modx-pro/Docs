@@ -11,7 +11,7 @@ Instead of FormIt you can name your own snippet in the `snippet` property. It ge
 | --- | --- | --- |
 | `success` | `bool` | Accepted or refused |
 | `message` | `string` | Text for the notification and for the `[data-success]` / `[data-validation-error]` blocks |
-| `data` | `object` | On an error: field name → error text (for `[data-error]` and the invalid classes). On success: any data for your own code, such as the address for a [redirect](/en/components/fetchit/examples/scenarios/redirect) |
+| `data` | `object` | On an error: field name → error text (for `[data-error]` and the invalid classes). On success: any data for your own code |
 
 The `error()` and `success()` methods of the service build that answer for you. Get the service itself with `FetchIt::service()` — it works on MODX 2 and MODX 3 alike:
 
@@ -41,7 +41,9 @@ return $FetchIt->success('The form has been accepted');
 The `empty($fields)` check is required: the snippet also runs on every output of the form, with an empty `$fields`. Without it the snippet would, for example, send an empty e-mail on every page view.
 :::
 
-You can also return an array with the same keys yourself.
+You can also return an array with the same keys yourself. Do not end the snippet with `die(json_encode(…))`: the visitor sees the answer, but the server cannot keep it for [retries](/en/components/fetchit/snippets/fetchit#timeout-and-retries), and the [`OnFetchItAfterProcess`](/en/components/fetchit/protection#after-the-processing) event does not fire.
+
+After a success the visitor can be taken to another page, with the `redirectTo` property or a `$modx->sendRedirect()` call in the snippet: [Redirect after a submission](/en/components/fetchit/snippets/fetchit#redirect-after-a-submission).
 
 ## The call
 
@@ -65,16 +67,15 @@ You can also return an array with the same keys yourself.
 
 ## What the snippet gets
 
-`$scriptProperties` holds the stored properties of the FetchIt call and a `fields` key — an associative array of the submitted fields:
+`$scriptProperties` holds the stored properties of the FetchIt call and a `fields` key — an associative array of the submitted fields. It has the data of `$_POST` and the files as they are in `$_FILES`. Before 4.1.0 a normal submission without JavaScript had no files in `fields`.
 
-- for a FetchIt submission that is `$_POST`, with the files in `$_FILES`;
-- for a normal submission without JavaScript, `$_POST` only.
+When the form has several submit buttons, since 4.1.0 `fields` has the name and value of the one that was pressed, as without JavaScript.
 
 The service fields of the [protection](/en/components/fetchit/protection) are removed from `fields`. There are no GET values and no cookies in it: before FetchIt 4 the snippet got `$_REQUEST`.
 
 Do not put PHP objects into the properties of the call: they are dropped before the properties are written to the session or the cache.
 
-The client sends the context of the form page as `pageId` in the FormData.
+The client sends `pageId`, the ID of the page with the form, and the snippet runs in the context of that page.
 
 ## A submission without JavaScript
 

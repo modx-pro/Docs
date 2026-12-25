@@ -1,11 +1,11 @@
 ---
 title: File uploads
-description: A FetchIt form with files — checking the size and type before sending, attachments in the FormIt e-mail
+description: "A FetchIt form with files: checking the size and type before sending, a progress bar, attachments in the FormIt e-mail"
 ---
 
 # File uploads
 
-FetchIt sends the form through `FormData`, so files go along with the other fields without extra code. What is left is to check them before sending, so that the visitor does not wait for the upload of a file the server will refuse anyway.
+FetchIt sends the form through `FormData`, so files go along with the other fields without extra code. Since 4.1.0 the script itself does not send files [over the limits of PHP](#server-limits). What is left is to check what it does not know about: the type of the files, their number and a size limit of your own.
 
 ## Markup
 
@@ -15,15 +15,15 @@ FetchIt sends the form through `FormData`, so files go along with the other fiel
 <form action="[[~[[*id]]]]" method="post" enctype="multipart/form-data">
   <label> Name
     <input type="text" name="name" value="[[+fi.name]]">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label> CV or portfolio
     <input type="file" name="files[]" multiple
       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
       data-max-files="3" data-max-size="5">
     <small>Up to three files, each up to 5 MB: PDF, Word, JPG or PNG</small>
-    <span data-error="files">[[+fi.error.files]]</span>
   </label>
+  <span data-error="files">[[+fi.error.files]]</span>
   <div role="alert" data-success style="display: none;"></div>
   <div role="alert" data-validation-error style="display: none;"></div>
   <button type="submit">Send</button>
@@ -34,15 +34,15 @@ FetchIt sends the form through `FormData`, so files go along with the other fiel
 <form action="{$_modx->resource.id | url}" method="post" enctype="multipart/form-data">
   <label> Name
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}">
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   <label> CV or portfolio
     <input type="file" name="files[]" multiple
       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
       data-max-files="3" data-max-size="5">
     <small>Up to three files, each up to 5 MB: PDF, Word, JPG or PNG</small>
-    <span data-error="files">{$_modx->getPlaceholder('fi.error.files')}</span>
   </label>
+  <span data-error="files">{$_modx->getPlaceholder('fi.error.files')}</span>
   <div role="alert" data-success style="display: none;"></div>
   <div role="alert" data-validation-error style="display: none;"></div>
   <button type="submit">Send</button>
@@ -96,6 +96,39 @@ document.addEventListener('fetchit:before', (e) => {
 
 The type check compares the extensions from `accept`. If `accept` lists MIME types such as `image/*`, compare `file.type` instead.
 
+## Upload progress
+
+Since 4.1.0 the [`fetchit:progress`](/en/components/fetchit/frontend/events#fetchitprogress) event comes while a form with files is being sent. Add a bar to the form:
+
+```html
+<progress data-upload value="0" aria-label="Upload" hidden></progress>
+```
+
+```js
+document.addEventListener('fetchit:before', ({ detail: { form } }) => {
+  form.querySelector('[data-upload]')?.setAttribute('hidden', '')
+})
+
+document.addEventListener('fetchit:progress', ({ detail: { form, loaded, total } }) => {
+  const bar = form.querySelector('[data-upload]')
+  if (bar) {
+    bar.hidden = false
+    bar.max = total
+    bar.value = loaded
+  }
+})
+```
+
+```css
+form:not([data-fetchit-state="sending"]) [data-upload] {
+  display: none;
+}
+```
+
+The style hides the bar by [`data-fetchit-state`](/en/components/fetchit/selectors#data-fetchit-state-and-aria-busy), so with the `&formState=0` property it never shows. When the bar is full, the form is sent but the server is still preparing the answer.
+
+When the call has a [`&timeout`](/en/components/fetchit/snippets/fetchit#timeout-and-retries), the upload counts too: give it enough time.
+
 ## E-mail with attachments
 
 The FormIt `email` hook attaches the uploaded files to the e-mail itself — the `&attachFilesToEmail` property is responsible for that, and it is on by default:
@@ -130,10 +163,17 @@ In [your own snippet](/en/components/fetchit/snippets/custom) the files are in `
 
 ## Server limits
 
-The client-side check is convenient, but the server sets its own limits. Check them in the PHP settings:
+PHP settings limit the size:
 
-- `upload_max_filesize` — the largest size of a single file;
-- `post_max_size` — the largest size of the whole form with its files; it must be larger than the sum of the files;
-- `max_file_uploads` — how many files can be uploaded at once.
+- `upload_max_filesize`: the largest size of a single file;
+- `post_max_size`: the largest size of the whole form with its files; it must be larger than the sum of the files;
+- `max_file_uploads`: how many files can be uploaded at once.
 
-If the form is larger than `post_max_size`, PHP drops it entirely, and the server does not get even the text fields. Keep the limits in `data-max-size` and `data-max-files` below the server ones.
+Since 4.1.0 FetchIt checks the first two before sending, right after `fetchit:before`: each file against `upload_max_filesize` and all the data of the form against `post_max_size`. Over either, the form is not sent, and the visitor sees the `fetchit_err_too_large` message from the lexicon at once. FetchIt does not check the number of files.
+
+- The limits come from the page with the form, so PHP needs the same ones for the page and for `action.php`. After changing them, clear the page cache.
+- When a form over `post_max_size` still reaches the server, PHP drops it entirely. FetchIt answers with the same message and status 413, in the language of the `web` context.
+- The web server may have a limit of its own, such as `client_max_body_size` in nginx. FetchIt does not know it, and the visitor sees a general error. Keep it no lower than `post_max_size`.
+- Turn `display_errors` off on a live site: the PHP warning about a form that is too large breaks the answer, and the visitor sees a general error too.
+
+Keep the limits in `data-max-size` and `data-max-files` no higher than the server ones: the visitor then gets an exact message at the field instead of a general one.

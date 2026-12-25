@@ -13,7 +13,7 @@ description: "Частые задачи с формами FetchIt: индика�
 - [Благодарность вместо формы](/components/fetchit/examples/scenarios/thank-you) — блок «Спасибо» на месте отправленной формы
 - [Переход на другую страницу](/components/fetchit/examples/scenarios/redirect) — редирект после успеха
 - [Маска телефона](/components/fetchit/examples/scenarios/phone-mask) — ввод номера по шаблону
-- [Загрузка файлов](/components/fetchit/examples/scenarios/files) — проверка размера и типа до отправки
+- [Загрузка файлов](/components/fetchit/examples/scenarios/files) — проверка размера и типа до отправки, полоса загрузки
 - [Несколько форм на странице](/components/fetchit/examples/scenarios/multiple-forms) — разное поведение для разных форм
 
 ## Аналитика и интеграции

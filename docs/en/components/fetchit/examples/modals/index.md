@@ -21,3 +21,5 @@ Two common cases: the form lives in a modal and closes it after a success, or th
 - [Fancybox](/en/components/fetchit/examples/modals/fancybox) — if the site already has Fancybox; a paid licence is required
 
 A modal with a form needs one more rule: call `form.reset()` when the modal closes. FetchIt removes the errors and messages, and the next time the visitor sees a clean form.
+
+The content of a modal can be loaded over AJAX when it opens: since 4.1.0 FetchIt picks up such forms too. When the page has no other forms, add `[[!FetchItScript]]` to the template, see [Forms loaded later](/en/components/fetchit/snippets/fetchit#forms-loaded-later).

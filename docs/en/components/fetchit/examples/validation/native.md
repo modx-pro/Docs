@@ -22,21 +22,21 @@ The browser can check fields by itself: `required`, `type="email"`, `minlength`,
       required minlength="2"
       data-value-missing="What should we call you?"
       data-too-short="The name needs at least two letters">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label> E-mail
     <input type="email" name="email" value="[[+fi.email]]"
       required
       data-value-missing="Enter your e-mail"
       data-type-mismatch="The address seems to have a typo">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
   <label> Phone
     <input type="tel" name="phone" value="[[+fi.phone]]"
       pattern="\+?[0-9\s\-\(\)]{10,20}"
       data-pattern-mismatch="Only digits, spaces, brackets and hyphens">
-    <span data-error="phone">[[+fi.error.phone]]</span>
   </label>
+  <span data-error="phone">[[+fi.error.phone]]</span>
   <label>
     <input type="checkbox" name="agree" value="1" required
       data-value-missing="We cannot reply without your consent">
@@ -56,21 +56,21 @@ The browser can check fields by itself: `required`, `type="email"`, `minlength`,
       required minlength="2"
       data-value-missing="What should we call you?"
       data-too-short="The name needs at least two letters">
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   <label> E-mail
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}"
       required
       data-value-missing="Enter your e-mail"
       data-type-mismatch="The address seems to have a typo">
-    <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   </label>
+  <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   <label> Phone
     <input type="tel" name="phone" value="{$_modx->getPlaceholder('fi.phone')}"
       pattern="\+?[0-9\s\-\(\)]{10,20}"
       data-pattern-mismatch="Only digits, spaces, brackets and hyphens">
-    <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
   </label>
+  <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
   <label>
     <input type="checkbox" name="agree" value="1" required
       data-value-missing="We cannot reply without your consent">

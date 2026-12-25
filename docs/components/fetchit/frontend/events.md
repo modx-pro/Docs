@@ -1,11 +1,22 @@
 ---
 title: События
-description: "fetchit:before, after, success, error, reset: detail, отмена и порядок"
+description: "fetchit:before, after, success, error, retry, progress, reset: detail, отмена и порядок"
 ---
 
 # События
 
-События приходят на `document` и не всплывают: слушайте их на `document`, а не на форме или `window`.
+С версии 4.1.0 события отправляются на самой форме и всплывают. Слушать их можно на форме, на элементе вокруг неё или на `document`, если нужны все формы страницы. В FetchIt 4.0 события приходили только на `document`.
+
+```js
+// Одна форма, которая уже есть на странице
+document.querySelector('#callback').addEventListener('fetchit:success', (e) => {
+  console.log(e.detail.response.message)
+})
+```
+
+В Alpine и Vue обработчик можно повесить прямо в разметке: `<form @fetchit:success="open = false">`.
+
+Форму берите из `event.detail.form`, а не из `event.target`: там может быть другой узел. Если форма загружается позже, слушайте `document`. До него доходят и события формы, которую убрали со страницы раньше, чем пришёл ответ. `stopPropagation()` на форме или элементе вокруг неё событие до `document` не пустит.
 
 В `event.detail` лежат форма (`form`), её данные (`formData`) и экземпляр FetchIt (`fetchit`), а начиная с `fetchit:after` — ещё и ответ сервера (`response`). У `fetchit:reset` только `form` и `fetchit`.
 
@@ -15,11 +26,13 @@ description: "fetchit:before, after, success, error, reset: detail, отмена
 | --- | --- | --- |
 | `fetchit:before` | перед отправкой, в `formData` можно дописать поля | форма не отправляется |
 | `fetchit:after` | пришёл ответ FetchIt | ответ не обрабатывается: ни ошибок полей, ни сообщения, ни `fetchit:success` и `fetchit:error`, ни очистки |
-| `fetchit:success` | форма принята; сообщение формы и уведомление уже показаны | поля не очищаются |
+| `fetchit:success` | форма принята; сообщение формы и уведомление уже показаны. Адрес перехода, если он есть, в `detail.redirect` | поля не очищаются, перехода нет |
 | `fetchit:error` | форма отклонена или не отправилась | ошибки полей и сообщение формы не выводятся |
+| `fetchit:retry` | перед [повтором отправки](/components/fetchit/snippets/fetchit#taymaut-i-povtory) (с версии 4.1.0) | повтор не отправляется, посетитель видит ошибку |
+| `fetchit:progress` | отправлена часть формы с файлами (с версии 4.1.0) | нельзя |
 | `fetchit:reset` | форму сбрасывают: кнопкой, `form.reset()` или после успеха; значения полей ещё прежние | нельзя |
 
-Порядок на submit: `Message.before` → `fetchit:before` → запрос → `Message.after` → `fetchit:after` → при ошибке `Message.error` + `fetchit:error` + `setError` / `setFormMessage('validation')` → при успехе `setFormMessage('success')` + `Message.success` + `fetchit:success` → `grecaptcha.reset()`, если виджет на странице есть → при `clearFieldsOnSuccess` сброс формы.
+Порядок на submit: `Message.before` → `fetchit:before` → проверка размера данных → запрос → `Message.after` → `fetchit:after` → при ошибке `Message.error` + `fetchit:error` + `setError` / `setFormMessage('validation')` → при успехе `setFormMessage('success')` + `Message.success` + `fetchit:success` → `grecaptcha.reset()`, если виджет на странице есть → при `clearFieldsOnSuccess` сброс формы → переход, если ответ ведёт на другую страницу.
 
 Хуки `FetchIt.Message` вызываются перед событием того же момента, поэтому отмена события их не отменяет.
 
@@ -66,7 +79,9 @@ document.addEventListener('fetchit:success', (e) => {
 })
 ```
 
-Отмена события оставляет поля заполненными.
+Отмена события оставляет поля заполненными, а посетителя на странице.
+
+В `detail.redirect` лежит адрес, на который FetchIt [перейдёт после события](/components/fetchit/snippets/fetchit#perehod-posle-otpravki). В `response` его нет.
 
 ## fetchit:error
 
@@ -77,7 +92,7 @@ document.addEventListener('fetchit:error', (e) => {
   const { response, error } = e.detail
 
   if (response === null) {
-    // Ответа FetchIt нет: сеть, чужой ответ, капча без ответа
+    // Ответа FetchIt нет: сеть, таймаут, чужой ответ, капча без ответа, слишком большие данные
     console.error(error)
     return
   }
@@ -85,6 +100,41 @@ document.addEventListener('fetchit:error', (e) => {
   console.warn(response.data)
 })
 ```
+
+Если ответа нет, причину можно узнать по `error.name`:
+
+- `TimeoutError`: вышло время из параметра `&timeout`;
+- `TooLargeError`: данные [больше пределов сервера](/components/fetchit/examples/scenarios/files#ogranicheniya-servera), форма не отправлялась.
+
+## fetchit:retry
+
+С версии 4.1.0. Попытка не удалась, после паузы будет следующая. В `detail` ещё лежат `attempt` (номер повтора, с 1) и `error` (почему не удалась попытка).
+
+```js
+document.addEventListener('fetchit:retry', (e) => {
+  const { form, attempt } = e.detail
+  form.querySelector('[data-status]').textContent = `Нет связи, повтор ${attempt}…`
+})
+```
+
+Отмена события прекращает повторы, и посетитель видит ошибку последней попытки.
+
+## fetchit:progress
+
+С версии 4.1.0. Приходит, пока отправляется форма, в которой есть хотя бы один файл. В `detail` ещё лежат `loaded` и `total`: сколько байт отправлено и сколько всего, вместе с остальными полями.
+
+```js
+document.addEventListener('fetchit:progress', (e) => {
+  const { loaded, total } = e.detail
+  console.log(`${Math.round(loaded / total * 100)}%`)
+})
+```
+
+- Для небольшой формы событие может прийти один раз.
+- Когда `loaded` дошёл до `total`, форма отправлена, но ответа ещё нет.
+- `loaded` вернётся назад, если форма уходит заново: при повторе или когда сервер попросил новый токен либо больше proof-of-work. Во втором случае `fetchit:retry` не приходит.
+
+`fetch()` не сообщает о ходе загрузки, поэтому формы с файлами FetchIt отправляет через `XMLHttpRequest`. Готовая полоса загрузки: [Загрузка файлов](/components/fetchit/examples/scenarios/files#hod-zagruzki).
 
 ## fetchit:reset
 

@@ -20,8 +20,8 @@ Popover работает во всех актуальных браузерах �
   <form action="[[~[[*id]]]]" method="post">
     <label> Телефон
       <input type="tel" name="phone" value="[[+fi.phone]]" autocomplete="tel">
-      <span data-error="phone">[[+fi.error.phone]]</span>
     </label>
+    <span data-error="phone">[[+fi.error.phone]]</span>
     <div role="alert" data-validation-error style="display: none;"></div>
     <button type="submit">Жду звонка</button>
     <button type="button" popovertarget="callback" popovertargetaction="hide">Отмена</button>
@@ -36,8 +36,8 @@ Popover работает во всех актуальных браузерах �
   <form action="{$_modx->resource.id | url}" method="post">
     <label> Телефон
       <input type="tel" name="phone" value="{$_modx->getPlaceholder('fi.phone')}" autocomplete="tel">
-      <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
     </label>
+    <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
     <div role="alert" data-validation-error style="display: none;"></div>
     <button type="submit">Жду звонка</button>
     <button type="button" popovertarget="callback" popovertargetaction="hide">Отмена</button>

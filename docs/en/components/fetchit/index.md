@@ -140,10 +140,15 @@ FormIt alone answers with a normal POST and a full reload. FetchIt keeps FormIt 
 - **FormIt out of the box.** Properties such as `&hooks`, `&validate` and `&emailTo` are passed to FormIt as they are. Instead of FormIt you can name [your own snippet](/en/components/fetchit/snippets/custom).
 - **Your own markup.** All it takes is a form chunk and the [attributes](/en/components/fetchit/selectors): `data-error` on field errors, `data-success` and `data-validation-error` on form messages.
 - **Works without JavaScript too.** With FormIt the form is submitted the normal way, and the messages and entered values are output by its placeholders. Except with proof of work and a captcha: they need JavaScript.
-- **[Spam protection](/en/components/fetchit/protection) by default:** a signed single-use token, a minimum fill time, a hidden trap field and a rate limit. Optionally a proof of work and a captcha — Cloudflare Turnstile, Google reCAPTCHA v3 or Yandex SmartCaptcha. Rules of your own are added with a plugin.
+- **[Spam protection](/en/components/fetchit/protection) by default:** a signed single-use token, a minimum fill time, a hidden trap field and a rate limit. Optionally a proof of work and a captcha: Cloudflare Turnstile, Google reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha. Rules of your own are added with a plugin, and a [dashboard widget](/en/components/fetchit/protection#refusal-counters) counts the refusals by reason.
 - **No dependencies.** Apart from the script of the captcha service, when one is on, the script loads no other files.
 - **[Built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications)** or your own through `FetchIt.Message`: Bootstrap, SweetAlert2, anything.
-- **[Events](/en/components/fetchit/frontend/events)** `fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error`, `fetchit:reset`: add data, cancel a submission, open a modal.
+- **[Events](/en/components/fetchit/frontend/events)** `fetchit:*` on the form itself: add data, cancel a submission, open a modal or show the upload progress.
+- **[Redirect after a submission](/en/components/fetchit/snippets/fetchit#redirect-after-a-submission)** with the `redirect` hook of FormIt or the `&redirectTo` property.
+- **[Timeout and retries](/en/components/fetchit/snippets/fetchit#timeout-and-retries)** for poor connections: a retry does not process the form twice.
+- **[Forms loaded later](/en/components/fetchit/snippets/fetchit#forms-loaded-later):** a modal loaded over AJAX, pdoPage and mFilter2 work with no extra code.
+- **[Errors that screen readers announce](/en/components/fetchit/selectors#accessibility-of-errors):** the focus goes to the first invalid field, and the error text is linked to its field.
+- **[A strict Content-Security-Policy](/en/components/fetchit/frontend/class#content-security-policy):** the forms start without inline code on the page.
 - **[TypeScript types](/en/components/fetchit/frontend/typescript)** sit next to the script.
 - **Several forms on one page**, each with its own key and processing snippet, as long as the snippet calls differ in their properties.
 - **Fenom and `@FILE` chunks** through pdoTools on MODX 2 and MODX 3.

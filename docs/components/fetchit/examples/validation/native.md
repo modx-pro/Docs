@@ -22,21 +22,21 @@ description: "Проверка полей FetchIt атрибутами HTML и C
       required minlength="2"
       data-value-missing="Как к вам обращаться?"
       data-too-short="Имя — от двух букв">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label> E-mail
     <input type="email" name="email" value="[[+fi.email]]"
       required
       data-value-missing="Укажите e-mail"
       data-type-mismatch="Похоже, в адресе опечатка">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
   <label> Телефон
     <input type="tel" name="phone" value="[[+fi.phone]]"
       pattern="\+?[0-9\s\-\(\)]{10,20}"
       data-pattern-mismatch="Только цифры, пробелы, скобки и дефисы">
-    <span data-error="phone">[[+fi.error.phone]]</span>
   </label>
+  <span data-error="phone">[[+fi.error.phone]]</span>
   <label>
     <input type="checkbox" name="agree" value="1" required
       data-value-missing="Без согласия мы не сможем ответить">
@@ -56,21 +56,21 @@ description: "Проверка полей FetchIt атрибутами HTML и C
       required minlength="2"
       data-value-missing="Как к вам обращаться?"
       data-too-short="Имя — от двух букв">
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   <label> E-mail
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}"
       required
       data-value-missing="Укажите e-mail"
       data-type-mismatch="Похоже, в адресе опечатка">
-    <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   </label>
+  <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   <label> Телефон
     <input type="tel" name="phone" value="{$_modx->getPlaceholder('fi.phone')}"
       pattern="\+?[0-9\s\-\(\)]{10,20}"
       data-pattern-mismatch="Только цифры, пробелы, скобки и дефисы">
-    <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
   </label>
+  <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
   <label>
     <input type="checkbox" name="agree" value="1" required
       data-value-missing="Без согласия мы не сможем ответить">

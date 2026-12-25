@@ -49,7 +49,9 @@ The snippet keeps the properties of each call separately, so the callback e-mail
 
 ## Telling forms apart in scripts
 
-FetchIt events come to `document` from all forms at once. Which form sent them is seen from `detail.form`. Give the forms an `id` or a data attribute:
+Since 4.1.0 the events are dispatched on the form itself, and for a single form a listener right on it is enough: `form.addEventListener('fetchit:success', …)`.
+
+The events come to `document` from all forms at once. Which form sent them is seen from `detail.form`. Give the forms an `id` or a data attribute:
 
 ```html
 <form id="callback" action="…" method="post">…</form>

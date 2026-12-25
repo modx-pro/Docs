@@ -56,14 +56,14 @@ For AJAX add `[data-success]` and `[data-validation-error]` blocks. Without them
   <label>
     Your name
     <input type="text" name="name" value="[[+fi.name]]">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
 
   <label>
     E-mail
     <input type="email" name="email" value="[[+fi.email]]">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
 
   <button type="submit">Submit</button>
 
@@ -83,14 +83,14 @@ For AJAX add `[data-success]` and `[data-validation-error]` blocks. Without them
   <label>
     Your name
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}">
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
 
   <label>
     E-mail
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}">
-    <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   </label>
+  <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
 
   <button type="submit">Submit</button>
 
@@ -107,7 +107,9 @@ For AJAX add `[data-success]` and `[data-validation-error]` blocks. Without them
 
 :::
 
-The snippet sets `data-fetchit` and `method="post"` on the form itself, replacing any values of its own.
+The errors come after `<label>`, not inside it, or a screen reader would read the error text twice.
+
+The snippet sets `data-fetchit`, `data-fetchit-config` and `method="post"` on the form itself, replacing any values of its own.
 
 The default invalid field class is `is-invalid` (`fetchit.frontend.input.invalid.class`). Match it to your layout.
 
@@ -115,7 +117,7 @@ The default invalid field class is `is-invalid` (`fetchit.frontend.input.invalid
 
 While `fetchit.frontend.default.notifier` is off, no notifications are shown: you only get the blocks in the form and the field errors. Turn the setting on to show the answers with the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications), or wire your own library: [Notifications](/en/components/fetchit/examples/notifications/).
 
-After success, fields clear unless you turn off `clearFieldsOnSuccess` (`1` by default).
+After an answer with errors the focus goes to the [first invalid field](/en/components/fetchit/selectors#accessibility-of-errors). After success, fields clear unless you turn off `clearFieldsOnSuccess` (`1` by default).
 
 ## Spam protection
 
@@ -124,7 +126,7 @@ The form is closed to bots right away: a single-use token, a minimum fill time (
 What is worth knowing about it:
 
 - on a development site and in automated tests set `fetchit.protection.min_time` and `fetchit.protection.rate_limit` to `0`;
-- pages with forms are better left out of a cache of the whole page, on the server or in a CDN;
+- leave pages with forms out of a full-page cache on the server or in a CDN, or turn on [`fetchit.page_cache`](/en/components/fetchit/protection#full-page-cache);
 - if spam still gets through, turn on the proof of work or a captcha.
 
 In detail: [Spam protection](/en/components/fetchit/protection).

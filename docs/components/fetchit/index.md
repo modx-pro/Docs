@@ -140,10 +140,15 @@ FormIt сам по себе отвечает обычным POST с переза
 - **FormIt из коробки.** Параметры вроде `&hooks`, `&validate`, `&emailTo` передаются в FormIt как есть. Вместо FormIt можно указать [свой сниппет](/components/fetchit/snippets/custom).
 - **Своя вёрстка.** Нужны только чанк формы и [атрибуты](/components/fetchit/selectors): `data-error` у ошибок полей, `data-success` и `data-validation-error` у сообщений формы.
 - **Работает и без JavaScript.** С FormIt форма отправляется обычным способом, сообщения и введённые значения выводятся его плейсхолдерами. Исключение — proof-of-work и капча: им нужен JavaScript.
-- **[Защита от спама](/components/fetchit/protection) по умолчанию:** одноразовый подписанный токен, минимальное время заполнения, скрытое поле-ловушка и лимит отправок. По желанию proof-of-work и капча — Cloudflare Turnstile, Google reCAPTCHA v3 или Яндекс SmartCaptcha. Свои правила добавляются плагином.
+- **[Защита от спама](/components/fetchit/protection) по умолчанию:** одноразовый подписанный токен, минимальное время заполнения, скрытое поле-ловушка и лимит отправок. По желанию proof-of-work и капча: Cloudflare Turnstile, Google reCAPTCHA v3, Яндекс SmartCaptcha или hCaptcha. Свои правила добавляются плагином, а [виджет на панели управления](/components/fetchit/protection#schyotchiki-otkazov) считает отказы по причинам.
 - **Никаких зависимостей.** Кроме скрипта сервиса капчи, если она включена, других файлов скрипт не грузит.
 - **[Встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya)** или свои через `FetchIt.Message`: Bootstrap, SweetAlert2, что угодно.
-- **[События](/components/fetchit/frontend/events)** `fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error`, `fetchit:reset`: дополнить данные, отменить отправку, показать модалку.
+- **[События](/components/fetchit/frontend/events)** `fetchit:*` на самой форме: дополнить данные, отменить отправку, показать модалку или ход загрузки файлов.
+- **[Переход после отправки](/components/fetchit/snippets/fetchit#perehod-posle-otpravki)** на другую страницу: хуком `redirect` из FormIt или параметром `&redirectTo`.
+- **[Таймаут и повторы](/components/fetchit/snippets/fetchit#taymaut-i-povtory)** для плохой связи: повтор не обрабатывает форму дважды.
+- **[Формы, загруженные позже](/components/fetchit/snippets/fetchit#formy-zagruzhennye-pozzhe):** модалка через AJAX, pdoPage и mFilter2 работают без дополнительного кода.
+- **[Доступные ошибки](/components/fetchit/selectors#dostupnost-oshibok):** фокус переходит на первое поле с ошибкой, а текст ошибки связан с полем.
+- **[Строгий Content-Security-Policy](/components/fetchit/frontend/class#content-security-policy):** формы запускаются без встроенного кода на странице.
 - **[Типы для TypeScript](/components/fetchit/frontend/typescript)** лежат рядом со скриптом.
 - **Несколько форм на странице**, каждая со своим ключом и обработчиком, если вызовы сниппета различаются параметрами.
 - **Fenom и `@FILE`-чанки** через pdoTools на MODX 2 и MODX 3.

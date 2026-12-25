@@ -18,12 +18,12 @@ description: Заменить форму FetchIt блоком «Спасибо»
   <form action="[[~[[*id]]]]" method="post">
     <label> Имя
       <input type="text" name="name" value="[[+fi.name]]" autocomplete="name">
-      <span data-error="name">[[+fi.error.name]]</span>
     </label>
+    <span data-error="name">[[+fi.error.name]]</span>
     <label> Телефон
       <input type="tel" name="phone" value="[[+fi.phone]]" autocomplete="tel">
-      <span data-error="phone">[[+fi.error.phone]]</span>
     </label>
+    <span data-error="phone">[[+fi.error.phone]]</span>
     <div role="alert" data-validation-error style="display: none;"></div>
     <button type="submit">Перезвоните мне</button>
   </form>
@@ -41,12 +41,12 @@ description: Заменить форму FetchIt блоком «Спасибо»
   <form action="{$_modx->resource.id | url}" method="post">
     <label> Имя
       <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}" autocomplete="name">
-      <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
     </label>
+    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
     <label> Телефон
       <input type="tel" name="phone" value="{$_modx->getPlaceholder('fi.phone')}" autocomplete="tel">
-      <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
     </label>
+    <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
     <div role="alert" data-validation-error style="display: none;"></div>
     <button type="submit">Перезвоните мне</button>
   </form>

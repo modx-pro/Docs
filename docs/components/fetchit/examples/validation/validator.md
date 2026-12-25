@@ -25,12 +25,12 @@ description: "Проверка номера телефона и e-mail в фор
 <form action="[[~[[*id]]]]" method="post" novalidate>
   <label> E-mail
     <input type="email" name="email" value="[[+fi.email]]" data-check="email">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
   <label> Телефон
     <input type="tel" name="phone" value="[[+fi.phone]]" data-check="phone">
-    <span data-error="phone">[[+fi.error.phone]]</span>
   </label>
+  <span data-error="phone">[[+fi.error.phone]]</span>
   <div role="alert" data-success style="display: none;"></div>
   <div role="alert" data-validation-error style="display: none;"></div>
   <button type="submit">Отправить</button>
@@ -41,12 +41,12 @@ description: "Проверка номера телефона и e-mail в фор
 <form action="{$_modx->resource.id | url}" method="post" novalidate>
   <label> E-mail
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}" data-check="email">
-    <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   </label>
+  <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   <label> Телефон
     <input type="tel" name="phone" value="{$_modx->getPlaceholder('fi.phone')}" data-check="phone">
-    <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
   </label>
+  <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
   <div role="alert" data-success style="display: none;"></div>
   <div role="alert" data-validation-error style="display: none;"></div>
   <button type="submit">Отправить</button>
