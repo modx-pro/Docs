@@ -16,7 +16,7 @@ mxEditorJs использует **Canonical JSON + HTML snapshot**:
 flowchart LR
   ED[Editor.js в менеджере] --> JSON[(mxeditorjs_content / mxeditorjs_tv_content)]
   ED --> HTML[modResource.content / TV textarea]
-  HTML --> SITE[Шаблон [[*content]]]
+  HTML --> SITE["Шаблон [[*content]]"]
 ```
 
 ## Загрузка формы ресурса

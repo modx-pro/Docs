@@ -15,14 +15,14 @@ title: msOrder
 
 ```mermaid
 flowchart TB
-  call[msOrder на странице checkout]
+  start[msOrder на странице checkout]
   getMsorder{GET msorder?}
   empty[Пустая строка]
   form[Форма доставка / оплата / поля]
   submit[submit заказа]
   redirect[Редирект ?msorder=uuid]
   thanks[msGetOrder на thanks]
-  call --> getMsorder
+  start --> getMsorder
   getMsorder -->|Да| empty
   getMsorder -->|Нет| form --> submit --> redirect --> thanks
 ```

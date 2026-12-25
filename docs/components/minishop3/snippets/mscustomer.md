@@ -15,7 +15,7 @@ title: msCustomer
 
 ```mermaid
 flowchart TB
-  call[msCustomer]
+  start[msCustomer]
   auth{Покупатель авторизован?}
   unauth[unauthorizedTpl / return data]
   svc{service}
@@ -24,7 +24,7 @@ flowchart TB
   orders[orders]
   outTpl[Чанк service]
   outData[return=data массив]
-  call --> auth
+  start --> auth
   auth -->|Нет| unauth
   auth -->|Да| svc
   svc --> profile

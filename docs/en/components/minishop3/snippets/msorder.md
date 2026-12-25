@@ -15,14 +15,14 @@ If the URL contains GET parameter `msorder` (redirect after checkout), the snipp
 
 ```mermaid
 flowchart TB
-  call[msOrder on the checkout page]
+  start[msOrder on the checkout page]
   getMsorder{GET msorder?}
   empty[Empty string]
   form[Form: delivery / payment / fields]
   submit[Order submit]
   redirect[Redirect ?msorder=uuid]
   thanks[msGetOrder on the thanks page]
-  call --> getMsorder
+  start --> getMsorder
   getMsorder -->|Yes| empty
   getMsorder -->|No| form --> submit --> redirect --> thanks
 ```
