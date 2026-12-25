@@ -1,6 +1,6 @@
 ---
 title: FetchIt
-description: Легковесная AJAX-отправка форм в MODX на Fetch API поверх FormIt или своего сниппета
+description: Отправка форм MODX без перезагрузки страницы, с защитой от спама
 categories: utilities
 popular: true
 logo: https://modstore.pro/assets/extras/fetchit/logo.png

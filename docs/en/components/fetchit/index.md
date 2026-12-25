@@ -1,6 +1,6 @@
 ---
 title: FetchIt
-description: Lightweight AJAX form submission in MODX via the Fetch API on top of FormIt or a custom snippet
+description: Sends MODX forms without reloading the page, with spam protection
 categories: utilities
 popular: true
 logo: https://modstore.pro/assets/extras/fetchit/logo.png
