@@ -11,7 +11,7 @@ description: "Типы FetchIt для сайтов на TypeScript: fetchit.d.ts
 /// <reference path="../assets/components/fetchit/js/fetchit.d.ts" />
 
 document.addEventListener('fetchit:error', event => {
-  // response равен null, если ответа FetchIt нет: сеть, таймаут, чужой ответ, капча без ответа, слишком большие данные
+  // response равен null, если ответа FetchIt нет, причина тогда лежит в error
   if (event.detail.response === null) {
     console.error(event.detail.error)
   }
@@ -23,7 +23,7 @@ if (form) {
 }
 ```
 
-Файл описывает `FetchIt` и его статические члены, конфиг формы, экземпляр формы со всеми методами, `FetchIt.Message` и `detail` каждого события. Скрипт компонента проверяется по этому же файлу, так что типы и код не расходятся.
+В файле описаны класс `FetchIt`, конфиг и экземпляр формы, уведомления и `detail` каждого события. Скрипт компонента проверяется по этому же файлу, поэтому типы не расходятся с кодом.
 
 ::: warning
 Уберите своё объявление `FetchIt`, если оно было (`declare var FetchIt: any`): два объявления будут конфликтовать.
@@ -33,13 +33,19 @@ if (form) {
 
 | Тип | Что это |
 | --- | --- |
-| `FetchItStatic` | глобальный `FetchIt`: `forms`, `instances`, `Message`, `events`, `observe()`, `init()`, `create()`, `createNotifier()` и остальное |
+| `FetchItStatic` | глобальный `FetchIt` со всеми статическими свойствами и методами |
 | `FetchItConfig` | конфиг формы, который сниппет пишет в `data-fetchit-config` |
 | `FetchItObserveOptions` | параметры `FetchIt.observe()` |
-| `FetchItInstance` | экземпляр формы: `setError()`, `clearErrors()`, `setFormMessage()`, `getFields()`, `navigate()`, `destroy()` и другие |
+| `FetchItInstance` | экземпляр формы со всеми методами |
 | `FetchItResponse` | ответ сервера: `success`, `message`, `data` |
 | `FetchItMessage` | хуки уведомлений `before`, `after`, `success`, `error`, `reset` |
 | `FetchItNotifierOptions` | параметры `FetchIt.createNotifier()` |
 | `FetchItBeforeDetail` и остальные `*Detail` | `detail` каждого события |
 
-Карта событий добавлена в `DocumentEventMap`, а с версии 4.1.0 и в `ElementEventMap`, поэтому `addEventListener('fetchit:success', …)` на `document` и на форме знает тип своего `event.detail` без приведения типов.
+Карта событий добавлена в `DocumentEventMap`, а с версии 4.1.0 и в `ElementEventMap`. Поэтому тип `event.detail` известен в обработчике и на `document`, и на самой форме, без приведения типов:
+
+```ts
+form.addEventListener('fetchit:success', event => {
+  console.log(event.detail.response.message)
+})
+```

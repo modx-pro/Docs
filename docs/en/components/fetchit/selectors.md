@@ -1,6 +1,6 @@
 ---
 title: Selectors
-description: data-fetchit, data-fetchit-state, data-error, data-custom, data-success, data-validation-error and the accessibility of errors
+description: The markup attributes FetchIt uses to find a form, show its state and output errors and messages
 ---
 
 # Selectors
@@ -19,9 +19,9 @@ The snippet looks for a `<form>` in the chunk and, if the attribute is missing, 
 
 The attribute value is internal (action id). Do not change it by hand.
 
-Since 4.1.0 `data-fetchit-config` stands next to it, with the config of the form as JSON. The script uses it to start forms that appear [after the page has loaded](/en/components/fetchit/snippets/fetchit#forms-loaded-later) too.
+Since 4.1.0 the `data-fetchit-config` attribute stands next to it. It holds the config of the form as JSON. The script uses it to start forms that appear [after the page has loaded](/en/components/fetchit/snippets/fetchit#forms-loaded-later) too.
 
-The snippet also forces `method="post"`. All three attributes come last in the form tag.
+The snippet also always sets `method="post"` on the form. All three attributes come last in the form tag.
 
 Right after the form tag the snippet adds the hidden fields of the [spam protection](/en/components/fetchit/protection). There is nothing to output and nothing to account for in the markup.
 
@@ -44,9 +44,17 @@ form[data-fetchit-state="sending"] button[type="submit"] {
 }
 ```
 
-The state is set before the `fetchit:after`, `fetchit:success` and `fetchit:error` events and stays when they are cancelled. When the data is [over the limits of the server](/en/components/fetchit/examples/scenarios/files#server-limits), `error` is set at once, without `sending`. A reset of the form removes the state; the clearing of the fields after a success keeps `success`.
+More about the state:
 
-The snippet properties `&formState=0` and `&ariaBusy=0` turn the attributes off for a form. Turn `aria-busy` off when a CSS framework draws a spinner on any element with `[aria-busy="true"]` and it covers the whole form. Pico CSS 1 and 2.0 do that.
+- It is set before the events about the answer come. When a listener cancels an event, the state stays.
+- When the data is [over the limits of the server](/en/components/fetchit/examples/scenarios/files#server-limits), the form is not sent, and the state becomes `error` at once.
+- A reset of the form removes the state. The clearing of the fields after a success does not change it.
+
+You can turn the attributes off for a single form. The snippet properties `&formState=0` and `&ariaBusy=0` do that.
+
+::: tip A spinner over the whole form
+Some CSS frameworks draw a spinner on any element with `aria-busy="true"`. Pico CSS 1 and 2.0 do that. If the spinner covers the form, turn `aria-busy` off for it.
+:::
 
 ## `data-error`
 
@@ -114,15 +122,33 @@ Both blocks clear before a new submit. With `clearFieldsOnSuccess` and form `res
 
 ## Accessibility of errors
 
-Since 4.1.0 the script tells people who use screen readers about errors:
+Since 4.1.0 the script helps people who use a screen reader to find an error.
 
-- After an answer with errors the focus goes to the first invalid field. Hidden fields are skipped. The focus stays where it is when the visitor has left the form meanwhile, or when a listener cancelled `fetchit:after` or `fetchit:error`.
-- An invalid field points to its `data-error` through `aria-describedby`. When the element has no `id`, the script creates one. The link is removed together with the error; any `id` you wrote into `aria-describedby` yourself stays.
-- `data-validation-error` gets `role="alert"` and `data-success` gets `role="status"`, unless the element has a role of its own. Some screen readers do not announce a `status` that was hidden until then, so both blocks in the chunk of the package have `role="alert"`.
+### Focus on the first error
 
-If the site manages the focus itself, turn the first one off with the `&focusError=0` property of the snippet.
+After an answer with errors the focus goes to the first invalid field. Hidden fields are skipped. The focus stays where it is when:
 
-Put `data-error` after `<label>`, not inside it. Inside, the error text also becomes a part of the name of the field and is read twice:
+- the visitor left the form while it was being sent;
+- a listener cancelled `fetchit:after` or `fetchit:error`.
+
+If the site manages the focus itself, turn this off with the `&focusError=0` property of the snippet.
+
+### Roles of the messages
+
+The script gives a role to the blocks with the message of the form, unless they have a role of their own:
+
+| Block | Role |
+| --- | --- |
+| `data-validation-error` | `alert` |
+| `data-success` | `status` |
+
+Some screen readers do not announce an element with the `status` role when it was hidden before. That is why both blocks in the chunk of the package have `role="alert"`.
+
+### The link between a field and its error
+
+The script links the field to the error text through `aria-describedby`. When the element with the error has no `id`, the script creates one. The link goes away together with the error. The values you wrote into `aria-describedby` yourself stay.
+
+Put `data-error` after `<label>`. Inside `<label>` the error text becomes a part of the name of the field, and a screen reader reads it twice.
 
 ```html
 <label>E-mail

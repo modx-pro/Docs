@@ -47,7 +47,7 @@ form[data-fetchit-state="sending"] [type="submit"]::after {
 Only FetchIt forms have the attribute, so the rule does not touch other forms of the site. The `--spinner-color` variable sets the colour of the spinner: for a light button set a dark one.
 
 ::: tip
-FetchIt 4.0 does not have this attribute. There the selector `form[data-fetchit] [type="submit"]:disabled` does the job: FetchIt disables the fields and buttons of the form for the time of the request.
+FetchIt 4.0 does not have this attribute. It does disable the fields and buttons of the form for the time of the request. This selector does the job: `form[data-fetchit] [type="submit"]:disabled`.
 
 For a form with files you can show a [progress bar or the percentage on the button](/en/components/fetchit/examples/scenarios/files#upload-progress) instead of a spinner.
 :::
@@ -88,7 +88,7 @@ document.addEventListener('fetchit:error', done)
 ```
 
 - `fetchit:error` also comes when the request did not reach the server, so the label comes back in any case.
-- FetchIt itself puts `aria-busy="true"` on the form while it is sent, so screen readers know that the form is busy. It is also handy for styling the form: `form[aria-busy="true"] { opacity: 0.7 }`.
+- While the form is being sent, FetchIt itself puts `aria-busy="true"` on it. The attribute tells screen readers that the form is busy. It is also handy for styling the form: `form[aria-busy="true"] { opacity: 0.7 }`.
 
 ## Why not FetchIt.Message.before
 

@@ -17,11 +17,11 @@ The snippet renders the form chunk, stores call parameters under an action key, 
 | `clearFieldsOnSuccess` | `1` | Clear fields after a successful AJAX response |
 | `formState` | `1` | Since 4.1.0. Put the [state of the submission](/en/components/fetchit/selectors#data-fetchit-state-and-aria-busy) into `data-fetchit-state` of the form |
 | `ariaBusy` | `1` | Since 4.1.0. Put `aria-busy="true"` on the form while it is sent |
-| `focusError` | `1` | Since 4.1.0. Move the focus to the first invalid field, see [Accessibility of errors](/en/components/fetchit/selectors#accessibility-of-errors) |
-| `redirectTo` | | Since 4.1.0. Where to [go after a successful submission](#redirect-after-a-submission): a resource ID or an address. With FormIt it is the property of its `redirect` hook |
-| `redirectParams` | | Since 4.1.0. The parameters of the `redirectTo` address, a JSON object |
-| `timeout` | `0` | Since 4.1.0. How many seconds to wait for the answer to one attempt; `0` means no limit, see [Timeout and retries](#timeout-and-retries) |
-| `retries` | `0` | Since 4.1.0. How many times to send the form again when no answer came, `0` to `5` |
+| `focusError` | `1` | Since 4.1.0. Move the focus [to the first invalid field](/en/components/fetchit/selectors#accessibility-of-errors) |
+| `redirectTo` | | Since 4.1.0. The resource ID or the address that [opens after a successful submission](#redirect-after-a-submission). With FormIt it is the property of its `redirect` hook |
+| `redirectParams` | | Since 4.1.0. A JSON object with the parameters for the `redirectTo` address |
+| `timeout` | `0` | Since 4.1.0. How many seconds to [wait for the answer](#timeout-and-retries) to one attempt. `0` means no limit |
+| `retries` | `0` | Since 4.1.0. How many times to [send the form again](#timeout-and-retries) when no answer came: `0` to `5` |
 
 All other parameters go to the named snippet. For FormIt that means the usual `hooks`, `validate`, `emailTo`, `validationErrorMessage`, `successMessage`, `placeholderPrefix`, and so on.
 
@@ -109,17 +109,19 @@ With FormIt its `redirect` hook works as it does for a normal submission:
 
 :::
 
-An address works in place of a resource ID. A path without a domain is taken from the address of the site (`site_url`).
+You can give an address instead of a resource ID. A path without a domain is taken from the address of the site in the `site_url` setting.
 
-Your snippet may also call `$modx->sendRedirect()` itself: the browser gets a successful answer with the address to go to.
+Your snippet can also open another page itself, with a `$modx->sendRedirect()` call. The browser gets a successful answer with the address to go to.
 
-The script goes there after the [`fetchit:success`](/en/components/fetchit/frontend/events#fetchitsuccess) event; the address is in `event.detail.redirect`. How to show a message first or cancel the redirect: [Redirect to another page](/en/components/fetchit/examples/scenarios/redirect).
+The page changes after the [`fetchit:success`](/en/components/fetchit/frontend/events#fetchitsuccess) event. A listener can show a message first or cancel the redirect. The [Redirect to another page](/en/components/fetchit/examples/scenarios/redirect) scenario has examples.
 
-Without JavaScript the `redirectTo` of your own snippet has no effect: the visitor stays on the page with the form.
+::: warning
+Without JavaScript the `redirectTo` property of your own snippet has no effect. The visitor stays on the page with the form.
+:::
 
 ## Timeout and retries
 
-Since 4.1.0 a submission can survive a poor connection. Both properties are off by default.
+Since 4.1.0 you can limit the wait for the answer and send the form again over a poor connection. Both properties are off by default.
 
 ::: code-group
 
@@ -141,26 +143,56 @@ Since 4.1.0 a submission can survive a poor connection. Both properties are off 
 
 :::
 
-- `timeout` limits the wait for one attempt, in seconds, with the upload of files and the reading of the answer included. Give large files enough time.
-- `retries` sends the form again after a network error, a timeout or a 502, 503 or 504 from a proxy. The pauses between attempts are 1, 2 and 4 seconds, then 8 seconds each. A FetchIt answer, one with field errors included, is not retried.
+### How long to wait for the answer
 
-A retry does not process the form a second time. Every submission has a key (the `X-FetchIt-Submission` header), and the server keeps the answer to it for an hour in the [protection store](/en/components/fetchit/protection#store). When the form arrived and the answer was lost, the retry gets the same answer. While the first attempt is still being processed, the server answers with status 409 and the `fetchit_err_pending` message, and the script waits for the next attempt.
+The `timeout` property sets how many seconds to wait for the answer to one attempt. The upload of files and the reading of the answer count too. Give large files enough time.
+
+When the last attempt runs out of time, the visitor sees the `fetchit_err_timeout` message. It warns that the form may have been sent already.
+
+### When the form is sent again
+
+The `retries` property sets the number of retries. The form is sent again when:
+
+- there was a network error;
+- the time ran out;
+- a proxy answered with 502, 503 or 504.
+
+An answer with field errors is not retried: the form arrived, and FetchIt processed it.
+
+The pauses between attempts grow: 1, 2 and 4 seconds, then 8 seconds each. The [`fetchit:retry`](/en/components/fetchit/frontend/events#fetchitretry) event comes before each retry and can cancel it.
+
+### Why the form is not processed twice
+
+Every submission has a key. The script sends it in the `X-FetchIt-Submission` header, and the server keeps the answer in the [protection store](/en/components/fetchit/protection#store) for an hour. That makes a retry safe:
+
+- When the form arrived and the answer was lost, the retry gets the same answer.
+- When the first attempt is still being processed, the server answers with status 409 and the `fetchit_err_pending` message. The script waits for the next attempt.
+
+The key also helps when the attempts are over and the visitor sends the form again themselves. With the same data it goes with the same key. If the visitor changed or reset the form, it is a new submission.
+
+There is a key only when `retries` is above zero.
 
 ::: warning
-When the store cannot be written to, the form is processed without a key, and a retry may process it again. The cause goes to the MODX log.
+When the store cannot be written to, the form is processed without a key. A retry may then process it again. The cause goes to the MODX log.
 :::
-
-When the last attempt runs out of time, the visitor sees `fetchit_err_timeout`: the form may have been sent already. If they send it again with the same data, it goes with the same key and is not processed twice. This works only with `retries` above zero. A changed or reset form counts as a new submission.
-
-The [`fetchit:retry`](/en/components/fetchit/frontend/events#fetchitretry) event comes before each retry and can cancel it.
 
 ## Forms loaded later
 
-Since 4.1.0 FetchIt picks up forms that appear after the page has loaded: a modal loaded over AJAX, a pdoPage list, mFilter2 results. Every form carries its config in the `data-fetchit-config` attribute, so no extra code is needed. The script forgets a form that is taken off the page.
+Since 4.1.0 a form may appear on the page after it has loaded. For example:
 
-The HTML of the form has to come from an uncached `[[!FetchIt]]` call, so that the form has a token of its own.
+- in a modal loaded over AJAX;
+- in a pdoPage list;
+- in mFilter2 results.
 
-When the page itself has no FetchIt form and gets one later, add the script with the `FetchItScript` snippet. It has no properties:
+This needs no extra code: every form has a config of its own in the `data-fetchit-config` attribute. When a form is taken off the page, the script forgets it.
+
+::: warning
+Output such a form with an uncached `[[!FetchIt]]` call. It then has a token of its own.
+:::
+
+### When the page has no forms yet
+
+The FetchIt script is added to the page together with a form. If the form comes only later, add the script with the `FetchItScript` snippet. It has no properties:
 
 ::: code-group
 
@@ -174,9 +206,17 @@ When the page itself has no FetchIt form and gets one later, add the script with
 
 :::
 
-Put the call into the markup of the template, not inside an attribute. A cached `[[FetchItScript]]` works too: it leaves the marker `<!--FetchItScript-->` in the page, and on every view the plugin adds the script by that marker and takes the marker out. A plugin that strips HTML comments has to run after the FetchIt plugin, whose priority on `OnWebPagePrerender` is `-10`.
+Put the call into the markup of the template, not inside an attribute.
 
-A form inserted by your own code is picked up a moment later. When you need the instance at once, call [`FetchIt.init()`](/en/components/fetchit/frontend/class#fetchitinitroot):
+A cached `[[FetchItScript]]` call works too. It leaves the marker `<!--FetchItScript-->` in the page. On every view the FetchIt plugin finds the marker, adds the script and removes the marker.
+
+::: warning
+The marker is lost when another plugin strips HTML comments before FetchIt. The FetchIt plugin has priority `-10` on the `OnWebPagePrerender` event. The other plugin has to run after it.
+:::
+
+### When you need the instance at once
+
+A form inserted by your own code is picked up a moment later. If you cannot wait, call [`FetchIt.init()`](/en/components/fetchit/frontend/class#fetchitinitroot):
 
 ```js
 const response = await fetch('/callback-form')
@@ -218,21 +258,43 @@ Property set parameters merge with the call. Explicit FetchIt parameters win whe
 
 ## Files and context
 
-The client posts `FormData` (including files) to `actionUrl` with the `X-FetchIt-Action` header. The body also gets `pageId`: the resource ID where the snippet was called. For a fragment loaded into another page it is the resource of the fragment. The form is processed in the context of that resource.
+The script sends the data of the form, files included, to the address from `actionUrl`. It passes the key of the form in the `X-FetchIt-Action` header.
 
-Since 4.1.0 the connector takes only a page the visitor may open. When it is unpublished, deleted or closed by access policies, the form is processed in the `web` context with no resource.
+The `pageId` field goes along with the data. It is the ID of the resource the snippet was called from, and the form is processed in the context of that resource. For a form loaded into another page as a fragment, it is the ID of the fragment resource.
+
+Since 4.1.0 the server takes only a page the visitor may open. The form is processed in the `web` context with no resource when the page is:
+
+- unpublished;
+- deleted;
+- closed by access policies.
 
 An empty POST to `action.php` without an action redirects to the site start page.
 
 ## Service fields
 
-Right after the form tag the snippet adds the hidden fields of the [spam protection](/en/components/fetchit/protection): the token and the trap field. The script adds the solution of the proof of work and the answer of the captcha when it sends the form. They are all removed from `$_POST` before FormIt or your snippet, so they reach neither e-mails nor `fields`.
+The [spam protection](/en/components/fetchit/protection) adds service fields to the form:
 
-The snippet also sets `method="post"` and the `data-fetchit` and `data-fetchit-config` attributes on the form, replacing any values of its own.
+- the snippet puts the token and the trap field right after the form tag;
+- the script adds the solution of the proof of work and the answer of the captcha when it sends the form.
+
+They are removed from `$_POST` before the processing. These fields reach neither e-mails nor `fields`.
+
+The snippet itself sets `method="post"` and the `data-fetchit` and `data-fetchit-config` attributes on the form. If the tag already has them, their values are replaced.
 
 ## Where action parameters live
 
-The action key is an md5 of the call parameters. Properties go into `$_SESSION['FetchIt'][$action]` or, when there is no session, into the cache `fetchit/props_*` for one hour. The session keeps the 50 forms shown last. If front-end sessions are off or the cache is cleared aggressively, you can get `fetchit_err_action_nf`. Check sessions and cache TTL, and turn on [`fetchit.page_cache`](/en/components/fetchit/protection#full-page-cache) for pages from a full-page cache.
+When a form arrives, the server finds the properties of its call by the action key. The key is an md5 of those properties. They are kept in one of two places:
+
+| Where | When | For how long |
+| --- | --- | --- |
+| `$_SESSION['FetchIt'][$action]` | there is a session | while the form is among the 50 shown last |
+| the MODX cache, `fetchit/props_*` | there is no session | an hour |
+
+When the properties are not found, the visitor sees the `fetchit_err_action_nf` message. Check that:
+
+- front-end sessions are on;
+- the cache is not cleared too often;
+- the [`fetchit.page_cache`](/en/components/fetchit/protection#full-page-cache) setting is on for pages from a full-page cache.
 
 ## Chunk without pdoTools
 

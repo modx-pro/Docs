@@ -78,5 +78,7 @@ Set `action` to the page URL.
 :::
 
 ::: tip
-Pico 1 and 2.0 draw a spinner on any element with `aria-busy="true"`, and since 4.1.0 FetchIt puts that attribute on the form while it is sent. If you do not want a spinner over the whole form, add `&ariaBusy=0` to the snippet call. Pico 2.1 leaves forms out of this rule.
+Pico 1 and 2.0 draw a spinner on any element with `aria-busy="true"`. Since 4.1.0 FetchIt puts that attribute on the form while it is being sent, and the spinner appears over it. To remove it, add `&ariaBusy=0` to the snippet call.
+
+Pico 2.1 leaves forms out of this rule.
 :::

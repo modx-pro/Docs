@@ -98,9 +98,9 @@ The type check compares the extensions from `accept`. If `accept` lists MIME typ
 
 ## Upload progress
 
-Since 4.1.0 the [`fetchit:progress`](/en/components/fetchit/frontend/events#fetchitprogress) event comes while a form with files is being sent. Its `detail` has `loaded` and `total`: the bytes sent and the bytes to send.
+Since 4.1.0 the [`fetchit:progress`](/en/components/fetchit/frontend/events#fetchitprogress) event comes while a form with files is being sent. `loaded` holds the number of bytes sent, and `total` holds the number to send.
 
-- `loaded` and `total` count the whole form: the files, the other fields and the service data of the request.
+- The whole form counts: the files, the other fields and the service data of the request.
 - For a small form the event may come only once, at 100% right away.
 - A form with no file chosen does not get this event, so its bar never shows.
 - 100% means that the form is sent. The server is still preparing the answer.
@@ -108,7 +108,11 @@ Since 4.1.0 the [`fetchit:progress`](/en/components/fetchit/frontend/events#fetc
 
 Below are five ready variants, pick one. Unless it says otherwise, put the markup into the form before the submit button. The script and the styles are added once and work for all the forms of the page.
 
-Each variant removes the indicator on `fetchit:error`, `fetchit:success` and `fetchit:reset`. There is no need to show the text of the answer: FetchIt puts it into `[data-success]` or `[data-validation-error]` itself. If your code cancels `fetchit:after`, neither `fetchit:success` nor `fetchit:error` comes, and you have to remove the indicator yourself.
+The indicator goes away when the answer comes or when the form is reset. There is no need to show the text of the answer, FetchIt does that itself.
+
+::: warning If your code cancels `fetchit:after`
+After that neither `fetchit:success` nor `fetchit:error` comes. The examples below wait for these events, so you have to remove the indicator yourself.
+:::
 
 ### A progress element
 
@@ -457,7 +461,7 @@ After an error the chosen files stay in the field, and the visitor can send the 
 
 ### Timeout
 
-When the call has a [`&timeout`](/en/components/fetchit/snippets/fetchit#timeout-and-retries), the upload counts too: give it enough time.
+If the call has a [`&timeout`](/en/components/fetchit/snippets/fetchit#how-long-to-wait-for-the-answer) property, the upload counts towards that time too. Set it with room to spare.
 
 ## E-mail with attachments
 
@@ -499,11 +503,14 @@ PHP settings limit the size:
 - `post_max_size`: the largest size of the whole form with its files; it must be larger than the sum of the files;
 - `max_file_uploads`: how many files can be uploaded at once.
 
-Since 4.1.0 FetchIt checks the first two before sending, right after `fetchit:before`: each file against `upload_max_filesize` and all the data of the form against `post_max_size`. Over either, the form is not sent, and the visitor sees the `fetchit_err_too_large` message from the lexicon at once. FetchIt does not check the number of files.
+Since 4.1.0 FetchIt checks the first two limits itself, before sending. It compares each file with `upload_max_filesize` and all the data of the form with `post_max_size`. When something is larger, the form is not sent, and the visitor sees the `fetchit_err_too_large` message at once. FetchIt does not check the number of files.
 
-- The limits come from the page with the form, so PHP needs the same ones for the page and for `action.php`. After changing them, clear the page cache.
-- When a form over `post_max_size` still reaches the server, PHP drops it entirely. FetchIt answers with the same message and status 413, in the language of the `web` context.
-- The web server may have a limit of its own, such as `client_max_body_size` in nginx. FetchIt does not know it, and the visitor sees a general error. Keep it no lower than `post_max_size`.
-- Turn `display_errors` off on a live site: the PHP warning about a form that is too large breaks the answer, and the visitor sees a general error too.
+For the check to work correctly:
+
+- **The same limits.** FetchIt takes them from the page with the form. PHP therefore needs the same ones for the page and for `action.php`. After changing them, clear the page cache.
+- **The limit of the web server.** It may have one of its own, such as `client_max_body_size` in nginx. FetchIt does not know it, and the visitor sees a general error. Keep it no lower than `post_max_size`.
+- **PHP error output.** Turn `display_errors` off on a live site. Otherwise the PHP warning about a form that is too large breaks the answer, and the visitor sees a general error too.
+
+When a form that is too large still reaches the server, PHP drops it entirely. FetchIt answers with the same message and status 413, in the language of the `web` context.
 
 Keep the limits in `data-max-size` and `data-max-files` no higher than the server ones: the visitor then gets an exact message at the field instead of a general one.

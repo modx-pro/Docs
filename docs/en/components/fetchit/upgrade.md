@@ -23,32 +23,43 @@ The FetchIt snippet and plugin are replaced on upgrade, together with the defaul
 - The service fields of the [protection](/en/components/fetchit/protection) are added to the form. A script of your own instead of the bundled one has to send the token — see [Your own JavaScript instead of the bundled script](/en/components/fetchit/protection#your-own-javascript-instead).
 - The `fetchit.frontend.default.notifier` setting no longer loads Notyf; it shows the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications). Styles for `.notyf__toast` and calls to `new Notyf()` need to change, or load Notyf yourself.
 - `fetchit:error` also fires when a request fails: `detail.response` is then `null` and the cause is in `detail.error`.
-- The processing snippet gets only the submitted form in `fields`: `$_POST` and the files from `$_FILES`. No GET values and no cookies — it used to get `$_REQUEST`.
+- The processing snippet gets only the submitted form in `fields`: the fields of `$_POST` and the files of `$_FILES`. It used to get `$_REQUEST`, which also had GET values and cookies.
 - `fetchit:success` can be cancelled: `event.preventDefault()` keeps the fields filled.
 - A second submission while a request is running is ignored.
 - `method` and `data-fetchit` come last among the attributes of the form tag.
 
 ## From 4.0 to 4.1
 
-Snippet calls and chunks need no changes, and pages cached with FetchIt 4.0 keep working. What behaves differently:
+Snippet calls and chunks need no changes. Pages cached with FetchIt 4.0 keep working. The behaviour of the forms has changed.
 
-- After an answer with errors the focus goes to the first invalid field. The `&focusError=0` property turns this off, see [Accessibility of errors](/en/components/fetchit/selectors#accessibility-of-errors).
-- The form gets `data-fetchit-state` and `aria-busy`. When a framework draws a spinner on `[aria-busy="true"]`, it may cover the form: turn it off with `&ariaBusy=0`.
-- The [events](/en/components/fetchit/frontend/events) are dispatched on the form and bubble. Listeners on `document` work as before, but `event.target` is now usually the form. If code of yours passed events from `document` on to the form, remove it: a listener on the form would run twice, and passing on a bubbling event would loop forever.
-- A form with a file over `upload_max_filesize` is not sent, and the visitor sees the error at once. Such a file used to reach the snippet empty.
-- Forms with files are sent through `XMLHttpRequest`. Code that wraps `window.fetch` does not see them.
-- A FormIt error of a field that was not in the submitted data, such as an unticked required checkbox, is now shown. The visitor used to see a success message.
-- `fields` gets the name and value of the pressed button and, for a submission without JavaScript, the files.
-- A class that replaces the bundled one under the name `FetchIt` has to be assigned to `window.FetchIt`. On classes of your own with a `create()` method: [FetchIt.create()](/en/components/fetchit/frontend/class#fetchitcreateconfig).
-- The FetchIt plugin runs at priority `-10` on `OnWebPagePrerender`, before plugins that minify the page.
-- The rate limit counters start anew once.
-- If the policy of the site forbids inline styles (`style-src` without `'unsafe-inline'`), clear the page cache: on pages cached before the upgrade, visitors without JavaScript see the [trap field](/en/components/fetchit/frontend/class#content-security-policy).
+### What the visitor notices
 
-Chunks are not changed by the upgrade. If `data-error` is inside `<label>` in your forms, move it out.
+- **Focus on the error.** After an answer with errors the focus goes to the first invalid field. The `&focusError=0` property turns this off. More: [Accessibility of errors](/en/components/fetchit/selectors#accessibility-of-errors).
+- **A spinner.** While a form is being sent, it has the `aria-busy` attribute. If your CSS framework draws a spinner over the form because of it, set the `&ariaBusy=0` property.
+- **Large files.** A form with a file over `upload_max_filesize` is not sent, and the visitor sees the error at once. Such a file used to reach the snippet empty.
+- **FormIt errors.** An error of a field that was not in the submitted data is now shown too. An unticked required checkbox is such a case. The visitor used to see a success message.
+
+### JavaScript of your own
+
+- **Events.** They are dispatched on the form itself and [bubble](/en/components/fetchit/frontend/events). Listeners on `document` work as before, but `event.target` is now usually the form.
+- **Passing events on.** If your code passed events from `document` on to the form, remove it. A listener on the form would run twice, and passing on a bubbling event would loop forever.
+- **Files.** Forms with files are sent through `XMLHttpRequest`. Code that wraps `window.fetch` does not see them.
+- **A class of your own.** If it replaces the bundled one under the name `FetchIt`, assign it to `window.FetchIt`. The [FetchIt.create()](/en/components/fetchit/frontend/class#fetchitcreateconfig) section covers classes with a `create()` method.
+
+### The server
+
+- **Form fields.** `fields` gets the name and value of the pressed button. For a submission without JavaScript it also has the files.
+- **The order of plugins.** The FetchIt plugin runs on `OnWebPagePrerender` with priority `-10`. It runs before plugins that minify the page.
+- **The rate limit.** The counters start anew once.
+
+### What to correct
+
+- The upgrade does not change chunks. If `data-error` is inside `<label>` in your forms, move it out.
+- If the policy of the site forbids inline styles, clear the page cache. On pages from the old cache visitors without JavaScript see the [trap field](/en/components/fetchit/frontend/class#the-trap-field).
 
 ## After the upgrade
 
-- Check the pages with forms that are cached on the server or by a CDN: leave them out of the cache or turn on `fetchit.page_cache`, see [Full-page cache](/en/components/fetchit/protection#full-page-cache).
+- Check the pages with forms that are cached on the server or by a CDN. Leave them out of the cache or turn on the `fetchit.page_cache` setting. More: [Full-page cache](/en/components/fetchit/protection#full-page-cache).
 - On a development site set `fetchit.protection.min_time` and `fetchit.protection.rate_limit` to `0`, so the protection does not get in the way of tests.
 - If the site runs FormIt 5.2 or later with reCAPTCHA, turn the captcha on through [`fetchit.captcha`](/en/components/fetchit/protection#captcha) for FetchIt forms: FormIt's own AJAX mode is disabled in them.
 

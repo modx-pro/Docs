@@ -47,7 +47,7 @@ form[data-fetchit-state="sending"] [type="submit"]::after {
 Атрибут есть только у форм FetchIt, так что правило не заденет другие формы сайта. Цвет спиннера задаёт переменная `--spinner-color`: для светлой кнопки поставьте тёмный.
 
 ::: tip
-В FetchIt 4.0 этого атрибута нет. Там подойдёт селектор `form[data-fetchit] [type="submit"]:disabled`: на время запроса FetchIt отключает поля и кнопки формы.
+В FetchIt 4.0 этого атрибута нет. Зато на время запроса FetchIt отключает поля и кнопки формы. Подойдёт такой селектор: `form[data-fetchit] [type="submit"]:disabled`.
 
 Для формы с файлами вместо спиннера можно показать [полосу загрузки или процент на кнопке](/components/fetchit/examples/scenarios/files#hod-zagruzki).
 :::
@@ -88,7 +88,7 @@ document.addEventListener('fetchit:error', done)
 ```
 
 - `fetchit:error` приходит и тогда, когда запрос не дошёл до сервера, так что надпись вернётся в любом случае.
-- FetchIt сам ставит форме `aria-busy="true"` на время отправки: программы экранного доступа узнают, что форма занята. По нему же удобно стилизовать форму: `form[aria-busy="true"] { opacity: 0.7 }`.
+- На время отправки FetchIt сам ставит форме `aria-busy="true"`. По этому атрибуту программы экранного доступа узнают, что форма занята. Им же удобно стилизовать форму: `form[aria-busy="true"] { opacity: 0.7 }`.
 
 ## Почему не FetchIt.Message.before
 

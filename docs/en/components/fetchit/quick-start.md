@@ -107,9 +107,9 @@ For AJAX add `[data-success]` and `[data-validation-error]` blocks. Without them
 
 :::
 
-The errors come after `<label>`, not inside it, or a screen reader would read the error text twice.
+The errors come after `<label>`. Put inside it, the error text would be read twice by a screen reader.
 
-The snippet sets `data-fetchit`, `data-fetchit-config` and `method="post"` on the form itself, replacing any values of its own.
+The snippet itself sets `method="post"` and the `data-fetchit` and `data-fetchit-config` attributes on the form. If the tag already has them, their values are replaced.
 
 The default invalid field class is `is-invalid` (`fetchit.frontend.input.invalid.class`). Match it to your layout.
 
@@ -117,7 +117,7 @@ The default invalid field class is `is-invalid` (`fetchit.frontend.input.invalid
 
 While `fetchit.frontend.default.notifier` is off, no notifications are shown: you only get the blocks in the form and the field errors. Turn the setting on to show the answers with the [built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications), or wire your own library: [Notifications](/en/components/fetchit/examples/notifications/).
 
-After an answer with errors the focus goes to the [first invalid field](/en/components/fetchit/selectors#accessibility-of-errors). After success, fields clear unless you turn off `clearFieldsOnSuccess` (`1` by default).
+After an answer with errors the focus goes to the [first invalid field](/en/components/fetchit/selectors#accessibility-of-errors). After a success the fields are cleared. To keep them filled, set the `&clearFieldsOnSuccess=0` property.
 
 ## Spam protection
 
@@ -126,7 +126,7 @@ The form is closed to bots right away: a single-use token, a minimum fill time (
 What is worth knowing about it:
 
 - on a development site and in automated tests set `fetchit.protection.min_time` and `fetchit.protection.rate_limit` to `0`;
-- leave pages with forms out of a full-page cache on the server or in a CDN, or turn on [`fetchit.page_cache`](/en/components/fetchit/protection#full-page-cache);
+- leave pages with forms out of a full-page cache on the server or in a CDN. You can turn on the [`fetchit.page_cache`](/en/components/fetchit/protection#full-page-cache) setting instead;
 - if spam still gets through, turn on the proof of work or a captcha.
 
 In detail: [Spam protection](/en/components/fetchit/protection).
