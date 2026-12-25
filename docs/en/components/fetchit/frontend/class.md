@@ -156,9 +156,20 @@ When `fetchit.frontend.js.classname` or `fetchit.frontend.js` names a class or a
 
 - a file of your own that replaces `fetchit.js` has to start the forms itself.
 
+The trap field of the [protection](/en/components/fetchit/protection) stays hidden under a policy without `'unsafe-inline'` in `style-src` too. The browser then blocks the style that hides the field, so the `hidden` attribute hides it at first, and `fetchit.js` applies the blocked style itself when it starts the form.
+
 ::: warning
-The trap field of the [protection](/en/components/fetchit/protection) is hidden with a `style` attribute. When the policy forbids inline styles too (`style-src` without `'unsafe-inline'`), visitors will see the field: move it off the screen with CSS of your own. On the styles of the notifications: [Built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications).
+The `hidden` attribute has no effect when the styles of the site set `display` on every `div` in a form, as `form div { display: flex }` does. Under such a policy visitors then see the field until `fetchit.js` starts the form. Without JavaScript, or with a script of your own instead of `fetchit.js`, they see it all the time. A form with the field filled in is not processed, although the answer says it was a success. Add this rule to the styles of the site:
+
+```css
+[hidden] {
+  display: none !important;
+}
+```
+
 :::
+
+On the styles of the notifications under a strict policy: [Built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications).
 
 ## When the class is already there
 
