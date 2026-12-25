@@ -49,7 +49,7 @@ form[data-fetchit-state="sending"] [type="submit"]::after {
 ::: tip
 В FetchIt 4.0 этого атрибута нет. Там подойдёт селектор `form[data-fetchit] [type="submit"]:disabled`: на время запроса FetchIt отключает поля и кнопки формы.
 
-Для формы с файлами вместо спиннера можно показать [полосу загрузки](/components/fetchit/examples/scenarios/files#hod-zagruzki).
+Для формы с файлами вместо спиннера можно показать [полосу загрузки или процент на кнопке](/components/fetchit/examples/scenarios/files#hod-zagruzki).
 :::
 
 ## Текст на кнопке

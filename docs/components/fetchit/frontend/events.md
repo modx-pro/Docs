@@ -121,12 +121,12 @@ document.addEventListener('fetchit:retry', (e) => {
 
 ## fetchit:progress
 
-С версии 4.1.0. Приходит, пока отправляется форма, в которой есть хотя бы один файл. В `detail` ещё лежат `loaded` и `total`: сколько байт отправлено и сколько всего, вместе с остальными полями.
+С версии 4.1.0. Приходит, пока отправляется форма, в которой есть хотя бы один файл. Форма без файлов этого события не даёт. В `detail` ещё лежат `loaded` и `total`: сколько байт отправлено и сколько всего, вместе с остальными полями.
 
 ```js
 document.addEventListener('fetchit:progress', (e) => {
-  const { loaded, total } = e.detail
-  console.log(`${Math.round(loaded / total * 100)}%`)
+  const { form, loaded, total } = e.detail
+  form.querySelector('[data-status]').textContent = `Загружено ${Math.floor(loaded / total * 100)}%`
 })
 ```
 
@@ -134,7 +134,7 @@ document.addEventListener('fetchit:progress', (e) => {
 - Когда `loaded` дошёл до `total`, форма отправлена, но ответа ещё нет.
 - `loaded` вернётся назад, если форма уходит заново: при повторе или когда сервер попросил новый токен либо больше proof-of-work. Во втором случае `fetchit:retry` не приходит.
 
-`fetch()` не сообщает о ходе загрузки, поэтому формы с файлами FetchIt отправляет через `XMLHttpRequest`. Готовая полоса загрузки: [Загрузка файлов](/components/fetchit/examples/scenarios/files#hod-zagruzki).
+`fetch()` не сообщает о ходе загрузки, поэтому формы с файлами FetchIt отправляет через `XMLHttpRequest`. Готовые полосы загрузки, процент на кнопке и сброс после ответа: [Загрузка файлов](/components/fetchit/examples/scenarios/files#hod-zagruzki).
 
 ## fetchit:reset
 

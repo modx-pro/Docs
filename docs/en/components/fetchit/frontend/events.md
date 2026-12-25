@@ -121,12 +121,12 @@ Cancelling the event ends the retries, and the visitor sees the error of the las
 
 ## fetchit:progress
 
-Since 4.1.0. It comes while a form with at least one file is being sent. `detail` also has `loaded` and `total`: the bytes sent and the bytes to send, the other fields included.
+Since 4.1.0. It comes while a form with at least one file is being sent. A form without files does not get it. `detail` also has `loaded` and `total`: the bytes sent and the bytes to send, the other fields included.
 
 ```js
 document.addEventListener('fetchit:progress', (e) => {
-  const { loaded, total } = e.detail
-  console.log(`${Math.round(loaded / total * 100)}%`)
+  const { form, loaded, total } = e.detail
+  form.querySelector('[data-status]').textContent = `Uploaded ${Math.floor(loaded / total * 100)}%`
 })
 ```
 
@@ -134,7 +134,7 @@ document.addEventListener('fetchit:progress', (e) => {
 - When `loaded` reaches `total`, the form is sent but the answer is still to come.
 - `loaded` goes back when the form is sent from the start again: on a retry, or when the server asked for a new token or more proof of work. In the second case there is no `fetchit:retry`.
 
-`fetch()` does not report the upload, so FetchIt sends forms with files through `XMLHttpRequest`. A ready progress bar: [File uploads](/en/components/fetchit/examples/scenarios/files#upload-progress).
+`fetch()` does not report the upload, so FetchIt sends forms with files through `XMLHttpRequest`. Ready progress bars, the percentage on the button and the reset after the answer: [File uploads](/en/components/fetchit/examples/scenarios/files#upload-progress).
 
 ## fetchit:reset
 

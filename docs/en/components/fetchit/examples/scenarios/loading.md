@@ -49,7 +49,7 @@ Only FetchIt forms have the attribute, so the rule does not touch other forms of
 ::: tip
 FetchIt 4.0 does not have this attribute. There the selector `form[data-fetchit] [type="submit"]:disabled` does the job: FetchIt disables the fields and buttons of the form for the time of the request.
 
-For a form with files you can show a [progress bar](/en/components/fetchit/examples/scenarios/files#upload-progress) instead of a spinner.
+For a form with files you can show a [progress bar or the percentage on the button](/en/components/fetchit/examples/scenarios/files#upload-progress) instead of a spinner.
 :::
 
 ## Text on the button
