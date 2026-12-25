@@ -98,34 +98,364 @@ The type check compares the extensions from `accept`. If `accept` lists MIME typ
 
 ## Upload progress
 
-Since 4.1.0 the [`fetchit:progress`](/en/components/fetchit/frontend/events#fetchitprogress) event comes while a form with files is being sent. Add a bar to the form:
+Since 4.1.0 the [`fetchit:progress`](/en/components/fetchit/frontend/events#fetchitprogress) event comes while a form with files is being sent. Its `detail` has `loaded` and `total`: the bytes sent and the bytes to send.
+
+- `loaded` and `total` count the whole form: the files, the other fields and the service data of the request.
+- For a small form the event may come only once, at 100% right away.
+- A form with no file chosen does not get this event, so its bar never shows.
+- 100% means that the form is sent. The server is still preparing the answer.
+- On a [retry](/en/components/fetchit/snippets/fetchit#timeout-and-retries) the count starts over.
+
+Below are five ready variants, pick one. Unless it says otherwise, put the markup into the form before the submit button. The script and the styles are added once and work for all the forms of the page.
+
+Each variant removes the indicator on `fetchit:error`, `fetchit:success` and `fetchit:reset`. There is no need to show the text of the answer: FetchIt puts it into `[data-success]` or `[data-validation-error]` itself. If your code cancels `fetchit:after`, neither `fetchit:success` nor `fetchit:error` comes, and you have to remove the indicator yourself.
+
+### A progress element
+
+The shortest variant, with the standard element of the browser:
 
 ```html
-<progress data-upload value="0" aria-label="Upload" hidden></progress>
+<progress data-upload value="0" aria-label="File upload" hidden></progress>
 ```
 
 ```js
-document.addEventListener('fetchit:before', ({ detail: { form } }) => {
-  form.querySelector('[data-upload]')?.setAttribute('hidden', '')
-})
-
 document.addEventListener('fetchit:progress', ({ detail: { form, loaded, total } }) => {
   const bar = form.querySelector('[data-upload]')
   if (bar) {
-    bar.hidden = false
     bar.max = total
     bar.value = loaded
+    bar.hidden = false
+  }
+})
+
+const hideUpload = ({ detail: { form } }) => {
+  const bar = form.querySelector('[data-upload]')
+  if (bar) {
+    bar.hidden = true
+    bar.value = 0
+  }
+}
+
+document.addEventListener('fetchit:error', hideUpload)
+document.addEventListener('fetchit:success', hideUpload)
+document.addEventListener('fetchit:reset', hideUpload)
+```
+
+```css
+[data-upload] {
+  width: 100%;
+  accent-color: #1447e6;
+}
+
+[data-upload][hidden] {
+  display: none;
+}
+```
+
+The rule for `[hidden]` is needed when a CSS framework sets `display` on `progress` itself.
+
+### A bar with percentages
+
+The percentage is shown next to the bar, and a screen reader reads it only at 25, 50, 75 and 100%. Were every change announced, it would talk without a pause.
+
+Put the bar into the form and the line with `aria-live` after it. A common wrapper holds both:
+
+```html
+<div data-upload-wrap>
+  <form action="…" method="post" enctype="multipart/form-data">
+    <!-- fields of the form -->
+    <div class="upload" data-upload-percent hidden>
+      <progress value="0" max="100" aria-label="File upload"></progress>
+      <span aria-hidden="true">0%</span>
+    </div>
+    <button type="submit">Send</button>
+  </form>
+  <p class="upload-live" data-upload-live aria-live="polite"></p>
+</div>
+```
+
+```js
+document.addEventListener('fetchit:progress', ({ detail: { form, loaded, total } }) => {
+  const box = form.querySelector('[data-upload-percent]')
+  if (!box) {
+    return
+  }
+
+  const percent = Math.floor(loaded / total * 100)
+  box.querySelector('progress').value = percent
+  box.querySelector('span').textContent = `${percent}%`
+  box.hidden = false
+
+  const live = form.closest('[data-upload-wrap]')?.querySelector('[data-upload-live]')
+  const step = Math.floor(percent / 25) * 25
+  const text = step === 100 ? 'Files sent, waiting for the answer' : `Uploaded ${step}%`
+  if (live && step > 0 && live.textContent !== text) {
+    live.textContent = text
+  }
+})
+
+const hideUploadPercent = ({ detail: { form } }) => {
+  const box = form.querySelector('[data-upload-percent]')
+  if (box) {
+    box.hidden = true
+  }
+
+  const live = form.closest('[data-upload-wrap]')?.querySelector('[data-upload-live]')
+  if (live) {
+    live.textContent = ''
+  }
+}
+
+document.addEventListener('fetchit:error', hideUploadPercent)
+document.addEventListener('fetchit:success', hideUploadPercent)
+document.addEventListener('fetchit:reset', hideUploadPercent)
+```
+
+```css
+.upload:not([hidden]) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.upload progress {
+  flex: 1;
+}
+
+.upload span {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.upload-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+```
+
+The line with `aria-live` is outside the form for a reason. While the form is being sent it has [`aria-busy="true"`](/en/components/fetchit/selectors#data-fetchit-state-and-aria-busy), and a screen reader may hold back everything that changes inside until the upload ends.
+
+### Your own bar on a div
+
+You can style this bar any way you like. The CSS variable `--upload` sets its width, and `aria-valuenow` holds the percentage for screen readers:
+
+```html
+<div class="upload-bar" data-upload-bar role="progressbar"
+  aria-label="File upload" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
+```
+
+```js
+const setUploadBar = (form, percent) => {
+  const bar = form.querySelector('[data-upload-bar]')
+  if (bar) {
+    bar.hidden = percent === null
+    bar.setAttribute('aria-valuenow', percent ?? 0)
+    bar.style.setProperty('--upload', `${percent ?? 0}%`)
+  }
+}
+
+document.addEventListener('fetchit:progress', ({ detail: { form, loaded, total } }) => {
+  setUploadBar(form, Math.floor(loaded / total * 100))
+})
+
+const hideUploadBar = ({ detail: { form } }) => setUploadBar(form, null)
+
+document.addEventListener('fetchit:error', hideUploadBar)
+document.addEventListener('fetchit:success', hideUploadBar)
+document.addEventListener('fetchit:reset', hideUploadBar)
+```
+
+```css
+.upload-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #d5dbe2;
+}
+
+.upload-bar[hidden] {
+  display: none;
+}
+
+.upload-bar::before {
+  content: '';
+  display: block;
+  width: var(--upload, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: #1447e6;
+  transition: width 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-bar::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .upload-bar {
+    border: 1px solid;
+  }
+
+  .upload-bar::before {
+    background: Highlight;
+  }
+}
+```
+
+### The percentage on the button
+
+The button itself is the bar: it fills with colour and shows the percentage. There is no need to disable it: FetchIt turns off all the fields and buttons of the form while it is being sent and turns them back on after the answer.
+
+Add the attribute to the submit button:
+
+```html
+<button type="submit" class="upload-button" data-upload-button>Send</button>
+```
+
+```js
+document.addEventListener('fetchit:progress', ({ detail: { form, loaded, total } }) => {
+  const button = form.querySelector('[data-upload-button]')
+  if (!button) {
+    return
+  }
+
+  const percent = Math.floor(loaded / total * 100)
+  button.dataset.uploadLabel ??= button.textContent
+  button.textContent = percent < 100 ? `Uploading ${percent}%` : 'Waiting for the answer…'
+  button.style.setProperty('--upload', `${percent}%`)
+})
+
+const resetUploadButton = ({ detail: { form } }) => {
+  const button = form.querySelector('[data-upload-button]')
+  if (button?.dataset.uploadLabel !== undefined) {
+    button.textContent = button.dataset.uploadLabel
+    button.style.removeProperty('--upload')
+    delete button.dataset.uploadLabel
+  }
+}
+
+document.addEventListener('fetchit:error', resetUploadButton)
+document.addEventListener('fetchit:success', resetUploadButton)
+document.addEventListener('fetchit:reset', resetUploadButton)
+```
+
+```css
+.upload-button {
+  min-width: 16em;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #1447e6 var(--upload, 100%), #4a5f9e 0);
+  color: #fff;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.upload-button:disabled {
+  cursor: progress;
+}
+```
+
+- Do not set `disabled` on the button yourself. What was disabled before the submission, FetchIt does not turn back on after the answer.
+- The script replaces all the text of the button, so an icon inside it is lost.
+- Do not combine this variant with the [button text](/en/components/fetchit/examples/scenarios/loading#text-on-the-button): both change the same label.
+
+### The outcome of the upload
+
+Here the bar does not go away at once but shows how it ended:
+
+| What happened | What is shown |
+| --- | --- |
+| the form was accepted | a full green bar and "Files uploaded" |
+| the connection dropped or the time ran out | a red bar where it stopped |
+| the server refused the form | no bar, only the field errors and the message of FetchIt |
+| the form was reset or sent again | no bar until a new upload starts |
+
+```html
+<div class="upload-result" data-upload-result hidden>
+  <progress value="0" max="100" aria-label="File upload"></progress>
+  <span></span>
+</div>
+```
+
+```js
+const showUploadResult = (form, state, text, percent) => {
+  const box = form.querySelector('[data-upload-result]')
+  if (box) {
+    box.dataset.uploadResult = state
+    box.querySelector('span').textContent = text
+    box.querySelector('progress').value = percent
+    box.hidden = false
+  }
+}
+
+const hideUploadResult = ({ detail: { form } }) => {
+  const box = form.querySelector('[data-upload-result]')
+  if (box) {
+    box.hidden = true
+  }
+}
+
+document.addEventListener('fetchit:before', hideUploadResult)
+document.addEventListener('fetchit:reset', hideUploadResult)
+
+document.addEventListener('fetchit:progress', ({ detail: { form, loaded, total } }) => {
+  const percent = Math.floor(loaded / total * 100)
+  const text = percent < 100 ? `Uploading ${percent}%` : 'Files sent, waiting for the answer'
+  showUploadResult(form, 'loading', text, percent)
+})
+
+document.addEventListener('fetchit:error', (e) => {
+  const { form, response } = e.detail
+  const box = form.querySelector('[data-upload-result]')
+  if (response === null && box && !box.hidden) {
+    const percent = box.querySelector('progress').value
+    showUploadResult(form, 'error', `Stopped at ${percent}%`, percent)
+  } else {
+    hideUploadResult(e)
+  }
+})
+
+document.addEventListener('fetchit:success', ({ detail: { form } }) => {
+  const box = form.querySelector('[data-upload-result]')
+  if (box && !box.hidden) {
+    // After this event FetchIt resets the form, so show the outcome once that is done
+    setTimeout(() => showUploadResult(form, 'success', 'Files uploaded', 100))
   }
 })
 ```
 
 ```css
-form:not([data-fetchit-state="sending"]) [data-upload] {
-  display: none;
+.upload-result:not([hidden]) {
+  display: grid;
+  gap: 4px;
+}
+
+.upload-result progress {
+  width: 100%;
+  accent-color: #1447e6;
+}
+
+.upload-result[data-upload-result="success"] progress {
+  accent-color: #16803c;
+}
+
+.upload-result[data-upload-result="error"] progress {
+  accent-color: #c81e1e;
 }
 ```
 
-The style hides the bar by [`data-fetchit-state`](/en/components/fetchit/selectors#data-fetchit-state-and-aria-busy), so with the `&formState=0` property it never shows. When the bar is full, the form is sent but the server is still preparing the answer.
+After an error the chosen files stay in the field, and the visitor can send the form again. After a success FetchIt clears the fields unless the `&clearFieldsOnSuccess` property is off.
+
+### Timeout
 
 When the call has a [`&timeout`](/en/components/fetchit/snippets/fetchit#timeout-and-retries), the upload counts too: give it enough time.
 
