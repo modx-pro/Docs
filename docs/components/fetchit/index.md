@@ -123,11 +123,25 @@ items:
 
 # FetchIt
 
-![Три слоя друг над другом: сверху шаблон с полями формы и кнопкой, под ним FetchIt, в основании FormIt](/components/fetchit/images/layers-ru.svg)
-
-Шаблон и FormIt остаются как есть, а за отправку между ними отвечает FetchIt.
-
 Компонент для MODX Revolution 2 и 3: отправка HTML-форм через Fetch API без перезагрузки страницы, с защитой от спама из коробки. По умолчанию формы обрабатывает [FormIt](https://github.com/Sterc/FormIt), но можно подставить свой сниппет.
+
+<!-- markdownlint-disable MD033 -->
+<div class="hero">
+<div class="hero-body">
+<div class="hero-text">
+<p class="hero-title">Формы на&nbsp;MODX <em>без&nbsp;перезагрузки</em> и&nbsp;с&nbsp;защитой от&nbsp;спама</p>
+<p class="hero-lead">Вёрстка и&nbsp;FormIt остаются прежними, а&nbsp;за&nbsp;отправку отвечает FetchIt.</p>
+<ul>
+<li>MODX&nbsp;2.8 и&nbsp;3</li>
+<li>Работает с&nbsp;FormIt</li>
+<li>4&nbsp;проверки от&nbsp;спама сразу</li>
+<li>Бесплатно, GPL-2.0</li>
+</ul>
+</div>
+<img class="logo" src="/components/fetchit/images/layers-ru.svg" alt="Три слоя: сверху шаблон, под ним FetchIt, в основании FormIt" width="640" height="592">
+</div>
+</div>
+<!-- markdownlint-enable MD033 -->
 
 ## Зачем
 
@@ -178,3 +192,116 @@ FormIt ставится вместе с FetchIt, если его на сайте
 - PHP 7.4 и новее.
 - FormIt, если формы обрабатывает он.
 - pdoTools, если чанки форм на Fenom или в файлах.
+
+<!-- markdownlint-disable-next-line MD033 -->
+<style scoped>
+.hero {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 24px 0;
+  border: 1px solid #2a313b;
+  border-radius: 20px;
+  background: radial-gradient(ellipse 75% 100% at 50% 100%, rgb(0 166 244 / .4), rgb(20 70 200 / .22) 45%, transparent) #07090c;
+  color: #f3f5f7;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / 48px 48px,
+    linear-gradient(90deg, rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / 48px 48px;
+  -webkit-mask: radial-gradient(ellipse 70% 90% at 60% 75%, #000, transparent);
+  mask: radial-gradient(ellipse 70% 90% at 60% 75%, #000, transparent);
+}
+
+.hero-body {
+  display: grid;
+  gap: 16px;
+  padding: 24px 20px 12px;
+}
+
+.hero p {
+  margin: 0;
+}
+
+.hero .hero-title {
+  font-size: clamp(18px, 6.6cqi, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+
+.hero em {
+  display: block;
+  color: #5cc8fa;
+  font-style: normal;
+}
+
+.hero .hero-lead {
+  margin-top: 12px;
+  color: #a3acb9;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.hero ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  color: #a3acb9;
+  font-size: 13px;
+  line-height: 20px;
+  list-style: none;
+}
+
+.hero li {
+  position: relative;
+  margin: 0;
+  padding-left: 13px;
+}
+
+.hero li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00a6f4;
+}
+
+.hero img {
+  width: min(100%, 300px);
+  margin: 0 auto;
+}
+
+@container (min-width: 560px) {
+  .hero-body {
+    grid-template-columns: 56% 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 8px 32px;
+  }
+
+  .hero-text {
+    padding-block: 20px;
+  }
+
+  .hero .hero-title {
+    font-size: clamp(24px, 4.1cqi, 34px);
+  }
+
+  .hero img {
+    width: 100%;
+  }
+}
+</style>
