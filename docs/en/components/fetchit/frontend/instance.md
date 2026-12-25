@@ -1,6 +1,6 @@
 ---
 title: FetchIt instance
-description: "Instance methods: field errors, form messages, disable/enable"
+description: "Instance methods: field errors, form messages, disable/enable, navigate, destroy"
 ---
 
 # FetchIt instance
@@ -14,7 +14,7 @@ Properties:
 | Property | Description |
 | --- | --- |
 | `form` | `HTMLFormElement` |
-| `config` | Config from `FetchIt.create()`: `actionUrl`, `pageId`, classes, `clearFieldsOnSuccess`, protection. Shared by the forms of one snippet call |
+| `config` | The config of the form from its `data-fetchit-config` attribute: `actionUrl`, `pageId`, classes, `clearFieldsOnSuccess`, `timeout`, `retries`, protection |
 | `formData` | The data of the submission in progress or of the last one; `undefined` before the first |
 | `fields` | The `input`, `select` and `textarea` elements of the form |
 | `elements` | All elements of the form |
@@ -39,7 +39,7 @@ const { fields, errors, customErrors } = fetchit.clearError('password')
 
 ## setError(name, message)
 
-Marks a field invalid: classes, `aria-invalid`, text in `[data-error]`. The message goes through `sanitizeHTML`. An empty/whitespace string is ignored.
+Marks a field invalid: classes, `aria-invalid`, text in `[data-error]` and, since 4.1.0, a link to it in `aria-describedby`. The method does not move the focus. The message goes through `sanitizeHTML`. An empty/whitespace string is ignored.
 
 ```js
 document.addEventListener('fetchit:before', (e) => {
@@ -83,4 +83,33 @@ Elements `[data-error="name"]` and `[data-error="name[]"]`.
 
 ## getCustomErrors(name)
 
-Elements `[data-custom="name"]`.
+Elements `[data-custom="name"]` and `[data-custom="name[]"]`.
+
+## navigate(url)
+
+Since 4.1.0. Goes to the page of a successful answer; FetchIt calls the method after `fetchit:success`. It takes only `http:` and `https:` addresses and resolves relative ones against the page. It returns `true` when the page is being left and `false` when the visitor stays on it.
+
+While the page is being left, the form stays disabled. When the address gives a file to download, the page does not change, and the method has to be overridden to return `false`:
+
+```js
+const fetchit = FetchIt.instances.get(form)
+const navigate = fetchit.navigate.bind(fetchit)
+
+fetchit.navigate = (url) => {
+  if (!url.includes('/download/')) {
+    return navigate(url)
+  }
+
+  const frame = document.createElement('iframe')
+  frame.hidden = true
+  frame.src = url
+  document.body.append(frame)
+  return false
+}
+```
+
+A router of your own is plugged in the same way.
+
+## destroy()
+
+Since 4.1.0. Detaches FetchIt from the form: takes it out of `FetchIt.instances` and `FetchIt.forms`, removes the listeners, stops the proof of work and removes the captcha widget. The script calls the method itself for a form taken off the page. A form put back on the page gets a new instance.

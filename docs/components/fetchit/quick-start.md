@@ -56,14 +56,14 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
   <label>
     Ваше имя
     <input type="text" name="name" value="[[+fi.name]]">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
 
   <label>
     E-mail
     <input type="email" name="email" value="[[+fi.email]]">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
 
   <button type="submit">Отправить</button>
 
@@ -83,14 +83,14 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
   <label>
     Ваше имя
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}">
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
 
   <label>
     E-mail
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}">
-    <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
   </label>
+  <span data-error="email">{$_modx->getPlaceholder('fi.error.email')}</span>
 
   <button type="submit">Отправить</button>
 
@@ -107,7 +107,9 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
 
 :::
 
-Сниппет сам ставит форме `data-fetchit` и `method="post"`, заменяя свои значения этих атрибутов.
+Ошибки стоят после `<label>`, а не внутри него: иначе программа экранного доступа прочитает текст ошибки дважды.
+
+Сниппет сам ставит форме `data-fetchit`, `data-fetchit-config` и `method="post"`, заменяя свои значения этих атрибутов.
 
 Класс невалидного поля по умолчанию: `is-invalid` (настройка `fetchit.frontend.input.invalid.class`). Подстройте под свою вёрстку.
 
@@ -115,7 +117,7 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
 
 Пока `fetchit.frontend.default.notifier` выключен, уведомления не показываются: видны только блоки в форме и ошибки полей. Включите настройку, чтобы показывать ответы [встроенными уведомлениями](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya), или подключите свою библиотеку: [Всплывающие сообщения](/components/fetchit/examples/notifications/).
 
-После успеха поля очищаются, если `clearFieldsOnSuccess` не отключён (`1` по умолчанию).
+После ответа с ошибками фокус переходит на [первое поле с ошибкой](/components/fetchit/selectors#dostupnost-oshibok). После успеха поля очищаются, если `clearFieldsOnSuccess` не отключён (`1` по умолчанию).
 
 ## Защита от спама
 
@@ -124,7 +126,7 @@ description: Первый вызов FetchIt с FormIt, чанком формы 
 Что об этом стоит знать:
 
 - на сайте для разработки и в автотестах поставьте `fetchit.protection.min_time` и `fetchit.protection.rate_limit` в `0`;
-- страницы с формами лучше исключить из кеша всей страницы на стороне сервера или CDN;
+- страницы с формами исключите из кеша всей страницы на стороне сервера или CDN либо включите [`fetchit.page_cache`](/components/fetchit/protection#kesh-vsey-stranicy);
 - если спам всё равно проходит, включите proof-of-work или капчу.
 
 Подробно: [Защита от спама](/components/fetchit/protection).

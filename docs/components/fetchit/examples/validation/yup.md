@@ -19,12 +19,12 @@ description: "Клиентская валидация FetchIt через yup и 
 <form action="[[~[[*id]]]]" method="post" novalidate>
   <label> Имя
     <input type="text" name="name" value="[[+fi.name]]" />
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label> Возраст
     <input type="text" name="age" value="[[+fi.age]]" />
-    <span data-error="age">[[+fi.error.age]]</span>
   </label>
+  <span data-error="age">[[+fi.error.age]]</span>
   <div role="alert" data-success style="display: none;"></div>
   <div role="alert" data-validation-error style="display: none;"></div>
   <button type="submit">Отправить</button>
@@ -35,12 +35,12 @@ description: "Клиентская валидация FetchIt через yup и 
 <form action="{$_modx->resource.id | url}" method="post" novalidate>
   <label> Имя
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}" />
-    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   </label>
+  <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
   <label> Возраст
     <input type="text" name="age" value="{$_modx->getPlaceholder('fi.age')}" />
-    <span data-error="age">{$_modx->getPlaceholder('fi.error.age')}</span>
   </label>
+  <span data-error="age">{$_modx->getPlaceholder('fi.error.age')}</span>
   <div role="alert" data-success style="display: none;"></div>
   <div role="alert" data-validation-error style="display: none;"></div>
   <button type="submit">Отправить</button>

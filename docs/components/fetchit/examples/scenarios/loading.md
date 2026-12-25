@@ -9,16 +9,16 @@ description: Спиннер на кнопке и текст «Отправляе
 
 ## Только CSS
 
-На время запроса FetchIt ставит атрибут `disabled` всем полям и кнопкам формы. Этого достаточно для спиннера без единой строки JavaScript:
+С версии 4.1.0 на время отправки у формы стоит атрибут [`data-fetchit-state="sending"`](/components/fetchit/selectors#data-fetchit-state-i-aria-busy). Этого достаточно для спиннера без единой строки JavaScript:
 
 ```css
-form[data-fetchit] [type="submit"]:disabled {
+form[data-fetchit-state="sending"] [type="submit"] {
   position: relative;
   color: transparent;
   cursor: progress;
 }
 
-form[data-fetchit] [type="submit"]:disabled::after {
+form[data-fetchit-state="sending"] [type="submit"]::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -38,16 +38,18 @@ form[data-fetchit] [type="submit"]:disabled::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  form[data-fetchit] [type="submit"]:disabled::after {
+  form[data-fetchit-state="sending"] [type="submit"]::after {
     animation-duration: 2s;
   }
 }
 ```
 
-Атрибут `data-fetchit` сниппет добавляет каждой своей форме, так что правило не заденет другие формы сайта. Цвет спиннера задаёт переменная `--spinner-color` — для светлой кнопки поставьте тёмный.
+Атрибут есть только у форм FetchIt, так что правило не заденет другие формы сайта. Цвет спиннера задаёт переменная `--spinner-color`: для светлой кнопки поставьте тёмный.
 
 ::: tip
-Если кнопка отключена в разметке, например до согласия с условиями, спиннер будет крутиться и на ней. Для такой кнопки подойдёт вариант ниже: он зависит не от `disabled`, а от событий.
+В FetchIt 4.0 этого атрибута нет. Там подойдёт селектор `form[data-fetchit] [type="submit"]:disabled`: на время запроса FetchIt отключает поля и кнопки формы.
+
+Для формы с файлами вместо спиннера можно показать [полосу загрузки](/components/fetchit/examples/scenarios/files#hod-zagruzki).
 :::
 
 ## Текст на кнопке
@@ -65,7 +67,6 @@ document.addEventListener('fetchit:before', (e) => {
   }
 
   const { form } = e.detail
-  form.setAttribute('aria-busy', 'true')
 
   const button = form.querySelector('[type="submit"][data-loading]')
   if (button) {
@@ -75,8 +76,6 @@ document.addEventListener('fetchit:before', (e) => {
 })
 
 const done = ({ detail: { form } }) => {
-  form.removeAttribute('aria-busy')
-
   const button = form.querySelector('[type="submit"][data-text]')
   if (button) {
     button.textContent = button.dataset.text
@@ -89,7 +88,7 @@ document.addEventListener('fetchit:error', done)
 ```
 
 - `fetchit:error` приходит и тогда, когда запрос не дошёл до сервера, так что надпись вернётся в любом случае.
-- `aria-busy` сообщает программам экранного доступа, что форма занята. По нему же удобно стилизовать форму: `form[aria-busy="true"] { opacity: 0.7 }`.
+- FetchIt сам ставит форме `aria-busy="true"` на время отправки: программы экранного доступа узнают, что форма занята. По нему же удобно стилизовать форму: `form[aria-busy="true"] { opacity: 0.7 }`.
 
 ## Почему не FetchIt.Message.before
 

@@ -113,3 +113,5 @@ FormIt hooks run in order and only after a successful validation, so requests wi
 ::: tip
 If the site server is on a network where `api.telegram.org` is unreachable, the request waits until the 10-second timeout, and all that time the visitor sees the form being sent. Check the access from the server in advance, for example with `curl https://api.telegram.org`.
 :::
+
+To send submissions of all forms to the chat without adding the hook to every call, move this code to a plugin on the [`OnFetchItAfterProcess`](/en/components/fetchit/protection#after-the-processing) event, new in 4.1.0.

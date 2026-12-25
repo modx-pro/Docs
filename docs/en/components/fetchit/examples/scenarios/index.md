@@ -13,7 +13,7 @@ Solutions for tasks that come up on almost every site. The code can be taken as 
 - [Thank-you instead of the form](/en/components/fetchit/examples/scenarios/thank-you) — a "Thank you" block in place of the sent form
 - [Redirect to another page](/en/components/fetchit/examples/scenarios/redirect) — a redirect after a success
 - [Phone mask](/en/components/fetchit/examples/scenarios/phone-mask) — entering a number by a pattern
-- [File uploads](/en/components/fetchit/examples/scenarios/files) — checking the size and type before sending
+- [File uploads](/en/components/fetchit/examples/scenarios/files) — checking the size and type before sending, a progress bar
 - [Several forms on a page](/en/components/fetchit/examples/scenarios/multiple-forms) — different behaviour for different forms
 
 ## Analytics and integrations

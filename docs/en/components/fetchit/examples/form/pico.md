@@ -40,14 +40,14 @@ Set `action` to the page URL.
     Name
     <input type="text" name="name"> // [!code --]
     <input type="text" name="name" value="[[+fi.name]]"> // [!code ++]
-    <small data-error="name">[[+fi.error.name]]</small> // [!code ++]
   </label>
+  <small data-error="name">[[+fi.error.name]]</small> // [!code ++]
   <label>
     Email
     <input type="email" name="email"> // [!code --]
     <input type="email" name="email" value="[[+fi.email]]"> // [!code ++]
-    <small data-error="email">[[+fi.error.email]]</small> // [!code ++]
   </label>
+  <small data-error="email">[[+fi.error.email]]</small> // [!code ++]
   <div role="alert" data-success style="display: none;"></div> // [!code ++]
   <div role="alert" data-validation-error style="display: none;"></div> // [!code ++]
   <button type="submit">Submit</button>
@@ -61,18 +61,22 @@ Set `action` to the page URL.
     Name
     <input type="text" name="name"> // [!code --]
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}"> // [!code ++]
-    <small data-error="name">{$_modx->getPlaceholder('fi.error.name')}</small> // [!code ++]
   </label>
+  <small data-error="name">{$_modx->getPlaceholder('fi.error.name')}</small> // [!code ++]
   <label>
     Email
     <input type="email" name="email"> // [!code --]
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}"> // [!code ++]
-    <small data-error="email">{$_modx->getPlaceholder('fi.error.email')}</small> // [!code ++]
   </label>
+  <small data-error="email">{$_modx->getPlaceholder('fi.error.email')}</small> // [!code ++]
   <div role="alert" data-success style="display: none;"></div> // [!code ++]
   <div role="alert" data-validation-error style="display: none;"></div> // [!code ++]
   <button type="submit">Submit</button>
 </form>
 ```
 
+:::
+
+::: tip
+Pico 1 and 2.0 draw a spinner on any element with `aria-busy="true"`, and since 4.1.0 FetchIt puts that attribute on the form while it is sent. If you do not want a spinner over the whole form, add `&ariaBusy=0` to the snippet call. Pico 2.1 leaves forms out of this rule.
 :::

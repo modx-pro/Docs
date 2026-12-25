@@ -1,6 +1,6 @@
 ---
 title: Класс FetchIt
-description: "Статические свойства и методы FetchIt: forms, instances, Message, create, createNotifier, sanitizeHTML"
+description: "Статические свойства и методы FetchIt: forms, instances, Message, observe, init, create, createNotifier, sanitizeHTML и строгий Content-Security-Policy"
 ---
 
 # Класс FetchIt
@@ -13,7 +13,7 @@ description: "Статические свойства и методы FetchIt: f
 
 - Тип: `HTMLFormElement[]`
 
-Все формы, для которых создан экземпляр.
+Все формы, для которых создан экземпляр. Форма, убранная со страницы, из списка уходит.
 
 ## FetchIt.instances
 
@@ -60,7 +60,7 @@ FetchIt.Message = {
 
 `FetchIt` появляется, когда отработал отложенный `fetchit.js`, поэтому `FetchIt.Message` задавайте из отложенного скрипта, подключённого после него, или по `DOMContentLoaded`.
 
-Если включена настройка `fetchit.frontend.default.notifier`, а `Message` не задан, при первом `create()` подставятся [встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya). Если в вашем `Message` нет ни `success`, ни `error`, они добавятся к нему — при условии, что `Message` задан до первого `create()`, то есть до `DOMContentLoaded`: в отложенном скрипте, а не в своём обработчике `DOMContentLoaded`.
+Если включена настройка `fetchit.frontend.default.notifier`, а `Message` не задан, при запуске форм подставятся [встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya). Если в вашем `Message` нет ни `success`, ни `error`, они добавятся к нему — при условии, что `Message` задан до `DOMContentLoaded`: в отложенном скрипте, а не в своём обработчике `DOMContentLoaded`.
 
 Готовые примеры: [уведомления](/components/fetchit/examples/notifications/).
 
@@ -77,15 +77,39 @@ FetchIt.Message = FetchIt.createNotifier({ closeLabel: 'Закрыть', duratio
 | `closeLabel` | `Close` | Подпись кнопки закрытия |
 | `duration` | `6000` | Сколько миллисекунд держится уведомление; `0` — пока не закроют |
 
+## FetchIt.observe(options)
+
+С версии 4.1.0. Запускает формы страницы и следит за ней: вставленные позже формы получают экземпляр, у убранных вызывается [`destroy()`](/components/fetchit/frontend/instance#destroy). Скрипт вызывает метод сам по `DOMContentLoaded`, повторный вызов только применяет параметры:
+
+| Параметр | Описание |
+| --- | --- |
+| `defaultNotifier` | Показывать ответы встроенными уведомлениями |
+| `notifierCloseLabel` | Подпись кнопки закрытия уведомления |
+
+Форма с испорченным конфигом или та, что не смогла запуститься, отправляется обычным способом, а причина пишется в консоль. На остальные формы это не влияет.
+
+## FetchIt.init(root)
+
+С версии 4.1.0. Сразу запускает формы внутри `root` (по умолчанию `document`), включая сам `root`. Нужен, если экземпляр понадобился сразу после вставки формы: [Формы, загруженные позже](/components/fetchit/snippets/fetchit#formy-zagruzhennye-pozzhe).
+
+```js
+container.append(form)
+FetchIt.init(form)
+FetchIt.instances.get(form).setError('email', 'Проверьте адрес')
+```
+
 ## FetchIt.create(config)
 
-Фабрика экземпляров. Inline-скрипт сниппета вызывает её для каждого набора форм на странице. Вручную нужно редко.
+Создаёт экземпляры для форм с ключом `config.action`, а затем вызывает `observe()`. Если ни одна форма не подошла, в консоли будет предупреждение.
 
-Если ни одна форма под конфиг не подошла, в консоли будет предупреждение.
+В FetchIt 4.0 этим методом запускались все формы. С версии 4.1.0 его вызывают страницы, которые попали в кеш ещё с FetchIt 4.0. Ещё он нужен своему классу из `fetchit.frontend.js.classname`:
+
+- класс со своим `create()` получает по одному вызову `create(config)` на каждый ключ формы, как в 4.0, а затем `observe()`;
+- свой скрипт без `observe()` получает только вызовы `create()`, для форм, которые есть на странице при загрузке.
 
 ## FetchIt.events
 
-Имена событий (`before`, `success`, …). Удобно при наследовании.
+Имена событий (`before`, `success`, `retry`, `progress` и остальные). Удобно при наследовании.
 
 ## FetchIt.notify(hook, message)
 
@@ -110,6 +134,31 @@ FetchIt.Message = FetchIt.createNotifier({ closeLabel: 'Закрыть', duratio
 ## FetchIt.defaultRequestErrorMessage
 
 Запасной текст на случай, когда форма не отправилась (сеть недоступна, ответ пришёл не от FetchIt), а в конфиге формы сообщения нет — например, страница попала в кеш ещё до обновления компонента. Обычно посетитель видит `fetchit_err_request` из лексикона.
+
+## Content-Security-Policy
+
+С версии 4.1.0 формы работают и при политике без `'unsafe-inline'` в `script-src`. FetchIt не добавляет на страницу встроенный код: параметры лежат в `<meta name="fetchit">`, а `fetchit.js` запускает формы сам. Политика должна разрешать:
+
+- файл скрипта: по адресу (`'self'`) или по `nonce`, который на тег ставит сайт. Свой `nonce` FetchIt не добавляет;
+- с [капчей](/components/fetchit/protection#kapcha) ещё и то, что нужно её сервису.
+
+Если в настройках `fetchit.frontend.js.classname` или `fetchit.frontend.js` указаны свой класс или свой файл, на странице остаётся встроенный скрипт, который запускает формы. Когда политика его блокирует:
+
+- свой класс запустит штатный `fetchit.js`, но класс должен быть свойством `window`:
+
+  ```js
+  class Forms extends FetchIt {
+    // …
+  }
+
+  window.Forms = Forms
+  ```
+
+- свой файл, который заменяет `fetchit.js`, должен запустить формы сам.
+
+::: warning
+Поле-ловушка [защиты](/components/fetchit/protection) скрыто атрибутом `style`. Если политика запрещает и встроенные стили (`style-src` без `'unsafe-inline'`), поле станет видно посетителям: спрячьте его своим CSS за пределы экрана. О стилях уведомлений: [Встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya).
+:::
 
 ## Когда класс уже есть
 

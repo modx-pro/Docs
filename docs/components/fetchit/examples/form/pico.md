@@ -40,14 +40,14 @@ description: "FetchIt и Pico.css: aria-invalid, data-error и сообщени�
     Name
     <input type="text" name="name"> // [!code --]
     <input type="text" name="name" value="[[+fi.name]]"> // [!code ++]
-    <small data-error="name">[[+fi.error.name]]</small> // [!code ++]
   </label>
+  <small data-error="name">[[+fi.error.name]]</small> // [!code ++]
   <label>
     Email
     <input type="email" name="email"> // [!code --]
     <input type="email" name="email" value="[[+fi.email]]"> // [!code ++]
-    <small data-error="email">[[+fi.error.email]]</small> // [!code ++]
   </label>
+  <small data-error="email">[[+fi.error.email]]</small> // [!code ++]
   <div role="alert" data-success style="display: none;"></div> // [!code ++]
   <div role="alert" data-validation-error style="display: none;"></div> // [!code ++]
   <button type="submit">Submit</button>
@@ -61,18 +61,22 @@ description: "FetchIt и Pico.css: aria-invalid, data-error и сообщени�
     Name
     <input type="text" name="name"> // [!code --]
     <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}"> // [!code ++]
-    <small data-error="name">{$_modx->getPlaceholder('fi.error.name')}</small> // [!code ++]
   </label>
+  <small data-error="name">{$_modx->getPlaceholder('fi.error.name')}</small> // [!code ++]
   <label>
     Email
     <input type="email" name="email"> // [!code --]
     <input type="email" name="email" value="{$_modx->getPlaceholder('fi.email')}"> // [!code ++]
-    <small data-error="email">{$_modx->getPlaceholder('fi.error.email')}</small> // [!code ++]
   </label>
+  <small data-error="email">{$_modx->getPlaceholder('fi.error.email')}</small> // [!code ++]
   <div role="alert" data-success style="display: none;"></div> // [!code ++]
   <div role="alert" data-validation-error style="display: none;"></div> // [!code ++]
   <button type="submit">Submit</button>
 </form>
 ```
 
+:::
+
+::: tip
+Pico 1 и 2.0 рисуют спиннер на любом элементе с `aria-busy="true"`, а FetchIt с версии 4.1.0 ставит этот атрибут форме на время отправки. Если спиннер поверх всей формы не нужен, добавьте в вызов сниппета `&ariaBusy=0`. В Pico 2.1 формы исключены из этого правила.
 :::

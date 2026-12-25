@@ -1,6 +1,6 @@
 ---
 title: Селекторы
-description: data-fetchit, data-error, data-custom, data-success и data-validation-error
+description: data-fetchit, data-fetchit-state, data-error, data-custom, data-success, data-validation-error и доступность ошибок
 ---
 
 # Селекторы
@@ -19,9 +19,34 @@ description: data-fetchit, data-error, data-custom, data-success и data-validat
 
 Значение атрибута служебное (идентификатор action). Менять руками не нужно.
 
-Сниппет также принудительно ставит `method="post"`. Оба атрибута ставятся последними в теге формы.
+С версии 4.1.0 рядом стоит `data-fetchit-config` с конфигом формы в JSON. По нему скрипт запускает и те формы, которые появились [после загрузки страницы](/components/fetchit/snippets/fetchit#formy-zagruzhennye-pozzhe).
+
+Сниппет также принудительно ставит `method="post"`. Все три атрибута ставятся последними в теге формы.
 
 Сразу после тега формы сниппет добавляет скрытые поля [защиты от спама](/components/fetchit/protection). Их не нужно ни выводить, ни учитывать в вёрстке.
+
+## `data-fetchit-state` и `aria-busy`
+
+С версии 4.1.0 форма сама показывает, что с ней происходит:
+
+| Когда | `data-fetchit-state` | `aria-busy` |
+| --- | --- | --- |
+| форма отправляется | `sending` | `true` |
+| форма принята | `success` | нет |
+| форма отклонена или не отправилась | `error` | нет |
+
+Для индикатора отправки хватает CSS:
+
+```css
+form[data-fetchit-state="sending"] button[type="submit"] {
+  cursor: progress;
+  opacity: 0.6;
+}
+```
+
+Состояние ставится до событий `fetchit:after`, `fetchit:success` и `fetchit:error` и остаётся, даже если их отменить. Если данные [больше пределов сервера](/components/fetchit/examples/scenarios/files#ogranicheniya-servera), сразу ставится `error`, без `sending`. Сброс формы убирает состояние, а очистка полей после успеха оставляет `success`.
+
+Параметры сниппета `&formState=0` и `&ariaBusy=0` выключают атрибуты для формы. `aria-busy` стоит выключить, если CSS-фреймворк рисует спиннер на любом элементе с `[aria-busy="true"]` и он появляется поверх всей формы. Так делают Pico CSS 1 и 2.0.
 
 ## `data-error`
 
@@ -86,3 +111,22 @@ description: data-fetchit, data-error, data-custom, data-success и data-validat
 :::
 
 Перед новым submit оба блока очищаются. При `clearFieldsOnSuccess` и `reset` формы сообщения успеха можно сохранить (скрипт ставит флаг на время reset).
+
+## Доступность ошибок
+
+С версии 4.1.0 скрипт сообщает об ошибках пользователям программ экранного доступа:
+
+- После ответа с ошибками фокус переходит на первое поле с ошибкой. Скрытые поля пропускаются. Если посетитель за время отправки ушёл из формы или обработчик отменил `fetchit:after` или `fetchit:error`, фокус остаётся на месте.
+- Поле с ошибкой ссылается на свой `data-error` через `aria-describedby`. Если у элемента нет `id`, скрипт его создаёт. Связь убирается вместе с ошибкой, а те `id`, которые вы прописали в `aria-describedby` сами, остаются.
+- `data-validation-error` получает `role="alert"`, а `data-success` получает `role="status"`, если своей роли у элемента нет. Некоторые программы не объявляют `status`, который до этого был скрыт, поэтому в чанке пакета у обоих блоков стоит `role="alert"`.
+
+Если сайт управляет фокусом сам, выключите первое параметром сниппета `&focusError=0`.
+
+Ставьте `data-error` после `<label>`, а не внутри него. Внутри текст ошибки становится ещё и частью названия поля, и его читают дважды:
+
+```html
+<label>E-mail
+  <input type="email" name="email">
+</label>
+<span data-error="email"></span>
+```

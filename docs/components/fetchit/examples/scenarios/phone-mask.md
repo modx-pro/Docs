@@ -25,8 +25,8 @@ description: Маска ввода номера телефона Maska в фор
     data-maska="+7 (###) ###-##-##"
     placeholder="+7 (___) ___-__-__"
     autocomplete="tel" inputmode="tel">
-  <span data-error="phone">[[+fi.error.phone]]</span>
 </label>
+<span data-error="phone">[[+fi.error.phone]]</span>
 ```
 
 ```fenom
@@ -35,8 +35,8 @@ description: Маска ввода номера телефона Maska в фор
     data-maska="+7 (###) ###-##-##"
     placeholder="+7 (___) ___-__-__"
     autocomplete="tel" inputmode="tel">
-  <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
 </label>
+<span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
 ```
 
 :::

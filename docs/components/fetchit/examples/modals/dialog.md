@@ -19,12 +19,12 @@ description: Форма FetchIt во встроенном модальном о�
     <h2 id="callback-title">Заказать звонок</h2>
     <label> Имя
       <input type="text" name="name" value="[[+fi.name]]" autocomplete="name">
-      <span data-error="name">[[+fi.error.name]]</span>
     </label>
+    <span data-error="name">[[+fi.error.name]]</span>
     <label> Телефон
       <input type="tel" name="phone" value="[[+fi.phone]]" autocomplete="tel">
-      <span data-error="phone">[[+fi.error.phone]]</span>
     </label>
+    <span data-error="phone">[[+fi.error.phone]]</span>
     <div role="alert" data-validation-error style="display: none;"></div>
     <button type="submit">Отправить</button>
     <button type="button" data-dialog-close>Отмена</button>
@@ -40,12 +40,12 @@ description: Форма FetchIt во встроенном модальном о�
     <h2 id="callback-title">Заказать звонок</h2>
     <label> Имя
       <input type="text" name="name" value="{$_modx->getPlaceholder('fi.name')}" autocomplete="name">
-      <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
     </label>
+    <span data-error="name">{$_modx->getPlaceholder('fi.error.name')}</span>
     <label> Телефон
       <input type="tel" name="phone" value="{$_modx->getPlaceholder('fi.phone')}" autocomplete="tel">
-      <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
     </label>
+    <span data-error="phone">{$_modx->getPlaceholder('fi.error.phone')}</span>
     <div role="alert" data-validation-error style="display: none;"></div>
     <button type="submit">Отправить</button>
     <button type="button" data-dialog-close>Отмена</button>

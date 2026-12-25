@@ -9,16 +9,16 @@ While the request is running, the visitor should see that the form is being sent
 
 ## CSS only
 
-For the time of the request FetchIt sets the `disabled` attribute on all fields and buttons of the form. That is enough for a spinner without a single line of JavaScript:
+Since 4.1.0 the form has the attribute [`data-fetchit-state="sending"`](/en/components/fetchit/selectors#data-fetchit-state-and-aria-busy) while it is sent. That is enough for a spinner without a single line of JavaScript:
 
 ```css
-form[data-fetchit] [type="submit"]:disabled {
+form[data-fetchit-state="sending"] [type="submit"] {
   position: relative;
   color: transparent;
   cursor: progress;
 }
 
-form[data-fetchit] [type="submit"]:disabled::after {
+form[data-fetchit-state="sending"] [type="submit"]::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -38,16 +38,18 @@ form[data-fetchit] [type="submit"]:disabled::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  form[data-fetchit] [type="submit"]:disabled::after {
+  form[data-fetchit-state="sending"] [type="submit"]::after {
     animation-duration: 2s;
   }
 }
 ```
 
-The snippet adds the `data-fetchit` attribute to each of its forms, so the rule does not touch other forms of the site. The `--spinner-color` variable sets the colour of the spinner — for a light button set a dark one.
+Only FetchIt forms have the attribute, so the rule does not touch other forms of the site. The `--spinner-color` variable sets the colour of the spinner: for a light button set a dark one.
 
 ::: tip
-If the button is disabled in the markup, for example until the terms are accepted, the spinner spins on it too. For such a button use the option below: it depends on events, not on `disabled`.
+FetchIt 4.0 does not have this attribute. There the selector `form[data-fetchit] [type="submit"]:disabled` does the job: FetchIt disables the fields and buttons of the form for the time of the request.
+
+For a form with files you can show a [progress bar](/en/components/fetchit/examples/scenarios/files#upload-progress) instead of a spinner.
 :::
 
 ## Text on the button
@@ -65,7 +67,6 @@ document.addEventListener('fetchit:before', (e) => {
   }
 
   const { form } = e.detail
-  form.setAttribute('aria-busy', 'true')
 
   const button = form.querySelector('[type="submit"][data-loading]')
   if (button) {
@@ -75,8 +76,6 @@ document.addEventListener('fetchit:before', (e) => {
 })
 
 const done = ({ detail: { form } }) => {
-  form.removeAttribute('aria-busy')
-
   const button = form.querySelector('[type="submit"][data-text]')
   if (button) {
     button.textContent = button.dataset.text
@@ -89,7 +88,7 @@ document.addEventListener('fetchit:error', done)
 ```
 
 - `fetchit:error` also comes when the request did not reach the server, so the label comes back in any case.
-- `aria-busy` tells screen readers that the form is busy. It is also handy for styling the form: `form[aria-busy="true"] { opacity: 0.7 }`.
+- FetchIt itself puts `aria-busy="true"` on the form while it is sent, so screen readers know that the form is busy. It is also handy for styling the form: `form[aria-busy="true"] { opacity: 0.7 }`.
 
 ## Why not FetchIt.Message.before
 
