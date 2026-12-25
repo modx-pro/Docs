@@ -123,19 +123,19 @@ items:
 
 # FetchIt
 
-A component for MODX Revolution 2 and 3: submit HTML forms through the Fetch API without a page reload, with spam protection out of the box. By default the forms are processed by [FormIt](https://github.com/Sterc/FormIt), but you can plug in your own snippet instead.
+A component for MODX Revolution 2 and 3. It sends HTML forms with the Fetch API, without a page reload, and checks submissions for spam. The forms are processed by [FormIt](https://github.com/Sterc/FormIt) or your own snippet.
 
 <!-- markdownlint-disable MD033 -->
 <div class="hero">
 <div class="hero-body">
 <div class="hero-text">
 <p class="hero-title">Spam-protected MODX&nbsp;forms <em>without&nbsp;page&nbsp;reloads</em></p>
-<p class="hero-lead">Keep your markup and FormIt, and let FetchIt handle the sending.</p>
+<p class="hero-lead">An ordinary FormIt form, sent with the Fetch&nbsp;API.</p>
 <ul>
 <li>MODX&nbsp;2.8 and&nbsp;3</li>
-<li>Works with FormIt</li>
-<li>4&nbsp;spam checks by default</li>
-<li>Free, GPL-2.0</li>
+<li>On top of FormIt</li>
+<li>Spam protection without a&nbsp;captcha</li>
+<li>GPL-2.0</li>
 </ul>
 </div>
 <img class="logo" src="/components/fetchit/images/layers-en.svg" alt="Three layers: the template on top, FetchIt under it, FormIt at the base" width="640" height="592">

@@ -123,19 +123,19 @@ items:
 
 # FetchIt
 
-Компонент для MODX Revolution 2 и 3: отправка HTML-форм через Fetch API без перезагрузки страницы, с защитой от спама из коробки. По умолчанию формы обрабатывает [FormIt](https://github.com/Sterc/FormIt), но можно подставить свой сниппет.
+Компонент для MODX Revolution 2 и 3. Отправляет HTML-формы через Fetch API без перезагрузки страницы и проверяет отправки на спам. Отправленную форму обрабатывает [FormIt](https://github.com/Sterc/FormIt) или ваш сниппет.
 
 <!-- markdownlint-disable MD033 -->
 <div class="hero">
 <div class="hero-body">
 <div class="hero-text">
 <p class="hero-title">Формы на&nbsp;MODX <em>без&nbsp;перезагрузки</em> и&nbsp;с&nbsp;защитой от&nbsp;спама</p>
-<p class="hero-lead">Вёрстка и&nbsp;FormIt остаются прежними, а&nbsp;за&nbsp;отправку отвечает FetchIt.</p>
+<p class="hero-lead">Обычная форма FormIt, которая отправляется через Fetch&nbsp;API.</p>
 <ul>
 <li>MODX&nbsp;2.8 и&nbsp;3</li>
-<li>Работает с&nbsp;FormIt</li>
-<li>4&nbsp;проверки от&nbsp;спама сразу</li>
-<li>Бесплатно, GPL-2.0</li>
+<li>Поверх FormIt</li>
+<li>Защита от&nbsp;спама без&nbsp;капчи</li>
+<li>GPL-2.0</li>
 </ul>
 </div>
 <img class="logo" src="/components/fetchit/images/layers-ru.svg" alt="Три слоя: сверху шаблон, под ним FetchIt, в основании FormIt" width="640" height="592">
