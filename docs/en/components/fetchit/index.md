@@ -145,31 +145,33 @@ A component for MODX Revolution 2 and 3. It sends HTML forms with the Fetch API,
 
 ## Why
 
-FormIt alone answers with a normal POST and a full reload. FetchIt keeps FormIt (or your code) on the server and adds a client layer: FormData, a JSON response, field errors, notifications and events. And it closes the forms to bots, which usually takes a component of its own.
+When a visitor submits an ordinary FormIt form, the whole page reloads. FetchIt sends the same form in the background: the page stays open, and the field errors and the success message appear in the form itself. FormIt, or a snippet of yours, still processes the form on the server.
 
-[AjaxForm](https://github.com/modx-pro/AjaxForm) covers a similar job. The server side is close. FetchIt differs:
+FetchIt also checks submissions for spam, a job that usually takes a separate component.
 
-- no required jQuery or jquery-form: the native Fetch API and `FormData` only, and the script is loaded with `defer`;
-- [spam protection](/en/components/fetchit/protection) works right after the install, with nothing to configure;
-- notifications are built in, or your own through `FetchIt.Message`.
+[AjaxForm](https://github.com/modx-pro/AjaxForm) solves the same problem. This is how FetchIt differs from it:
+
+- it does not need jQuery. AjaxForm does not work without it and loads two more jQuery plugins;
+- it has [spam protection](/en/components/fetchit/protection), turned on right after the install. AjaxForm has none of its own;
+- popup notifications are off by default. You can turn on the [built-in ones](/en/components/fetchit/examples/notifications/#built-in-notifications) or use any library. AjaxForm shows them from the start, with the jGrowl plugin.
 
 ## Features
 
-- **FormIt out of the box.** Properties such as `&hooks`, `&validate` and `&emailTo` are passed to FormIt as they are. Instead of FormIt you can name [your own snippet](/en/components/fetchit/snippets/custom).
-- **Your own markup.** All it takes is a form chunk and the [attributes](/en/components/fetchit/selectors): `data-error` on field errors, `data-success` and `data-validation-error` on form messages.
-- **Works without JavaScript too.** With FormIt the form is submitted the normal way, and the messages and entered values are output by its placeholders. Except with proof of work and a captcha: they need JavaScript.
-- **[Spam protection](/en/components/fetchit/protection) by default:** a signed single-use token, a minimum fill time, a hidden trap field and a rate limit. Optionally a proof of work and a captcha: Cloudflare Turnstile, Google reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha. Rules of your own are added with a plugin, and a [dashboard widget](/en/components/fetchit/protection#refusal-counters) counts the refusals by reason.
-- **No dependencies.** Apart from the script of the captcha service, when one is on, the script loads no other files.
-- **[Built-in notifications](/en/components/fetchit/examples/notifications/#built-in-notifications)** or your own through `FetchIt.Message`: Bootstrap, SweetAlert2, anything.
-- **[Events](/en/components/fetchit/frontend/events)** `fetchit:*` on the form itself: add data, cancel a submission, open a modal or show the upload progress.
-- **[Redirect after a submission](/en/components/fetchit/snippets/fetchit#redirect-after-a-submission)** with the `redirect` hook of FormIt or the `&redirectTo` property.
-- **[Timeout and retries](/en/components/fetchit/snippets/fetchit#timeout-and-retries)** for poor connections: a retry does not process the form twice.
-- **[Forms loaded later](/en/components/fetchit/snippets/fetchit#forms-loaded-later):** a modal loaded over AJAX, pdoPage and mFilter2 work with no extra code.
-- **[Errors that screen readers announce](/en/components/fetchit/selectors#accessibility-of-errors):** the focus goes to the first invalid field, and the error text is linked to its field.
-- **[A strict Content-Security-Policy](/en/components/fetchit/frontend/class#content-security-policy):** the forms start without inline code on the page.
-- **[TypeScript types](/en/components/fetchit/frontend/typescript)** sit next to the script.
-- **Several forms on one page**, each with its own key and processing snippet, as long as the snippet calls differ in their properties.
-- **Fenom and `@FILE` chunks** through pdoTools on MODX 2 and MODX 3.
+- **All FormIt properties.** Write `&hooks`, `&validate`, `&emailTo` and the rest in the FetchIt call, and they are passed to FormIt unchanged. [A snippet of your own](/en/components/fetchit/snippets/custom) can take the place of FormIt.
+- **Your own markup.** The form is in your chunk. To show FetchIt where the text goes, add [attributes](/en/components/fetchit/selectors): `data-error` for the error of a field, `data-success` and `data-validation-error` for the messages of the whole form.
+- **Works without JavaScript.** If scripts do not run in the browser, a FormIt form is sent with a page reload, and FormIt outputs the messages and the entered values. With a captcha or a proof of work (a task the browser solves before sending) such a form does not get through, because both need JavaScript.
+- **[Spam protection](/en/components/fetchit/protection).** Four checks are on from the start: a single-use token, a minimum fill time, a hidden trap field and a rate limit. You can add a proof of work and a captcha: Cloudflare Turnstile, Google reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha. A plugin can add rules of your own, and a [dashboard widget](/en/components/fetchit/protection#refusal-counters) shows how many submissions were refused and why.
+- **No third-party libraries.** The only outside script is that of the captcha service, if you turn a captcha on.
+- **[Notifications](/en/components/fetchit/examples/notifications/).** Turn on the built-in ones, or show the answer with Bootstrap, SweetAlert2 or another library.
+- **[JavaScript events](/en/components/fetchit/frontend/events).** The form reports each step of a submission with a `fetchit:*` event. Use them to add data, cancel the submission, open a modal or show the progress of a file upload.
+- **[Redirect after a submission](/en/components/fetchit/snippets/fetchit#redirect-after-a-submission).** After a success the visitor can be taken to another page, with the `redirect` hook of FormIt or the `&redirectTo` property.
+- **[Timeout and retries](/en/components/fetchit/snippets/fetchit#timeout-and-retries).** On a poor connection the script can send the form again by itself. If the first attempt did arrive, the server returns the answer it already has and does not process the form twice.
+- **[Forms loaded later](/en/components/fetchit/snippets/fetchit#forms-loaded-later).** A form may appear after the page has loaded: in a modal loaded over AJAX, in a pdoPage or mFilter2 list. You do not have to write code to start it.
+- **[Errors for screen readers](/en/components/fetchit/selectors#accessibility-of-errors).** After an answer with errors the focus moves to the first invalid field, and a screen reader reads the error text together with the field.
+- **[Content-Security-Policy](/en/components/fetchit/frontend/class#content-security-policy).** The forms also work on a site whose security policy forbids scripts written inside the HTML.
+- **[TypeScript types](/en/components/fetchit/frontend/typescript).** The package includes a file with the types.
+- **Several forms on one page.** Each has its own properties and its own processing. The snippet calls have to differ in at least one property.
+- **Fenom and chunks in files (`@FILE`).** Both work through pdoTools on MODX 2 and MODX 3.
 
 ## Installation
 
@@ -178,11 +180,11 @@ Via Package Manager:
 - [modstore.pro](https://modstore.pro/packages/utilities/fetchit) ([how to connect the repository](https://modstore.pro/faq))
 - [extras.modx.com](https://extras.modx.com/package/fetchit)
 
-Or build a transport package from [GitHub](https://github.com/GulomovCreative/FetchIt).
+Or build the package from the source on [GitHub](https://github.com/GulomovCreative/FetchIt).
 
-FetchIt 4 is one package for MODX 2.8 and MODX 3 instead of the 1.x and 3.x lines. It installs over the version already there: system settings and chunks are kept. What may affect your code: [Upgrading to FetchIt 4](/en/components/fetchit/upgrade).
+FetchIt 4 works on both MODX 2.8 and MODX 3. These used to be separate versions, 1.x and 3.x. The new package installs over the old one and keeps the system settings and chunks. What you may have to change in your code: [Upgrading to FetchIt 4](/en/components/fetchit/upgrade).
 
-FormIt is installed together with FetchIt when the site does not have it yet.
+If the site does not have FormIt yet, it is installed together with FetchIt.
 
 Next: [Quick start](/en/components/fetchit/quick-start).
 
@@ -190,8 +192,8 @@ Next: [Quick start](/en/components/fetchit/quick-start).
 
 - MODX Revolution 2.8+ or 3.x.
 - PHP 7.4 or later.
-- FormIt, if it is what processes the forms.
-- pdoTools, if the form chunks use Fenom or live in files.
+- FormIt, unless a snippet of yours processes the forms.
+- pdoTools, if the form chunks are written in Fenom or live in files.
 
 <!-- markdownlint-disable-next-line MD033 -->
 <style scoped>
