@@ -150,11 +150,7 @@ items:
 
 Ещё FetchIt проверяет отправки на спам. Обычно для этого ставят отдельный компонент.
 
-Ту же задачу решает [AjaxForm](https://github.com/modx-pro/AjaxForm). FetchIt отличается от него так:
-
-- ему не нужен jQuery, а AjaxForm без jQuery не работает и загружает ещё два плагина к нему;
-- в нём есть [защита от спама](/components/fetchit/protection), и она включена сразу после установки. В AjaxForm своей защиты нет;
-- всплывающие уведомления по умолчанию выключены. Можно включить [встроенные](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya) или подключить любую библиотеку. AjaxForm показывает их сразу, через плагин jGrowl.
+Раньше эту задачу решал [AjaxForm](/components/ajaxform). 13 июня 2023 года команда MODX RSC [прекратила его поддержку](https://github.com/modx-pro/AjaxForm#readme) и рекомендует вместо него FetchIt. FetchIt, в отличие от него, работает без jQuery, а [защита от спама](/components/fetchit/protection) включена сразу после установки. Как перевести на него готовые формы: [Миграция с AjaxForm](/components/fetchit/migration-from-ajaxform).
 
 ## Возможности
 

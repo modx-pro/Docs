@@ -5,15 +5,17 @@ description: "Переход с AjaxForm на FetchIt: селекторы, JSON 
 
 # Миграция с AjaxForm
 
-Чеклист замены AjaxForm на FetchIt: стили, тосты, вызов сниппета, разметка, свой обработчик и JS-события.
+Поддержка AjaxForm [прекращена 13 июня 2023 года](https://github.com/modx-pro/AjaxForm#readme). Пакет по-прежнему можно скачать, но его разработчики, команда MODX RSC, рекомендуют FetchIt. Ниже по шагам: что изменить в стилях, уведомлениях, вызове сниппета, разметке, своём обработчике и JavaScript.
+
+jQuery для FetchIt не нужен. [Защита от спама](/components/fetchit/protection), которой в AjaxForm не было, включается сама.
 
 ## Стили
 
-FetchIt не подключает CSS. Классы невалидных полей задайте в [`fetchit.frontend.input.invalid.class`](/components/fetchit/settings#fetchitfrontendinputinvalidclass) и при необходимости в [`fetchit.frontend.custom.invalid.class`](/components/fetchit/settings#fetchitfrontendcustominvalidclass), а сами стили держите в теме сайта.
+Стилей для полей с ошибками в FetchIt нет. Классы таких полей задайте в [`fetchit.frontend.input.invalid.class`](/components/fetchit/settings#fetchitfrontendinputinvalidclass) и при необходимости в [`fetchit.frontend.custom.invalid.class`](/components/fetchit/settings#fetchitfrontendcustominvalidclass), а сами стили держите в теме сайта.
 
 ## Всплывающие сообщения
 
-В AjaxForm из коробки идёт jGrowl. В FetchIt уведомления опциональны: включите [встроенные](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya) настройкой `fetchit.frontend.default.notifier` или подключите свою библиотеку.
+AjaxForm показывал всплывающие сообщения сразу, через плагин jGrowl. В FetchIt они по умолчанию выключены: включите [встроенные уведомления](/components/fetchit/examples/notifications/#vstroennye-uvedomleniya) настройкой `fetchit.frontend.default.notifier` или подключите свою библиотеку.
 
 [Примеры](/components/fetchit/examples/notifications/).
 
@@ -55,7 +57,7 @@ FetchIt не подключает CSS. Классы невалидных пол�
 
 Селекторы ошибок: вместо `.error_name` используйте `[data-error="name"]`. Класс `ajax_form` не нужен: сниппет ставит `data-fetchit`.
 
-Для AJAX добавьте `[data-success]` и `[data-validation-error]` (см. [селекторы](/components/fetchit/selectors)). В AjaxForm часто хватало только `[[+fi.successMessage]]` после перезагрузки.
+Добавьте в форму блоки `[data-success]` и `[data-validation-error]` (см. [селекторы](/components/fetchit/selectors)): в них FetchIt выводит сообщение всей формы. AjaxForm показывал его только во всплывающем окне.
 
 Чанк AjaxForm → FetchIt:
 
@@ -151,7 +153,17 @@ FetchIt не подключает CSS. Классы невалидных пол�
 
 ## Свой сниппет вместо FormIt
 
-AjaxForm ждал JSON с ключом `status` (0/1). FetchIt ждёт `success` (bool). Объект компонента в `$scriptProperties` не передаётся: берите его через `FetchIt::service($modx)`. Пример: [свой сниппет](/components/fetchit/snippets/custom).
+Формат ответа прежний: `success`, `message` и `data`. В документации AjaxForm первый ключ назван `status`, но на деле его скрипт читал `success`.
+
+Переменной `$AjaxForm` в сниппете больше нет. Вместо неё возьмите объект FetchIt, методы `success()` и `error()` у него те же:
+
+```php
+return $AjaxForm->success('Заявка принята'); // [!code --]
+$FetchIt = FetchIt::service($modx); // [!code ++]
+return $FetchIt->success('Заявка принята'); // [!code ++]
+```
+
+Подробнее: [свой сниппет](/components/fetchit/snippets/custom).
 
 ## Валидация на стороне клиента
 
@@ -182,7 +194,7 @@ document.addEventListener('fetchit:before', (e) => {
 
 ## Событие `af_complete`
 
-У AjaxForm одно событие после ответа сервера. Аналог: [`fetchit:after`](/components/fetchit/frontend/events#fetchitafter). Оно срабатывает и при успехе, и при ошибке. Для ветвления используйте [`fetchit:success`](/components/fetchit/frontend/events#fetchitsuccess) и [`fetchit:error`](/components/fetchit/frontend/events#fetchiterror).
+У AjaxForm было одно событие после ответа сервера. Его аналог, [`fetchit:after`](/components/fetchit/frontend/events#fetchitafter), тоже срабатывает и при успехе, и при ошибке. Если нужен только один исход, слушайте [`fetchit:success`](/components/fetchit/frontend/events#fetchitsuccess) или [`fetchit:error`](/components/fetchit/frontend/events#fetchiterror).
 
 Было:
 
