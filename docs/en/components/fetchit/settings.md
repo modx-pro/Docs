@@ -13,7 +13,7 @@ The MODX namespace is `fetchit`. The keys below are the full ones; in the manage
 
 - Default: `[[+assetsUrl]]js/fetchit.js`
 
-Path to the script with the form-handling class. The package also ships a minified `js/fetchit.min.js`: about 34 KB instead of 70 (about 11 KB instead of 20 gzipped).
+Path to the script with the form-handling class. The package also ships a minified `js/fetchit.min.js`: about 34 KB instead of 71 (about 11 KB instead of 20 gzipped).
 
 The plugin loads the script in `<head>` with `defer`. When a page with a form has a `<body>` but no `<head>`, or the setting points at something that is not a `.js` file, the script is not added and the cause goes to the MODX log. A fragment with neither `<head>` nor `<body>` gets no script: it belongs on the page [the fragment is loaded into](/en/components/fetchit/snippets/fetchit#forms-loaded-later).
 

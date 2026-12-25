@@ -42,6 +42,7 @@ FetchIt 1.x был пакетом для MODX 2, FetchIt 3.x — пакетом 
 - Класс, который заменяет встроенный под именем `FetchIt`, нужно присвоить `window.FetchIt`. О своих классах с методом `create()`: [FetchIt.create()](/components/fetchit/frontend/class#fetchitcreateconfig).
 - Плагин FetchIt на `OnWebPagePrerender` работает с приоритетом `-10`, раньше плагинов, которые сжимают страницу.
 - Счётчики лимита отправок один раз начнутся заново.
+- Если политика сайта запрещает встроенные стили (`style-src` без `'unsafe-inline'`), очистите кеш страниц: на страницах из старого кеша [поле-ловушка](/components/fetchit/frontend/class#content-security-policy) видно посетителям без JavaScript.
 
 Чанки при обновлении не меняются. Если `data-error` в ваших формах стоит внутри `<label>`, вынесите его наружу.
 
