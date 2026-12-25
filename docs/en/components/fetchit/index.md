@@ -123,6 +123,10 @@ items:
 
 # FetchIt
 
+![Three layers one above another: a template with form fields and a button on top, FetchIt under it, FormIt at the base](/components/fetchit/images/layers-en.svg)
+
+The template and FormIt stay as they are, and FetchIt handles the submission between them.
+
 A component for MODX Revolution 2 and 3: submit HTML forms through the Fetch API without a page reload, with spam protection out of the box. By default the forms are processed by [FormIt](https://github.com/Sterc/FormIt), but you can plug in your own snippet instead.
 
 ## Why
