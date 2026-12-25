@@ -150,11 +150,7 @@ When a visitor submits an ordinary FormIt form, the whole page reloads. FetchIt 
 
 FetchIt also checks submissions for spam, a job that usually takes a separate component.
 
-[AjaxForm](https://github.com/modx-pro/AjaxForm) solves the same problem. This is how FetchIt differs from it:
-
-- it does not need jQuery. AjaxForm does not work without it and loads two more jQuery plugins;
-- it has [spam protection](/en/components/fetchit/protection), turned on right after the install. AjaxForm has none of its own;
-- popup notifications are off by default. You can turn on the [built-in ones](/en/components/fetchit/examples/notifications/#built-in-notifications) or use any library. AjaxForm shows them from the start, with the jGrowl plugin.
+[AjaxForm](/en/components/ajaxform) used to do this job. On June 13, 2023 its team, MODX RSC, [ended support for it](https://github.com/modx-pro/AjaxForm#readme) and now recommends FetchIt. Unlike AjaxForm, FetchIt does not need jQuery, and its [spam protection](/en/components/fetchit/protection) is on right after the install. To move the forms you already have, see [Migration from AjaxForm](/en/components/fetchit/migration-from-ajaxform).
 
 ## Features
 
