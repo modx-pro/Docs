@@ -42,6 +42,7 @@ Snippet calls and chunks need no changes, and pages cached with FetchIt 4.0 keep
 - A class that replaces the bundled one under the name `FetchIt` has to be assigned to `window.FetchIt`. On classes of your own with a `create()` method: [FetchIt.create()](/en/components/fetchit/frontend/class#fetchitcreateconfig).
 - The FetchIt plugin runs at priority `-10` on `OnWebPagePrerender`, before plugins that minify the page.
 - The rate limit counters start anew once.
+- If the policy of the site forbids inline styles (`style-src` without `'unsafe-inline'`), clear the page cache: on pages cached before the upgrade, visitors without JavaScript see the [trap field](/en/components/fetchit/frontend/class#content-security-policy).
 
 Chunks are not changed by the upgrade. If `data-error` is inside `<label>` in your forms, move it out.
 
