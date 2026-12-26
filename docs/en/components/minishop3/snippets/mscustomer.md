@@ -15,7 +15,7 @@ The `!` prefix is not enough for this. In MODX `[[!msCustomer]]` defers executio
 
 ```mermaid
 flowchart TB
-  call[msCustomer]
+  start[msCustomer]
   auth{Customer signed in?}
   unauth[unauthorizedTpl / return data]
   svc{service}
@@ -24,7 +24,7 @@ flowchart TB
   orders[orders]
   outTpl[Section chunk]
   outData[return=data array]
-  call --> auth
+  start --> auth
   auth -->|No| unauth
   auth -->|Yes| svc
   svc --> profile

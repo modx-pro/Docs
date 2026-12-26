@@ -13,8 +13,8 @@ description: Список активных акций или расчёт все
 ```mermaid
 flowchart TD
   Call["Вызов '!ms3discounts'"] --> Param{"Параметр product > 0?"}
-  Param -->|Нет (product = 0)| List["Список акций каталога<br>(акции с show_in_catalog)"]
-  Param -->|Да (product > 0)| Product["Все скидки товара<br>(акции с show_in_catalog или show_in_product)"]
+  Param -->|"Нет (product = 0)"| List["Список акций каталога<br>(акции с show_in_catalog)"]
+  Param -->|"Да (product > 0)"| Product["Все скидки товара<br>(акции с show_in_catalog или show_in_product)"]
 ```
 
 ## Параметры

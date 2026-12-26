@@ -90,7 +90,7 @@ flowchart LR
   M[Shared middleware chain]
   P --> M
   F --> M
-  M --> H[/v1 handlers]
+  M --> H["/v1 handlers"]
 ```
 
 ## What gets created

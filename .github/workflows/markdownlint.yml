@@ -35,3 +35,5 @@ jobs:
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: pnpm run lint:changed
+      - name: Check Mermaid diagrams parse
+        run: pnpm run lint:mermaid
