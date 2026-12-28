@@ -44,7 +44,7 @@ items: [
 ---
 # Tickets3
 
-The component publishes user pages (tickets) and comments. Package version: **1.0.0-beta**.
+The component publishes user pages (tickets) and comments. Package version: **1.0.0-pl**.
 
 ## What it does
 
