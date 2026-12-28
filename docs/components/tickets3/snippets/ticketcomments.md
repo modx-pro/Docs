@@ -11,6 +11,8 @@ description: Ветка комментариев и форма добавлен�
 
 На странице можно разместить несколько веток: задайте разные `&thread=`. Сниппет оборачивает каждую в `<div class="comments-thread" id="...">`. Панель `.comments-tpanel` опирается на классы, а не на id.
 
+Если вызываете `TicketComments` на одной странице дважды, второй вызов должен отличаться хотя бы одним параметром (например, другим `&thread=` или `&instance=`), иначе MODX может вернуть результат первого вызова.
+
 ## Параметры
 
 | Название | По умолчанию | Описание |
@@ -120,6 +122,28 @@ description: Ветка комментариев и форма добавлен�
 
 :::
 
+### С загрузкой файлов и без гостей
+
+::: code-group
+
+```fenom
+{'!TicketComments' | snippet : [
+  'allowFiles' => 1,
+  'allowGuest' => 0,
+  'autoPublish' => 1,
+]}
+```
+
+```modx
+[[!TicketComments?
+  &allowFiles=`1`
+  &allowGuest=`0`
+  &autoPublish=`1`
+]]
+```
+
+:::
+
 ### Вторая ветка на странице
 
 Каждую ветку оборачивают в `<div class="comments-thread" id="...">` и задают свой `&thread=`.
@@ -162,7 +186,20 @@ description: Ветка комментариев и форма добавлен�
 
 ### Дополнительные поля формы
 
-Параметр `&fields` добавляет поля в форму комментария (например, оценку отзыва). Значения проходят серверную проверку и сохраняются в `properties` комментария.
+Параметр `&fields` добавляет в форму комментария произвольные поля (например, оценку и плюсы/минусы отзыва). Поля описываются JSON-массивом. Значения проверяются на сервере и сохраняются в `properties` комментария.
+
+Поддерживаемые ключи объекта поля:
+
+| Ключ | Обязательно | Описание |
+| --- | --- | --- |
+| `name` | да | Имя поля. В HTML и сохранении используется безопасный вариант имени (латиница, цифры, `_`, `-`) |
+| `label` | нет | Подпись над полем |
+| `type` | нет | `text` (по умолчанию), `textarea`, `number`, `rating`, `checkbox` |
+| `required` | нет | Обязательное поле |
+| `min` | нет | Минимум для `number`/`rating` |
+| `max` | нет | Максимум для `number`/`rating` |
+
+Пример: отзыв с оценкой, плюсом, минусом и текстом:
 
 ::: code-group
 
@@ -170,7 +207,9 @@ description: Ветка комментариев и форма добавлен�
 {'!TicketComments' | snippet : [
   'fields' => '[
     {"name":"rating","label":"Оценка","type":"rating","required":true,"min":1,"max":5},
-    {"name":"advantage","label":"Плюсы","type":"text"}
+    {"name":"advantage","label":"Плюсы","type":"text"},
+    {"name":"disadvantage","label":"Минусы","type":"text"},
+    {"name":"comment","label":"Комментарий","type":"textarea"}
   ]'
 ]}
 ```
@@ -179,11 +218,42 @@ description: Ветка комментариев и форма добавлен�
 [[!TicketComments?
   &fields=`[
     {"name":"rating","label":"Оценка","type":"rating","required":true,"min":1,"max":5},
-    {"name":"advantage","label":"Плюсы","type":"text"}
+    {"name":"advantage","label":"Плюсы","type":"text"},
+    {"name":"disadvantage","label":"Минусы","type":"text"},
+    {"name":"comment","label":"Комментарий","type":"textarea"}
   ]`
 ]]
 ```
 
 :::
 
-В чанке комментария значения доступны как плейсхолдеры свойств, например `{$properties.rating}` / `[[+properties.rating]]`.
+#### Где выводятся поля формы
+
+В чанках формы (`tpl.Tickets3.comment.form`, `tpl.Tickets3.comment.form.guest`) за вывод отвечает плейсхолдер `{$fields}`. В стандартных чанках он уже есть. Если используете свой чанк формы, добавьте его:
+
+```fenom
+<div class="comment-form__extra-fields">
+    {$fields}
+</div>
+```
+
+#### Как вывести значения в комментарии
+
+Значения доступны в чанках комментария (`tpl.Tickets3.comment.one.auth`, `tpl.Tickets3.comment.one.guest`) как свойства `properties`.
+
+```fenom
+{if $properties.rating?}
+    <div class="comment__rating">Оценка: {$properties.rating} / 5</div>
+{/if}
+{if $properties.advantage?}
+    <div class="comment__advantage"><strong>Плюсы:</strong> {$properties.advantage}</div>
+{/if}
+{if $properties.disadvantage?}
+    <div class="comment__disadvantage"><strong>Минусы:</strong> {$properties.disadvantage}</div>
+{/if}
+{if $properties.comment?}
+    <div class="comment__extra-text">{$properties.comment}</div>
+{/if}
+```
+
+Для необязательных полей проверяйте наличие значения через `{if $properties.name?}`. Старые комментарии без этих полей продолжат отображаться как раньше.

@@ -9,6 +9,8 @@ Outputs a list of tickets.
 
 **Call uncached.** The comment counter in the chunk can lead to `#first_unread`.
 
+![Ticket list on the site](/components/tickets3/screenshots/frontend-ticket-list.png)
+
 ## Parameters
 
 | Name | Default | Description |

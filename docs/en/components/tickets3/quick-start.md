@@ -52,6 +52,8 @@ Snippets load styles and scripts when rendered: `[[++tickets3.frontend_css]]` an
 
 :::
 
+![Ticket list on the site](/components/tickets3/screenshots/frontend-ticket-list.png)
+
 Default row chunk: `tpl.Tickets3.list.row`. Chunk list: [Chunks](chunks).
 
 ## 4. Ticket template
@@ -97,6 +99,8 @@ A separate resource with the form:
 Check `tickets3.default_template` and the child ticket template in the section settings.
 
 ## 6. Verify
+
+![Comments block on the Tickets3 demo page](/components/tickets3/screenshots/frontend-comments.png)
 
 - [System settings](settings): mail, editor, `tickets3.source_default`
 - A test ticket from the manager and from the frontend

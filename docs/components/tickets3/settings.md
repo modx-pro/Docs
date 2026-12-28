@@ -50,6 +50,40 @@ description: Ключи namespace tickets3 в MODX
 | `tickets3.ticket_hidemenu_force` | boolean | `0` | Обязательное указание параметра «hidemenu» у тикетов. |
 | `tickets3.ticket_id_as_alias` | boolean | `0` | Создаётся вручную. Если ключ существует, новый тикет получает старый шаблон адреса: `%id` или `%alias`, затем `/` при включённом `tickets3.ticket_isfolder_force`, иначе `%ext`. |
 
+### Формат `editor_config.*`
+
+Обе настройки редактора принимают объект с `markupSet` (кнопки) и `onTab`. Это формат встроенного Tickets3Editor (не markItUp).
+
+Пример с выпадающим меню и функцией:
+
+```js
+{
+  onTab: {keepDefault: false, replaceWith: "    "},
+  markupSet: [
+    {name: "Bold", className: "btn-bold", key: "B", openWith: "<b>", closeWith: "</b>"},
+    {name: "Link", className: "btn-link", openWith: "<a href=\"[![Link:!:http://]!]\">", closeWith: "</a>"},
+    {name: "Colors", className: "btn-colors", dropMenu: [
+      {name: "Red", openWith: "<span style=\"color:red\">", closeWith: "</span>"},
+      {name: "Blue", openWith: "<span style=\"color:blue\">", closeWith: "</span>"}
+    ]},
+    {name: "Date", className: "btn-date", replaceWith: function(markItUp) {
+      return new Date().toLocaleDateString();
+    }}
+  ]
+}
+```
+
+Что поддерживается:
+
+- `openWith` / `closeWith` / `replaceWith` — строки для обёртки или замены выделения.
+- `multiline`, `openBlockWith`, `closeBlockWith` — блочное применение.
+- `[![label:!:default]!]` — запрос значения у пользователя (встроенное окно, не `window.prompt()`).
+- `key` — горячая клавиша.
+- `dropMenu` — выпадающий список пунктов с теми же правилами `openWith/closeWith/replaceWith`.
+- function-значение для части кнопки (например, `openWith` или `replaceWith`) — выполняется в браузере, результат приводится к строке.
+
+`dropMenu` и function-значения работают только во встроенном редакторе Tickets3.
+
 ## Комментарий (`tickets3.comment`)
 
 | Ключ | Тип | По умолчанию | Описание |

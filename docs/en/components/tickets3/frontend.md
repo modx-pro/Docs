@@ -47,6 +47,23 @@ Ticket and comment files:
 
 Comment thread settings are stored in `TicketThread.properties`. The ticket form config is stored in the `TicketForm` session for a limited time and does not accumulate between calls.
 
+### JS request example
+
+For mutating actions, send `POST` and `csrf_token`:
+
+```javascript
+const form = new FormData();
+form.append('action', 'ticket/star');
+form.append('id', '15');
+form.append('csrf_token', Tickets3Config.csrfToken);
+
+const response = await fetch(Tickets3Config.actionUrl, {
+  method: 'POST',
+  body: form,
+});
+const result = await response.json();
+```
+
 ## Tickets3Config
 
 Snippets populate it during initialization:
@@ -107,6 +124,15 @@ After the server response, when the request has already completed (`event.detail
 | `tickets3_ticket_undelete` | ticket restore response |
 | `tickets3_comment_preview` | comment preview response |
 | `tickets3_comment_save` | comment save response |
+
+```javascript
+document.addEventListener('tickets3_comment_save', function (event) {
+  const [response] = event.detail;
+  if (response && response.success) {
+    console.log('Comment saved');
+  }
+});
+```
 
 ## Anchors and unread comments
 

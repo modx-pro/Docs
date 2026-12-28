@@ -33,7 +33,7 @@ During installation, the package creates `tpl.Tickets3.*` chunks in the Tickets3
 | `tpl.Tickets3.comment.list.row` | row in `getComments` |
 | `tpl.Tickets3.comment.latest` | row in `TicketLatest` (`action=comments`) |
 
-In the comment form chunks, the `{$fields}` placeholder outputs extra fields defined by the `&fields` parameter of the `TicketComments` snippet.
+In the comment form chunks, the `{$fields}` placeholder outputs extra fields defined by the `&fields` parameter of the `TicketComments` snippet. Values are saved in comment `properties` and available in comment chunks as `{$properties.name}`. Setup example: [TicketComments → Extra form fields](snippets/ticketcomments#extra-form-fields).
 
 In `comment.wrapper`, the `[[+total]]` counter comes from `TicketThread`, not from pdoFetch.
 

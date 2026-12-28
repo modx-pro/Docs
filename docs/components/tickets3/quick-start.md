@@ -52,6 +52,8 @@ description: Минимальная выкладка Tickets3 на сайте
 
 :::
 
+![Список тикетов на сайте](/components/tickets3/screenshots/frontend-ticket-list.png)
+
 Чанк строки по умолчанию: `tpl.Tickets3.list.row`. Список чанков: [Чанки](chunks).
 
 ## 4. Шаблон тикета
@@ -97,6 +99,8 @@ description: Минимальная выкладка Tickets3 на сайте
 Проверьте `tickets3.default_template` и шаблон дочерних тикетов в настройках секции.
 
 ## 6. Проверка
+
+![Блок комментариев на демо-странице Tickets3](/components/tickets3/screenshots/frontend-comments.png)
 
 - [Системные настройки](settings): почта, редактор, `tickets3.source_default`
 - Тестовый тикет из mgr и с фронтенда

@@ -50,6 +50,40 @@ description: tickets3 namespace keys in MODX
 | `tickets3.ticket_hidemenu_force` | boolean | `0` | Forces the `hidemenu` parameter for tickets. |
 | `tickets3.ticket_id_as_alias` | boolean | `0` | Created manually. If the key exists, a new ticket gets the old address pattern: `%id` or `%alias`, then `/` when `tickets3.ticket_isfolder_force` is enabled, otherwise `%ext`. |
 
+### `editor_config.*` format
+
+Both editor settings accept an object with `markupSet` (buttons) and `onTab`. This is the built-in Tickets3Editor format (not markItUp).
+
+Example with a dropdown menu and a function:
+
+```js
+{
+  onTab: {keepDefault: false, replaceWith: "    "},
+  markupSet: [
+    {name: "Bold", className: "btn-bold", key: "B", openWith: "<b>", closeWith: "</b>"},
+    {name: "Link", className: "btn-link", openWith: "<a href=\"[![Link:!:http://]!]\">", closeWith: "</a>"},
+    {name: "Colors", className: "btn-colors", dropMenu: [
+      {name: "Red", openWith: "<span style=\"color:red\">", closeWith: "</span>"},
+      {name: "Blue", openWith: "<span style=\"color:blue\">", closeWith: "</span>"}
+    ]},
+    {name: "Date", className: "btn-date", replaceWith: function(markItUp) {
+      return new Date().toLocaleDateString();
+    }}
+  ]
+}
+```
+
+Supported:
+
+- `openWith` / `closeWith` / `replaceWith` — strings to wrap or replace selection.
+- `multiline`, `openBlockWith`, `closeBlockWith` — block application.
+- `[![label:!:default]!]` — asks the user for a value (built-in popup, not `window.prompt()`).
+- `key` — keyboard shortcut.
+- `dropMenu` — dropdown list of items with the same `openWith/closeWith/replaceWith` rules.
+- A function value for a button part (for example, `openWith` or `replaceWith`) — executed in the browser, result is converted to a string.
+
+`dropMenu` and function values work only in the built-in Tickets3 editor.
+
 ## Comment (`tickets3.comment`)
 
 | Key | Type | Default | Description |

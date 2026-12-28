@@ -47,6 +47,23 @@ description: action.php, Tickets3Config, события JS
 
 Настройки ветки комментариев сохраняются в `TicketThread.properties`. Конфигурация формы тикета хранится в сессии `TicketForm` ограниченное время и не накапливается между вызовами.
 
+### Пример запроса из JS
+
+Для изменяющих действий отправляйте `POST` и `csrf_token`:
+
+```javascript
+const form = new FormData();
+form.append('action', 'ticket/star');
+form.append('id', '15');
+form.append('csrf_token', Tickets3Config.csrfToken);
+
+const response = await fetch(Tickets3Config.actionUrl, {
+  method: 'POST',
+  body: form,
+});
+const result = await response.json();
+```
+
 ## Tickets3Config
 
 Сниппеты заполняют его при инициализации:
@@ -107,6 +124,15 @@ $(document).on('tickets3_before_comment_save', function (e, form, button) {
 | `tickets3_ticket_undelete` | ответ восстановления тикета |
 | `tickets3_comment_preview` | ответ предпросмотра комментария |
 | `tickets3_comment_save` | ответ сохранения комментария |
+
+```javascript
+document.addEventListener('tickets3_comment_save', function (event) {
+  const [response] = event.detail;
+  if (response && response.success) {
+    console.log('Комментарий сохранён');
+  }
+});
+```
 
 ## Якоря и непрочитанные
 

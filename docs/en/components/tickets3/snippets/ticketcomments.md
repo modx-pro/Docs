@@ -11,6 +11,8 @@ Outputs a comment thread and the add-comment form. Works with tickets and with a
 
 Multiple threads can be placed on one page: set different `&thread=` values. The snippet wraps each one in `<div class="comments-thread" id="...">`. The `.comments-tpanel` panel relies on classes, not IDs.
 
+If you call `TicketComments` twice on the same page, the second call must differ by at least one parameter (for example, a different `&thread=` or `&instance=`), otherwise MODX may return the result of the first call.
+
 ## Parameters
 
 | Name | Default | Description |
@@ -120,6 +122,28 @@ Multiple threads can be placed on one page: set different `&thread=` values. The
 
 :::
 
+### With file uploads and no guests
+
+::: code-group
+
+```fenom
+{'!TicketComments' | snippet : [
+  'allowFiles' => 1,
+  'allowGuest' => 0,
+  'autoPublish' => 1,
+]}
+```
+
+```modx
+[[!TicketComments?
+  &allowFiles=`1`
+  &allowGuest=`0`
+  &autoPublish=`1`
+]]
+```
+
+:::
+
 ### Second thread on a page
 
 Each thread is wrapped in `<div class="comments-thread" id="...">` and has its own `&thread=`.
@@ -162,7 +186,20 @@ Each thread is wrapped in `<div class="comments-thread" id="...">` and has its o
 
 ### Extra form fields
 
-The `&fields` parameter adds fields to the comment form (for example, a review rating). Values are validated on the server and saved in comment `properties`.
+The `&fields` parameter adds custom fields to the comment form (for example, a review rating and pros/cons). Fields are defined as a JSON array. Values are validated on the server and saved in comment `properties`.
+
+Supported field keys:
+
+| Key | Required | Description |
+| --- | --- | --- |
+| `name` | yes | Field name. A safe name is used in HTML and storage (Latin letters, digits, `_`, `-`) |
+| `label` | no | Label above the field |
+| `type` | no | `text` (default), `textarea`, `number`, `rating`, `checkbox` |
+| `required` | no | Required field |
+| `min` | no | Minimum for `number`/`rating` |
+| `max` | no | Maximum for `number`/`rating` |
+
+Example: a review with rating, pros, cons, and text:
 
 ::: code-group
 
@@ -170,7 +207,9 @@ The `&fields` parameter adds fields to the comment form (for example, a review r
 {'!TicketComments' | snippet : [
   'fields' => '[
     {"name":"rating","label":"Rating","type":"rating","required":true,"min":1,"max":5},
-    {"name":"advantage","label":"Pros","type":"text"}
+    {"name":"advantage","label":"Pros","type":"text"},
+    {"name":"disadvantage","label":"Cons","type":"text"},
+    {"name":"comment","label":"Comment","type":"textarea"}
   ]'
 ]}
 ```
@@ -179,11 +218,42 @@ The `&fields` parameter adds fields to the comment form (for example, a review r
 [[!TicketComments?
   &fields=`[
     {"name":"rating","label":"Rating","type":"rating","required":true,"min":1,"max":5},
-    {"name":"advantage","label":"Pros","type":"text"}
+    {"name":"advantage","label":"Pros","type":"text"},
+    {"name":"disadvantage","label":"Cons","type":"text"},
+    {"name":"comment","label":"Comment","type":"textarea"}
   ]`
 ]]
 ```
 
 :::
 
-In the comment chunk, values are available as property placeholders, for example `{$properties.rating}` / `[[+properties.rating]]`.
+#### Where form fields are rendered
+
+In form chunks (`tpl.Tickets3.comment.form`, `tpl.Tickets3.comment.form.guest`), the `{$fields}` placeholder renders them. Default chunks already include it. If you use a custom form chunk, add it:
+
+```fenom
+<div class="comment-form__extra-fields">
+    {$fields}
+</div>
+```
+
+#### How to output values in a comment
+
+Values are available in comment chunks (`tpl.Tickets3.comment.one.auth`, `tpl.Tickets3.comment.one.guest`) as `properties` fields.
+
+```fenom
+{if $properties.rating?}
+    <div class="comment__rating">Rating: {$properties.rating} / 5</div>
+{/if}
+{if $properties.advantage?}
+    <div class="comment__advantage"><strong>Pros:</strong> {$properties.advantage}</div>
+{/if}
+{if $properties.disadvantage?}
+    <div class="comment__disadvantage"><strong>Cons:</strong> {$properties.disadvantage}</div>
+{/if}
+{if $properties.comment?}
+    <div class="comment__extra-text">{$properties.comment}</div>
+{/if}
+```
+
+For optional fields, check the value with `{if $properties.name?}`. Old comments without these fields will keep rendering as before.

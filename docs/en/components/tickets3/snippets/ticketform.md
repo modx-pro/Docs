@@ -13,6 +13,8 @@ Editing: `&tid=` parameter or `?tid=` in the URL. On the creation page, `?parent
 
 Multiple forms can be placed on one page: IDs are made unique via `&instance` or automatically (`-2`, `-3`). Draft files stay with the form that uploaded them.
 
+If you call `TicketForm` twice on the same page, the second call must differ by at least one parameter (for example, `&instance=\`2\``), otherwise MODX may return the result of the first call.
+
 ## Parameters
 
 | Name | Default | Description |
@@ -79,3 +81,45 @@ The section list in the form is filtered by the `section_add_children` policy on
 ```
 
 :::
+
+### Only selected sections and redirect after publish
+
+::: code-group
+
+```fenom
+{'!TicketForm' | snippet : [
+  'parents' => '5,12',
+  'depth' => 2,
+  'redirectTo' => 0,
+  'redirectUnpublished' => 5,
+]}
+```
+
+```modx
+[[!TicketForm?
+  &parents=`5,12`
+  &depth=`2`
+  &redirectTo=`0`
+  &redirectUnpublished=`5`
+]]
+```
+
+:::
+
+`redirectTo=0` opens the ticket itself after a new ticket is published. For a draft, use `redirectUnpublished`.
+
+### Edit link from a ticket template
+
+::: code-group
+
+```fenom
+<a href="{'ticket-edit-page' | url}?tid={$id}">Edit</a>
+```
+
+```modx
+<a href="[[~123? &tid=`[[*id]]`]]">Edit</a>
+```
+
+:::
+
+Replace `123` with the ID of the page that contains `TicketForm`.

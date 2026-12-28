@@ -22,3 +22,24 @@ FormIt must be installed. The `&validate` parameter is read when FormIt is insta
 ## Why is the comment counter in the list wrong
 
 The ticket counter is calculated by `TicketThread.resource`, not only by the `resource-{id}` name. In the chunk use `[[+comments_anchor]]` (see [Chunks](chunks) and [getTickets3](snippets/gettickets3)).
+
+## How to allow guest comments
+
+Pass `&allowGuest=\`1\``. If needed, enable captcha (`&enableCaptcha`) and moderation (`&autoPublishGuest=\`0\``).
+
+```modx
+[[!TicketComments?
+  &allowGuest=`1`
+  &enableCaptcha=`1`
+  &autoPublishGuest=`0`
+]]
+```
+
+## Comment is not saved
+
+Check in order:
+
+1. The user has `comment_save` permission (for guests, `&allowGuest=\`1\``).
+2. Jevix is installed: without it, comment saving is blocked.
+3. If `tickets3.antispam_guest_honeypot` is enabled, the hidden field must not be filled by a normal user.
+4. There are no JS errors in the browser and the `action.php` request returns a successful response.

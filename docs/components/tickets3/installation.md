@@ -20,6 +20,8 @@ Jevix обязателен для сохранения комментариев:
 
 ## Установка
 
+![Tickets3 в менеджере пакетов MODX](/components/tickets3/screenshots/installation-packages.png)
+
 1. [Подключите репозиторий ModStore](https://modstore.pro/info/connection).
 2. Перейдите в **Extras → Installer** и нажмите **Download Extras**.
 3. Найдите **Tickets3** в списке пакетов, нажмите **Download**, затем **Install**.
@@ -37,7 +39,18 @@ Jevix обязателен для сохранения комментариев:
 - `rebuild_rating.php` — полный пересчёт рейтинга авторов: очищает `TicketAuthorAction` и `TicketTotal`, затем восстанавливает их
 - `remove_votes.php` — удаление голосов вне окна голосования и пересчёт рейтинга затронутых комментариев
 
-Добавьте их в cron, если используете очередь писем, рейтинг или голосование.
+```bash
+# Очередь писем (если tickets3.mail_queue = Да)
+*/5 * * * * /usr/bin/php /path/to/core/components/tickets3/cron/mail_queue.php
+
+# Полный пересчёт рейтинга авторов
+0 3 * * * /usr/bin/php /path/to/core/components/tickets3/cron/rebuild_rating.php
+
+# Очистка голосов вне окна голосования
+15 3 * * * /usr/bin/php /path/to/core/components/tickets3/cron/remove_votes.php
+```
+
+Замените `/usr/bin/php` и `/path/to/core/` на пути вашего сервера. Добавьте в cron только нужные скрипты.
 
 ## Удаление пакета
 

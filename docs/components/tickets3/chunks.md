@@ -33,7 +33,7 @@ description: Стандартные чанки tpl.Tickets3.*
 | `tpl.Tickets3.comment.list.row` | строка в `getComments` |
 | `tpl.Tickets3.comment.latest` | строка в `TicketLatest` (`action=comments`) |
 
-В чанках формы комментария плейсхолдер `{$fields}` выводит дополнительные поля, заданные параметром `&fields` сниппета `TicketComments`.
+В чанках формы комментария плейсхолдер `{$fields}` выводит дополнительные поля, заданные параметром `&fields` сниппета `TicketComments`. Значения этих полей сохраняются в `properties` комментария и доступны в чанках комментария как `{$properties.name}`. Пример настройки: [TicketComments](snippets/ticketcomments).
 
 В `comment.wrapper` счётчик `[[+total]]` берётся из `TicketThread`, не из pdoFetch.
 
