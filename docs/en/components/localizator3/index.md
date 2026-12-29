@@ -38,12 +38,14 @@ Multilingual sites for MODX Revolution 3 without separate contexts. For MODX 2.x
 
 - Languages in the **Localizator3** menu (page title «Localization»)
 - **Localization** tab on resources and MiniShop3 products
+- **Dictionary** tab on the package page: search, language filter, create, edit, and auto-translation of `localizator3:site` keys. Requires the `lexicons` permission
 - Auto-translation: Yandex, Google, DeepL, LibreTranslate, MyMemory, or copy without translation
 - Selection via `getLocalizedResources` on top of pdoResources, pdoMenu, msProducts, and ms3Products
 - Current language: `getCurrentLanguage` returns `key`, `cultureKey`, `name`, or `http_host`; `format=json` returns a JSON string
 - Fenom modifiers `locfield`, `locoptioncaption`, `locproductoptionvalue`
 - SEO: `getLocalizedCanonical`, `getLocalizedSitemap`
-- Indexing of localized fields in mSearch
+- Indexing of localized fields in mSearch; saving a localization reindexes the resource
+- mFilter filters by translations: the `localizator` type and the number type with `"localizator": true` are registered on `OnMFilterInit`
 - `OnBuildLocalizationTabs` event for custom form fields
 - Translation overview in the tab: compact list of languages with the active state and the share of filled fields (with no translation — «No translation»)
 - Duplicate a localization from another language (`mgr/content/duplicate`); shared TVs are not copied
@@ -62,7 +64,7 @@ Multilingual sites for MODX Revolution 3 without separate contexts. For MODX 2.x
 | pdoTools | 2.11.3-pl or newer |
 | Friendly URLs | enabled |
 
-Optional: MiniShop3, mSearch.
+Optional: MiniShop3, mFilter, mSearch.
 
 Hard transport requirements: PHP and MODX only.
 

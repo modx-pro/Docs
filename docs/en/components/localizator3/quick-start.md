@@ -38,6 +38,8 @@ In system settings, set `localizator3_default_language` to one of your language 
 
 The **Localization** tab offers: a compact **translation overview** (active state and the share of filled fields), **duplicate** a localization from another language, and **batch translation** of several languages. Switching language with unsaved changes opens a dialog: save and switch, discard and switch, or stay. A page-unload warning also appears with unsaved changes.
 
+The **Dictionary** tab on the **Localizator3** page lists `localizator3:site` lexicon keys with search, a `cultureKey` filter, and pagination. Listing, create, and edit go through `Workspace/Lexicon/*` processors; auto-translation goes through `mgr/lexicon/translate`. Requires the `lexicons` permission.
+
 URLs like `site.example/en/`: [System settings](settings#localizations-like-siteexampleen).
 
 ## Step 4: Front-end output

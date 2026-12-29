@@ -21,7 +21,7 @@ The name `getLocales` from older Localizator (MODX 2) examples is not registered
 | **outerClass** | `languages` | Wrapper CSS class |
 | **rowClass** | empty | Extra CSS class for an item. With `showActive`, `activeClass` is appended for the current language |
 | **tpl** | `languages.tpl` / `languages.dropdown.tpl` | Chunk. Without `tpl`, chosen by `outputMode` |
-| **pageId** | current | Page ID for the link. Absolute URL: the scheme comes from the Localizator3 service `resolveUrlScheme()` (HTTPS and `X-Forwarded-Proto` aware), with `server_protocol` as a fallback when the service is missing. For the site start page this is the language root |
+| **pageId** | current | Page ID for the link. Absolute URL: the scheme comes from the Localizator3 service `resolveUrlScheme()` (HTTPS and `X-Forwarded-Proto` aware), with `server_protocol` as a fallback when the service is missing. For the site start page this is the language root. When `pageId` matches the current resource, the tail of the current address is appended: the path after `base_url` and the resource URI, then the query string without the `q` parameter. Another `pageId` gets no tail |
 | **sortby** | `rank` | Sort field |
 | **sortdir** | `ASC` | Sort direction |
 | **where** | active languages | Selection filter. A custom `where` replaces `active => 1`, it does not merge with it |
@@ -82,6 +82,8 @@ The `makeLocalizedUrl` snippet builds a URL using the language `http_host`.
 | **language** | current | Language key. No active row with that key: plain `makeUrl` without the language host |
 | **scheme** | `-1` | `-1` relative, `0` absolute, `1` http, `2` https |
 | **fullUrl** | No | Full URL with domain. With `scheme` `-1` and `fullUrl` false the domain is stripped; the path prefix from `http_host` remains. `fullUrl` true keeps a full URL even with `scheme` `-1` |
+
+`makeLocalizedUrl` does not append the filter address tail. Only `getLanguageList` and `getLocalizedCanonical` add it, and only for the current resource. Sitemap and card links stay without the open page segments.
 
 ::: code-group
 

@@ -8,6 +8,7 @@ mFilter integrates with popular MODX components.
 |-----------|----------|
 | [MiniShop3](minishop3) | E‑commerce |
 | [mSearch](msearch) | Full-text search |
+| [Localizator3](/components/localizator3/snippet-localizator#mfilter-filters) | Filters by translations: the `localizator` type and the `number` type with `"localizator": true` are registered on `OnMFilterInit` |
 
 ## How integration works
 
