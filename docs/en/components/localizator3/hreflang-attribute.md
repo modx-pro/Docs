@@ -29,6 +29,8 @@ Languages are sorted by `rank`, then by `id`. In markup, `canonical` belongs to 
 
 The `hreflang` value comes from the language `cultureKey`, otherwise from the key. URLs are built by `makeLocalizedUrl`.
 
+When `id` matches the current resource, the snippet appends the tail of the current address after `base_url` and the resource URI, then the query string without the `q` parameter. Another `id` gets no tail.
+
 ## Call in head
 
 ::: code-group

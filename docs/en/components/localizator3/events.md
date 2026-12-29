@@ -45,6 +45,15 @@ flowchart TD
   F[findResource] --> G[OnFindLocalizatorResource]
 ```
 
+## Integrations
+
+| Event | When | Behavior |
+| --- | --- | --- |
+| `OnSaveLocalization` | After a localization is saved | If mSearch (`\MSearch\MSearch`) is installed and the resource is published, not deleted, and searchable, the plugin reindexes the resource via `$msearch->index()`. Indexing errors are logged and do not abort the save. |
+| `OnMFilterInit` | mFilter initialization | Registers the `localizator` filter type and the number type with `"localizator": true`, replaces the URL builder and slug manager, and loads the lexicon topic from `localizator3_mfilter_lexicon`. The handler returns when mFilter is not installed. |
+| `mseOnBeforeIndex` | Before indexing in mSearch | Adds localized fields to the index. |
+| `mseOnGetWorkFields` | Collecting fields for indexing | Adds localized fields to the `mse_index_fields` list. |
+
 ## Localization form
 
 | Event | When | Parameters |

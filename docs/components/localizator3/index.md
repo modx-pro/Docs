@@ -32,12 +32,14 @@ items: [
 
 - Языки в меню **Localizator3** (страница «Локализации»)
 - Вкладка **Локализация** у ресурса и товара MiniShop3
+- Вкладка **Словарь** на странице пакета: поиск, фильтр по языку, создание, правка и автоперевод ключей `localizator3:site`. Нужно право `lexicons`
 - Автоперевод: Yandex, Google, DeepL, LibreTranslate, MyMemory или копирование без перевода
 - Выборка через `getLocalizedResources` на базе pdoResources, pdoMenu, msProducts и ms3Products
 - Текущий язык: `getCurrentLanguage` возвращает `key`, `cultureKey`, `name` или `http_host`; при `format=json` возвращает JSON-строку
 - Fenom-модификаторы `locfield`, `locoptioncaption`, `locproductoptionvalue`
 - SEO: `getLocalizedCanonical`, `getLocalizedSitemap`
-- Индексация локализованных полей в mSearch
+- Индексация локализованных полей в mSearch; сохранение локализации переиндексирует ресурс
+- Фильтры mFilter по переводам: тип `localizator` и числовой тип с `"localizator": true` подключаются на `OnMFilterInit`
 - Событие `OnBuildLocalizationTabs` для своих полей формы
 - «Обзор переводов» во вкладке: компактный список языков с активным состоянием и процентом заполненных полей (при пустой локализации — «Нет перевода»)
 - Дублирование локализации из другого языка (`mgr/content/duplicate`); общие TV не копируются
@@ -56,7 +58,7 @@ items: [
 | pdoTools | 2.11.3-pl или новее |
 | ЧПУ | включены |
 
-По желанию: MiniShop3, mSearch.
+По желанию: MiniShop3, mFilter, mSearch.
 
 Жёсткие требования транспорта: только PHP и MODX.
 

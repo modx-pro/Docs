@@ -6,6 +6,7 @@
 |-----------|----------|
 | [MiniShop3](minishop3) | Интернет-магазин |
 | [mSearch](msearch) | Полнотекстовый поиск |
+| [Localizator3](/components/localizator3/snippet-localizator#filtry-mfilter) | Фильтры по переводам: типы `localizator` и `number` с `"localizator": true` подключаются на `OnMFilterInit` |
 
 ## Принцип интеграции
 

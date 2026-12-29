@@ -127,9 +127,15 @@ With `localizator3_default_from_resource` and the default language key, `locopti
 
 ## mSearch
 
-On mSearch events the plugin adds index fields like `{key}-{field}`: `en-pagetitle`, `en-content`. After editing a localization, reindex the catalog in mSearch.
+On mSearch events the plugin adds index fields like `{key}-{field}`: `en-pagetitle`, `en-content`. Saving a localization reindexes the resource via `OnSaveLocalization` when mSearch is installed and the resource is published, not deleted, and searchable. Indexing errors are logged and do not abort the save. Manual catalog reindexing is needed after changing the field set or making bulk edits outside the form.
 
 For a language other than `localizator3_default_language`, the mSearch call usually needs a `fields` parameter with key prefixes. Check the mSearch snippet contract in its docs.
+
+## mFilter filters
+
+The package registers mFilter types itself on `OnMFilterInit`: the `localizator` list and the number type with `"localizator": true` for `tv`, `resource`, and options. `parent`, `template`, `alias`, `menuindex`, and `published` are not translated. Take labels from the lexicon loaded via `localizator3_mfilter_lexicon` using `@LEXICON:key` references. The filter set and lexicon keys are configured in mFilter.
+
+Filter types and snippet parameters are listed in the [mFilter docs](/components/mfilter/).
 
 ## Field of another resource
 

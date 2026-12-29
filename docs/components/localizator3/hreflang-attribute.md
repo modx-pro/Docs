@@ -29,6 +29,8 @@ description: 'Сниппет getLocalizedCanonical: canonical, alternate и x-de
 
 Значение `hreflang` берётся из `cultureKey` языка, иначе из ключа. URL формирует `makeLocalizedUrl`.
 
+Если `id` совпадает с открытым ресурсом, к ссылке дописывается хвост текущего адреса после `base_url` и URI ресурса, затем строка запроса без параметра `q`. Для другого `id` хвост не добавляется.
+
 ## Вызов в head
 
 ::: code-group
