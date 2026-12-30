@@ -14,7 +14,6 @@ description: Установка msp3Paymaster, токен API, webhook и бое
 | MODX Revolution | 3.x |
 | MiniShop3 | 1.14.0-beta1 и новее |
 | PHP | 8.2+ |
-| pdoTools (установщик пакета) | 3.0.0 и новее |
 | Сайт | HTTPS на webhook без 301 |
 
 Сниппетов в поставке нет.
@@ -42,7 +41,7 @@ description: Установка msp3Paymaster, токен API, webhook и бое
 
 `token`, `merchant_id`, секреты и `test_mode` положите в `msPayment.properties` или в системные настройки. Непустые properties перекрывают системные ключи для `send()`, вкладки и `webhook.php`.
 
-## Шаг 2: Ключи PayMaster
+## Шаг 2: Ключи PayMaster {#keys}
 
 ### Токен API
 
@@ -68,7 +67,7 @@ description: Установка msp3Paymaster, токен API, webhook и бое
 
 **`msp3paymaster_callback_url`** (или `callback_url` в properties). Если пусто — `/assets/components/msp3paymaster/webhook.php` на текущем сайте. Этот URL пакет отправляет PayMaster как `callbackUrl`.
 
-`success_url` и `fail_url`: возврат покупателя после оплаты. Пусто — страница благодарности MiniShop3 (`ms3_order_redirect_thanks_id`) с `msorder` или `payment_fail`.
+`success_url`: единственный URL возврата покупателя после оплаты, пакет передаёт его как `returnUrl`. Пусто — страница благодарности MiniShop3 (`ms3_order_redirect_thanks_id`) с `msorder`. Отдельного `fail_url` у PayMaster нет: настройка `msp3paymaster_fail_url` удалена, кабинет принимает один `returnUrl`.
 
 `invoice_ttl`: время жизни счёта в секундах, по умолчанию 86400.
 
@@ -82,7 +81,7 @@ description: Установка msp3Paymaster, токен API, webhook и бое
 https://ваш-домен.ru/assets/components/msp3paymaster/webhook.php
 ```
 
-Требования: HTTPS, без Basic Auth и редиректов. Кабинет шлёт JSON.
+Требования: HTTPS, без Basic Auth и редиректов. Кабинет шлёт JSON. `webhook.php` принимает и form-urlencoded.
 
 Если кабинет умеет несколько URL, можно указать маршрут ядра MiniShop3:
 
