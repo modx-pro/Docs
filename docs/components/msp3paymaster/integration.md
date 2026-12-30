@@ -63,7 +63,18 @@ flowchart LR
 
 `send()` возвращает `payment_link`, `payment_id`, `external_id`, `currency`. `external_id` равен `paymentId`. Дополнительно вызывается `lifecycle->initiate()` с `external_id = paymentId`: процессоры возврата и отмены получают id платежа. Ядро в `recordAttemptFromSend()` сохраняет только `payment_link`.
 
-<!-- MEDIA: output | must | Пример результата send(): payment_link, payment_id, external_id, currency | Лог MODX или ответ процессора оплаты MiniShop3 -->
+```text
+{
+  "redirect": "https://paymaster.ru/...",
+  "payment_link": "https://paymaster.ru/...",
+  "payment_id": "12769",
+  "external_id": "12769",
+  "currency": "RUB",
+  "order_id": 42,
+  "order_num": "00042",
+  "msorder": "uuid-..."
+}
+```
 
 Суммы передаются в **рублях с копейками** (`amount.value` — десятичное число, например `19.99`).
 
@@ -94,7 +105,9 @@ flowchart LR
 | 409 | Конфликт перехода статусов в lifecycle. |
 | 500 | Сервис `ms3_payment_lifecycle` не зарегистрирован. |
 
-<!-- MEDIA: output | must | Пример ответа webhook.php: JSON {"success": true, "message": "..."} с HTTP 200 | Вызвать webhook.php с валидным событием, показать тело ответа -->
+```json
+{"success": true, "message": "applied"}
+```
 
 Неизвестный тип события после валидной подписи: пакет отвечает 200 `ignored` и вызывает событие `msp3PaymasterOnProviderEvent`.
 
