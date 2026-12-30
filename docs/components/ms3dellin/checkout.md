@@ -317,6 +317,10 @@ const text = window.ms3Dellin.getLexicon('ms3dellin_calculating');
 
 Действие коннектора `clear_checkout` (без параметров) сбрасывает в сессии выбранный метод, ID терминалов и КЛАДР населённого пункта прибытия. `dellin.js` вызывает его при смене доставки (`hideWidget()` / `handleDeliveryChange()`). Его можно вызвать и вручную через `window.ms3Dellin.clearDellinCheckoutSession()`.
 
+## Блокировка заказа без тарифа
+
+Если расчёт не вернул тариф с положительной стоимостью, `dellin.js` показывает в строке статуса текст `ms3dellin_error_cost_not_calculated`. Серверный плагин **ms3Dellin Delivery** останавливает оформление: на витрине — событием `msOnSubmitOrder`, в менеджере — `msOnBeforeMgrCreateOrder`. Причина и шаги проверки — в [FAQ](faq#order-blocked).
+
 ## Программный расчёт стоимости (PHP)
 
 ```php
