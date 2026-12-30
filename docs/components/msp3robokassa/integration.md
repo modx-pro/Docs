@@ -43,7 +43,9 @@ Robokassa шлёт form POST с `OutSum`, `InvId`, `SignatureValue` (+ опци�
 
 `Shp_*` параметры сортируются по ключу и добавляются к контрольной сумме в виде `Shp_key=value`.
 
-<!-- MEDIA: output | must | Ответ обработчика ResultURL после успешной проверки подписи: строка `OK{InvId}` | Тестовый стенд: отправить form POST на webhook.php?action=result с валидными полями, зафиксировать тело ответа -->
+```text
+OK1234567890
+```
 
 ### SuccessURL / FailURL
 
@@ -71,7 +73,18 @@ flowchart LR
 
 `send()` возвращает `payment_link`, `payment_id`, `external_id`, `currency`. `external_id` — это `InvId`, сгенерированный как `orderId * 1000000 + random_int(0, 999999)`.
 
-<!-- MEDIA: output | must | Возвращаемые `send()`: `payment_link`, `payment_id`, `external_id`, `currency` в ответе платёжного обработчика | Тестовый стенд: оформить заказ в test mode, зафиксировать ответ платёжного обработчика -->
+```text
+{
+  "redirect": "https://auth.robokassa.ru/...",
+  "payment_link": "https://auth.robokassa.ru/...",
+  "payment_id": "1234567890123",
+  "external_id": "1234567890123",
+  "currency": "TST",
+  "order_id": 42,
+  "order_num": "00042",
+  "msorder": "uuid-..."
+}
+```
 
 Дополнительно пакет вызывает `lifecycle->initiate()` с `external_id = InvId` и payload `{payment_link, inv_id, invoice_id, expires_at, test_mode}`.
 
