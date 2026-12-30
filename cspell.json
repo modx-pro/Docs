@@ -832,6 +832,10 @@
     "payandsee",
     "payform",
     "paykeeper",
+    "paymaster",
+    "msp3paymaster",
+    "robokassa",
+    "msp3robokassa",
     "PaymentId",
     "PaymentURL",
     "PayType",
@@ -2656,8 +2660,10 @@
     "самопривоз",
     "спецусловий",
     "стабами",
-    "физлицо"
+    "физлицо",
+    "дедуплицирует"
   ],
+
 
   "ignoreRegExpList": [
     "/^[ \\t]*(`{3,})[^`\\n]*\\n[\\s\\S]*?^[ \\t]*\\1`*[ \\t]*$/gm",
