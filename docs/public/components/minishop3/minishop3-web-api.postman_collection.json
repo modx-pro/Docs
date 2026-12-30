@@ -1,0 +1,659 @@
+{
+  "info": {
+    "_postman_id": "6f1c0c8a-3d2e-4a1b-9c5d-7a0e2b4f6d11",
+    "name": "MiniShop3 Web API (beta)",
+    "description": "Коллекция для интеграционного тестирования Web API MiniShop3 (/api/v1) через assets/components/minishop3/api.php.\n\nИсточник маршрутов: core/components/minishop3/config/routes/web.php.\nПеред запуском выберите окружение MiniShop3 Web API и выполните Auth / Token get — он создаст гостевой токен и положит его в переменную token. Далее запросы корзины/заказа/кабинета используют Bearer {{token}}.\n\nВнимание: попадание в лимитер — 60 запросов/минуту с IP по умолчанию (ms3_rate_limit_max_attempts).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Ответ получен', function () {",
+          "    pm.expect(pm.response.code).to.be.within(100, 599);",
+          "});",
+          "",
+          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+          "    try {",
+          "        var body = pm.response.json();",
+          "        var token = body && body.data && body.data.token ? body.data.token : (body && body.token);",
+          "        if (token) {",
+          "            try { pm.environment.set('token', token); } catch (e) { pm.variables.set('token', token); }",
+          "        }",
+          "        if (body && body.data && body.data.customer && body.data.customer.id) {",
+          "            try { pm.environment.set('customerId', String(body.data.customer.id)); } catch (e) {}",
+          "        }",
+          "        if (body && body.data && body.data.expires_at) {",
+          "            try { pm.environment.set('tokenExpiresAt', body.data.expires_at); } catch (e) {}",
+          "        }",
+          "    } catch (e) {",
+          "        // Не JSON или пустое тело — допустимо для redirect-ответов.",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost/assets/components/minishop3/api.php", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "customerId", "value": "", "type": "string" },
+    { "key": "productId", "value": "1", "type": "string" },
+    { "key": "categoryId", "value": "1", "type": "string" },
+    { "key": "deliveryId", "value": "1", "type": "string" },
+    { "key": "paymentId", "value": "1", "type": "string" },
+    { "key": "addressId", "value": "1", "type": "string" },
+    { "key": "orderId", "value": "1", "type": "string" },
+    { "key": "webhookSignature", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/health", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/health" }] },
+            "description": "Публичный health. Проверка доступности API и версии компонента."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog - Product",
+      "item": [
+        {
+          "name": "Product list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}?route=/api/v1/product/list&parent={{categoryId}}&limit=24&sort=price&dir=asc",
+              "host": ["{{baseUrl}}"],
+              "query": [
+                { "key": "route", "value": "/api/v1/product/list" },
+                { "key": "parent", "value": "{{categoryId}}" },
+                { "key": "limit", "value": "24" },
+                { "key": "sort", "value": "price" },
+                { "key": "dir", "value": "asc" }
+              ]
+            },
+            "description": "Публичный список товаров. sort/dir проходят через фиксированную карту sortby."
+          }
+        },
+        {
+          "name": "Product resolve (by id or alias)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/product/get&id={{productId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/product/get" }, { "key": "id", "value": "{{productId}}" }] },
+            "description": "Публичное разрешение товара по id/alias."
+          }
+        },
+        {
+          "name": "Product get by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/product/get/{{productId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/product/get/{{productId}}" }] },
+            "description": "Публичная карточка товара."
+          }
+        },
+        {
+          "name": "Product filters (facets)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/product/filters&parent={{categoryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/product/filters" }, { "key": "parent", "value": "{{categoryId}}" }] },
+            "description": "Публичные фасеты/фильтры."
+          }
+        },
+        {
+          "name": "Product images",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/product/{{productId}}/images", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/product/{{productId}}/images" }] },
+            "description": "Публичная галерея товара."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog - Category",
+      "item": [
+        {
+          "name": "Category list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/category/list", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/category/list" }] },
+            "description": "Публичный список категорий."
+          }
+        },
+        {
+          "name": "Category resolve (by id or alias)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/category/get&id={{categoryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/category/get" }, { "key": "id", "value": "{{categoryId}}" }] },
+            "description": "Публичное разрешение категории."
+          }
+        },
+        {
+          "name": "Category get by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/category/get/{{categoryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/category/get/{{categoryId}}" }] },
+            "description": "Публичная категория."
+          }
+        },
+        {
+          "name": "Category tree",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/category/tree", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/category/tree" }] },
+            "description": "Публичное дерево категорий."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout discovery",
+      "item": [
+        {
+          "name": "Delivery list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/delivery/list", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/delivery/list" }] },
+            "description": "Публичный список активных способов доставки."
+          }
+        },
+        {
+          "name": "Delivery get by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/delivery/get/{{deliveryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/delivery/get/{{deliveryId}}" }] },
+            "description": "Публичные детали доставки."
+          }
+        },
+        {
+          "name": "Payment list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/payment/list&delivery_id={{deliveryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/payment/list" }, { "key": "delivery_id", "value": "{{deliveryId}}" }] },
+            "description": "Публичный список способов оплаты, доступных для доставки."
+          }
+        },
+        {
+          "name": "Payment get by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/payment/get/{{paymentId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/payment/get/{{paymentId}}" }] },
+            "description": "Публичные детали оплаты."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Cart add",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"id\": {{productId}},\n  \"count\": 1,\n  \"options\": {}\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/cart/add", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/cart/add" }] },
+            "description": "Добавить товар в корзину. Ответ содержит last_key для change/remove."
+          }
+        },
+        {
+          "name": "Cart change",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"product_key\": \"{{productKey}}\",\n  \"count\": 2\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/cart/change", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/cart/change" }] },
+            "description": "Изменить количество. product_key берётся из ответа Cart add."
+          }
+        },
+        {
+          "name": "Cart change option",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"product_key\": \"{{productKey}}\",\n  \"options\": {\"size\": \"M\"}\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/cart/change-option", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/cart/change-option" }] },
+            "description": "Изменить опции позиции."
+          }
+        },
+        {
+          "name": "Cart remove",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"product_key\": \"{{productKey}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/cart/remove", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/cart/remove" }] },
+            "description": "Удалить позицию."
+          }
+        },
+        {
+          "name": "Cart get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/cart/get&include_thumbs=0", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/cart/get" }, { "key": "include_thumbs", "value": "0" }] },
+            "description": "Содержимое корзины. Статус только мерчандайзный; итог оформления — /order/cost."
+          }
+        },
+        {
+          "name": "Cart clean",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/cart/clean", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/cart/clean" }] },
+            "description": "Очистить корзину."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - Checkout",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Order draft get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/get", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/get" }] },
+            "description": "Черновик заказа текущего токена."
+          }
+        },
+        {
+          "name": "Order add field",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"key\": \"delivery_id\",\n  \"value\": {{deliveryId}}\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/add", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/add" }] },
+            "description": "Одно поле черновика. Служебные колонки (cost, status_id, customer_id и др.) защищены."
+          }
+        },
+        {
+          "name": "Order set fields",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fields\": {\n    \"delivery_id\": {{deliveryId}},\n    \"payment_id\": {{paymentId}},\n    \"order_comment\": \"Тестовый заказ из Postman\"\n  }\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/set", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/set" }] },
+            "description": "Пакетная запись полей черновика."
+          }
+        },
+        {
+          "name": "Order remove field",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"key\": \"order_comment\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/remove", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/remove" }] },
+            "description": "Очистить поле черновика."
+          }
+        },
+        {
+          "name": "Order submit",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"data\": {}\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/submit", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/submit" }] },
+            "description": "Оформление заказа. Требует непустую корзину и валидную пару delivery/payment."
+          }
+        },
+        {
+          "name": "Order clean",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/clean", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/clean" }] },
+            "description": "Удалить черновик заказа."
+          }
+        },
+        {
+          "name": "Order cost (total)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/cost", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/cost" }] },
+            "description": "cart + delivery + payment."
+          }
+        },
+        {
+          "name": "Order cost - cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/cost/cart", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/cost/cart" }] },
+            "description": "Стоимость товаров."
+          }
+        },
+        {
+          "name": "Order cost - delivery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/cost/delivery", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/cost/delivery" }] },
+            "description": "Стоимость доставки."
+          }
+        },
+        {
+          "name": "Order cost - payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/cost/payment", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/cost/payment" }] },
+            "description": "Комиссия оплаты."
+          }
+        },
+        {
+          "name": "Order address set",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"address_hash\": \"{{addressHash}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/address/set", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/address/set" }] },
+            "description": "Подставить сохранённый адрес покупателя по hash."
+          }
+        },
+        {
+          "name": "Order address clean",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/address/clean", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/address/clean" }] },
+            "description": "Сбросить адрес черновика."
+          }
+        },
+        {
+          "name": "Order delivery validation rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/delivery/validation-rules&delivery_id={{deliveryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/delivery/validation-rules" }, { "key": "delivery_id", "value": "{{deliveryId}}" }] },
+            "description": "Правила валидации полей доставки."
+          }
+        },
+        {
+          "name": "Order delivery required fields",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/order/delivery/required-fields&delivery_id={{deliveryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/order/delivery/required-fields" }, { "key": "delivery_id", "value": "{{deliveryId}}" }] },
+            "description": "Обязательные поля доставки."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer - Auth",
+      "item": [
+        {
+          "name": "Token get (bootstrap)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/token/get", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/token/get" }] },
+            "description": "Публичный эндпоинт: выдаёт гостевой токен или текущий токен сессии. Первый запрос при запуске коллекции — сохраняет token в окружение."
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"Str0ngPass!\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/login", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/login" }] },
+            "description": "Вход. Лимит: 5 попыток / 5 минут с IP."
+          }
+        },
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"newcustomer@example.com\",\n  \"password\": \"Str0ngPass!\",\n  \"first_name\": \"Test\",\n  \"last_name\": \"Customer\",\n  \"phone\": \"+79000000000\",\n  \"privacy_accepted\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/register", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/register" }] },
+            "description": "Регистрация. Лимит: 3 / час с IP."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/me", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/me" }] },
+            "description": "Сессия/профиль токена. Для гостя success=true, authenticated=false."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/logout", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/logout" }] },
+            "description": "Отзывают все API-токены покупателя и выдают анонимный. После вызова нужно заново получить token."
+          }
+        },
+        {
+          "name": "Token refresh",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/token/refresh", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/token/refresh" }] },
+            "description": "Ротация токена: черновик переносится, старый токен отзывается."
+          }
+        },
+        {
+          "name": "Forgot password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"customer@example.com\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/forgot-password", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/forgot-password" }] },
+            "description": "Запрос письма со ссылкой на сброс. Лимит: 3 / час с IP и 1 / 5 минут на email."
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"Str0ngPass!\",\n  \"password_confirm\": \"Str0ngPass!\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/reset-password", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/reset-password" }] },
+            "description": "Сброс пароля по токену из письма."
+          }
+        },
+        {
+          "name": "Email verify",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/email/verify&token={{verificationToken}}&format=json", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/email/verify" }, { "key": "token", "value": "{{verificationToken}}" }, { "key": "format", "value": "json" }] },
+            "description": "Подтверждение email по токену из письма. format=json возвращает JSON вместо redirect."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer - Cabinet",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Profile add field",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"key\": \"first_name\",\n  \"value\": \"Test\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/add", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/add" }] },
+            "description": "Быстрое обновление одного поля профиля из allowlist."
+          }
+        },
+        {
+          "name": "Profile update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"Test\",\n  \"last_name\": \"Customer\",\n  \"phone\": \"+79000000000\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/profile", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/profile" }] },
+            "description": "Частичное обновление профиля. Служебные поля (password, token, is_active и др.) закрыты allowlist."
+          }
+        },
+        {
+          "name": "Addresses list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/addresses", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/addresses" }] },
+            "description": "Адреса текущего покупателя."
+          }
+        },
+        {
+          "name": "Address create",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Дом\",\n  \"city\": \"Москва\",\n  \"street\": \"Тестовая\",\n  \"building\": \"1\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/addresses", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/addresses" }] },
+            "description": "Создать адрес. Обязательны name, city, street."
+          }
+        },
+        {
+          "name": "Address get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/addresses/{{addressId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/addresses/{{addressId}}" }] },
+            "description": "Адрес по id. Чужой адрес вернёт 404."
+          }
+        },
+        {
+          "name": "Address update",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"city\": \"Москва\",\n  \"street\": \"Тестовая\",\n  \"building\": \"2\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/addresses/{{addressId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/addresses/{{addressId}}" }] },
+            "description": "Обновить адрес."
+          }
+        },
+        {
+          "name": "Address set default",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/addresses/{{addressId}}/set-default", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/addresses/{{addressId}}/set-default" }] },
+            "description": "Сделать адрес адресом по умолчанию."
+          }
+        },
+        {
+          "name": "Address delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/addresses/{{addressId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/addresses/{{addressId}}" }] },
+            "description": "Мягкое удаление (active=0)."
+          }
+        },
+        {
+          "name": "Change address in draft",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"address_hash\": \"{{addressHash}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/changeAddress", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/changeAddress" }] },
+            "description": "Легаси-алиас для подстановки адреса в черновик заказа."
+          }
+        },
+        {
+          "name": "Resend verification",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/email/resend-verification", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/email/resend-verification" }] },
+            "description": "Повтор письма подтверждения email. Cool-down: 5 минут."
+          }
+        },
+        {
+          "name": "Orders list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/orders&limit=20&offset=0", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/orders" }, { "key": "limit", "value": "20" }, { "key": "offset", "value": "0" }] },
+            "description": "Заказы покупателя. limit <= 100."
+          }
+        },
+        {
+          "name": "Order get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/orders/{{orderId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/orders/{{orderId}}" }] },
+            "description": "Карточка заказа. Чужой заказ вернёт 404."
+          }
+        },
+        {
+          "name": "Order cancel",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/customer/orders/{{orderId}}/cancel", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/customer/orders/{{orderId}}/cancel" }] },
+            "description": "Отмена заказа покупателем. Разрешено только для статусов из ms3_order_cancel_statuses."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks (provider signature)",
+      "item": [
+        {
+          "name": "Delivery webhook",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-Signature", "value": "{{webhookSignature}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"event\": \"status_changed\",\n  \"order_id\": {{orderId}},\n  \"status\": \"delivered\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/delivery/webhook/{{deliveryId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/delivery/webhook/{{deliveryId}}" }] },
+            "description": "Публичный колбэк доставки. Требуется подпись провайдера (HMAC raw body); без неё — 401. Тело и заголовок зависят от провайдера."
+          }
+        },
+        {
+          "name": "Payment webhook",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-Signature", "value": "{{webhookSignature}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"event\": \"payment.succeeded\",\n  \"order_id\": {{orderId}},\n  \"amount\": 100\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}?route=/api/v1/payment/webhook/{{paymentId}}", "host": ["{{baseUrl}}"], "query": [{ "key": "route", "value": "/api/v1/payment/webhook/{{paymentId}}" }] },
+            "description": "Публичный колбэк оплаты. Требуется подпись провайдера (HMAC raw body); без неё — 401. Тело и заголовок зависят от провайдера."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -99,5 +99,8 @@ flowchart TD
 7. [Ошибки](errors)
 8. [CORS и rate limit](cors)
 9. [Примеры](examples)
+10. [Postman-коллекция](postman)
+
+Для интеграционного тестирования есть готовая [коллекция Postman](/components/minishop3/minishop3-web-api.postman_collection.json) и [окружение](/components/minishop3/minishop3-web-api.postman_environment.json) на все 58 маршрутов.
 
 Свои роуты и детали FastRoute: [API Router](/components/minishop3/development/routing).

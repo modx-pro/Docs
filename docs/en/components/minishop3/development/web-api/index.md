@@ -99,5 +99,8 @@ CORS and rate limit settings: [CORS](cors), [System settings](/en/components/min
 7. [Errors](errors)
 8. [CORS and rate limit](cors)
 9. [Examples](examples)
+10. [Postman collection](postman)
+
+For integration testing there is a ready [Postman collection](/components/minishop3/minishop3-web-api.postman_collection.json) and [environment](/components/minishop3/minishop3-web-api.postman_environment.json) covering all 58 routes.
 
 Custom routes and FastRoute details: [API Router](/en/components/minishop3/development/routing).
