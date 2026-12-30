@@ -21,9 +21,9 @@ items: [
 
 **msp3Paymaster** подключает [PayMaster](https://info.paymaster.ru/) к [MiniShop3](/components/minishop3/) в MODX Revolution 3. Покупатель переходит на платёжную страницу PayMaster. MiniShop3 выставляет статус «оплачен» по webhook. Пакет не меняет статус заказа.
 
-Версия пакета: **1.0.0-pl**.
+Версия пакета: **1.0.3-pl**.
 
-Запросы идут через **PayMaster REST API v2** (`https://paymaster.ru/api/v2`). Авторизация — Bearer-токен. Уведомления приходят в JSON на `callbackUrl`.
+Запросы идут через **PayMaster REST API v2** (`https://paymaster.ru/api/v2`). Авторизация — Bearer-токен. Уведомления приходят на `callbackUrl` в формате JSON или `application/x-www-form-urlencoded`.
 
 Пространство имён настроек: **`msp3paymaster`**. Точка входа для уведомлений — `assets/components/msp3paymaster/webhook.php`.
 
@@ -45,10 +45,9 @@ items: [
 | MODX Revolution | 3.x |
 | MiniShop3 | 1.14.0-beta1 и новее |
 | PHP | 8.2+ |
-| pdoTools (установщик пакета) | 3.0.0 и новее |
 | Сайт | HTTPS на webhook без 301 |
 
-Сниппетов в пакете нет. pdoTools есть в зависимостях транспорта, в коде не вызывается.
+Сниппетов в пакете нет.
 
 Для чека 54-ФЗ нужен email покупателя, если включена `msp3paymaster_payment_receipt`. Без email счёт создаётся, блок `receipt` в запрос не уходит.
 

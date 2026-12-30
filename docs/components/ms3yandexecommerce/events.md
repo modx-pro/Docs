@@ -9,7 +9,7 @@ description: Действия электронной коммерции Янде
 
 Формат события: `{"ecommerce":{"currencyCode":"RUB","<действие>":{...}}}`.
 
-`id` позиции: на карточке товара это артикул, если он задан, иначе ID ресурса. В списке товаров это `data-product-id` карточки ([Интеграция и разметка](integration#markup)). Путь категорий в `category` собирается через слэш: `Электроника/Планшеты/Графические планшеты`.
+Правило едино для списка, клика, карточки, корзины и покупки: у позиции один `id` — артикул, если он задан, иначе ID ресурса. Для штатных карточек сервер подставляет артикулы по ID ресурса в `window.ms3ecArticles`. В своей вёрстке задавайте артикул атрибутом `data-ms3ye-article` ([Интеграция и разметка](integration#markup)). Путь категорий в `category` собирается через слэш: `Электроника/Планшеты/Графические планшеты`.
 
 ## Соответствие действий
 
@@ -30,8 +30,8 @@ description: Действия электронной коммерции Янде
 
 ```json
 {"ecommerce": {"currencyCode": "RUB", "impressions": [
-  {"id": "53", "name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "brand": "Lenovo", "discount": 4706, "position": 1},
-  {"id": "73", "name": "Смартфон Siemens Mini 256GB", "price": 48606.3, "quantity": 1, "brand": "Siemens", "discount": 5400.7, "position": 2}
+  {"id": "ART-000053", "name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "brand": "Lenovo", "discount": 4706, "position": 1},
+  {"id": "ART-000073", "name": "Смартфон Siemens Mini 256GB", "price": 48606.3, "quantity": 1, "brand": "Siemens", "discount": 5400.7, "position": 2}
 ]}}
 ```
 
@@ -43,7 +43,7 @@ description: Действия электронной коммерции Янде
 
 ```json
 {"ecommerce": {"currencyCode": "RUB", "click": {"products": [
-  {"id": "53", "name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "brand": "Lenovo", "discount": 4706, "position": 1}
+  {"id": "ART-000053", "name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "brand": "Lenovo", "discount": 4706, "position": 1}
 ]}}}
 ```
 

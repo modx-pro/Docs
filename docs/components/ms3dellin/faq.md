@@ -57,6 +57,16 @@ description: Частые вопросы и диагностика ms3Dellin —
 - публичный калькулятор v1 не выдаёт тарифы для части направлений: попробуйте `session_v2` (нужны `login`/`password`);
 - ответ API с ошибкой (`dellin_errors`) виден в журнале при `ms3dellin_log_enabled`.
 
+## Оформление остановлено: «Доставка не рассчитана» {#order-blocked}
+
+Если для выбранной доставки Dellin не вернулся тариф с положительной стоимостью, пакет не даёт оформить заказ:
+
+- на витрине плагин **ms3Dellin Delivery** на событии `msOnSubmitOrder` возвращает текст `ms3dellin_error_cost_not_calculated` («Доставка не рассчитана. Оформление заказа остановлено.»);
+- при создании заказа в менеджере та же проверка работает на `msOnBeforeMgrCreateOrder`;
+- виджет показывает этот текст в строке статуса, а вкладка заказа — предупреждение `ms3dellin_order_tab_cost_not_calculated`.
+
+Добейтесь ненулевого тарифа: проверьте КЛАДР, `ms3dellin_derival_point`, `app_key`, режим API и выбор терминалов по таблице `empty_reason` выше.
+
 ## Вебхук возвращает `401 Unauthorized`
 
 1. Проверьте, что в **MiniShop3 → Настройки → Доставки → {Dellin} → Properties** есть непустое поле `secret` / `secret_key` / `webhook_secret`.
@@ -146,7 +156,7 @@ description: Частые вопросы и диагностика ms3Dellin —
 
 1. Включите `ms3dellin_log_enabled = 1`.
 2. Файл: `core/cache/ms3dellin_requests.log`.
-3. Формат: одна строка на запрос `Y-m-d H:i:s<TAB>{JSON}` с полями `api` (`dellin_calculator`), `from`, `to`, `weight`, `url`, `request`, `response`, `time_ms`. В теле запроса маскируется только `request.password` (`***`). Записи больше 150000 байт сохраняются как `{_truncated: true, original_bytes, preview}`.
+3. Формат: одна строка на запрос `Y-m-d H:i:s<TAB>{JSON}` с полями `api` (`dellin_calculator`), `from`, `to`, `weight`, `url`, `request`, `response`, `time_ms`. В записи маскируются пароль, `appKey` / `appkey` и `sessionID` (значения заменяются на `***`). CMP дополнительно маскирует старые строки журнала при чтении. Записи больше 150000 байт сохраняются как `{_truncated: true, original_bytes, preview}`.
 
 Очистка: кнопка **Очистить журнал** в CMP (действие `clear_log`) удаляет файл. Очистка кэша (кнопка **Очистить кэш**, действие `clear_cache`) удаляет партицию `ms3dellin` и журнал не трогает.
 

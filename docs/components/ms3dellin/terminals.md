@@ -87,7 +87,7 @@ description: Селекты терминалов Dellin, iframe карты, де
 - **iframe официальной карты Dellin** `[data-msdl-terminal-map]` (атрибуты `loading="lazy"`, `referrerpolicy="strict-origin-when-cross-origin"`);
 - скрытую внешнюю ссылку `[data-msdl-terminal-map-external]` с `a[data-msdl-terminal-map-external-link]` (`target="_blank"`, `rel="noopener noreferrer"`), текст ссылки — `ms3dellin_terminals_map_open_external`.
 
-Действие коннектора `get_terminals_map_url` возвращает URL iframe. Сервер собирает его из значений: `lang=ru`, `arrival`, при валидном значении `derival` из `ms3dellin_derival_point`, `terminalID` при выбранном терминале, `appKey` для `public_v1` или `sessionID` + `appKey` для `session_v2`.
+Действие коннектора `get_terminals_map_url` возвращает URL iframe. Сервер собирает его из значений: `lang=ru`, `arrival`, при валидном значении `derival` из `ms3dellin_derival_point`, `terminalID` при выбранном терминале и `appKey`. `sessionID` личного кабинета в URL не попадает: карта открывается по `appKey` в обоих режимах API.
 
 ### tplDellinCheckoutSummary: сводка терминала
 
@@ -178,7 +178,7 @@ Content-Security-Policy: frame-src 'self' https://dev.dellin.ru;
 | `arrival` / `arrival_kladr` / `kladr` / `index` | Код точки прибытия. Обязателен. |
 | `terminal_id` | ID выбранного терминала (опционально). |
 
-Ответ: `{success, message, url}`. Ошибки: `invalid_arrival_kladr` (пустой `url`), `no_app_key` для `public_v1`, `no_session` для `session_v2`.
+Ответ: `{success, message, url}`. Ошибки: `invalid_arrival_kladr` (пустой `url`), `no_app_key` (не задан `ms3dellin_app_key`).
 
 ### set_terminal_selection
 

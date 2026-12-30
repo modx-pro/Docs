@@ -7,7 +7,7 @@ description: "Частые сбои msp3Robokassa: пароли, webhook, воз
 
 ## Платёж не настроен
 
-Пустые `login` или `pass1` (`Settings::isConfigured()` возвращает false). Проверьте properties способа, затем системные настройки, затем кэш.
+Пустые `login`, `pass1` или `pass2` выбранного контура (`Settings::isConfigured()` возвращает false). В тестовом режиме это пароли с суффиксом `_test`. Проверьте properties способа, затем системные настройки, затем кэш.
 
 При оплате `send()` возвращает эту ошибку. Кнопка **Sync** на вкладке при тех же пустых полях возвращает success: отдаёт список попыток и `note` `msp3robokassa.err_not_configured`, без запроса к Robokassa.
 
@@ -18,7 +18,7 @@ MD5-контрольная сумма не совпала. Проверьте:
 - ResultURL: `MD5(OutSum:InvId:Pass2[:Shp_*])`.
 - Success/Fail: `MD5(OutSum:InvId:Pass1[:Shp_*])`.
 
-Секреты `pass1` и `pass2` могут отличаться. В test mode проверьте, какие пароли реально используются (см. [Системные настройки](settings#особенность-test-паролей)).
+Секреты `pass1` и `pass2` могут отличаться. В тестовом режиме проверьте, какие пароли реально используются (см. [Системные настройки](settings#test-passwords)).
 
 URL в кабинете:
 
@@ -34,7 +34,11 @@ https://ваш-домен.ru/assets/components/msp3robokassa/webhook.php?action=
 
 ## Неверная подпись при тестовом режиме
 
-В test mode `pass1`/`pass2` берутся из properties, если заполнены; иначе из системных настроек. Test-пароли из системных настроек (`msp3robokassa_pass1_test`) код не читает. Проверьте, какой пароль реально используется.
+В тестовом режиме пакет использует только пароли с суффиксом `_test`: сначала из properties (`pass1_test`, `pass2_test`), затем из системных настроек `msp3robokassa_pass1_test`, `msp3robokassa_pass2_test`. Боевые `pass1` / `pass2` в тестовом режиме не читаются. ResultURL тестового магазина Robokassa подписывает тестовым Password#2.
+
+## Webhook: 403 Forbidden
+
+Включена `msp3robokassa_check_ip`, а запрос пришёл не с IP Robokassa. Белый список: `185.59.216.65`, `185.59.217.65`. Для ручной проверки webhook выключите `check_ip` или отправляйте запрос с разрешённого адреса.
 
 ## Возврат недоступен
 

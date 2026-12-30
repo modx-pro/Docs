@@ -17,7 +17,7 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 | --- | --- | --- | --- |
 | `ms3dellin_delivery_id` | textfield | _(пусто)_ | ID способов доставки MS3 через запятую. Пустое значение: авторежим, все доставки с классом `DellinDelivery`. Если таких нет, виджет работает при любой доставке. |
 | `ms3dellin_arrival_kladr_field` | textfield | `dellin_kladr` | Поле адреса или заказа с кодом пункта назначения (6 цифр индекса или КЛАДР 11–25). Если пусто, используется `dellin_kladr`. |
-| `ms3dellin_log_enabled` | combo-boolean | `0` | Писать запросы калькулятора в `core/cache/ms3dellin_requests.log`. Пароль в теле запроса маскируется (`***`). Вебхуки в журнал не попадают. |
+| `ms3dellin_log_enabled` | combo-boolean | `0` | Писать запросы калькулятора в `core/cache/ms3dellin_requests.log`. В записи пароль, `appKey` / `appkey` и `sessionID` заменяются на `***`. В CMP старые строки журнала тоже маскируются. Вебхуки в журнал не попадают. |
 | `ms3dellin_cache_ttl` | numberfield | `3600` | TTL файлового кэша результатов (секунды): расчёт тарифов, списки терминалов, КЛАДР. |
 
 ## Подключение к API
@@ -41,7 +41,7 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 | --- | --- | --- | --- |
 | `ms3dellin_default_weight` | numberfield | `1000` | Вес в граммах, если в корзине нет веса. |
 | `ms3dellin_weight_coefficient` | textfield | `1` | Множитель веса корзины, товара и заказа (например `1000`, если вес хранится в кг). |
-| `ms3dellin_cart_weight_unit` | textfield | `g` | Единица веса в данных корзины: `g` или `kg`. В API Dellin вес передаётся в килограммах. |
+| `ms3dellin_cart_weight_unit` | textfield | `kg` | Единица веса корзины MiniShop3: `g` или `kg` (любое другое значение считается `kg`). В API Dellin вес уходит в килограммах. При новой установке — `kg`; обновление сохранённое значение не меняет. Если вес корзины в граммах, укажите `g` вручную. `ms3dellin_default_weight` задаётся в граммах. |
 | `ms3dellin_dimensions_enabled` | combo-boolean | `1` | Передавать в расчёт длину, ширину и высоту (см). |
 | `ms3dellin_default_length` | numberfield | `30` | Длина по умолчанию (см). |
 | `ms3dellin_default_width` | numberfield | `20` | Ширина по умолчанию (см). |
@@ -106,7 +106,7 @@ Namespace: **`ms3dellin`**. Ключ в БД: `ms3dellin_<name>`. Пакет с�
 
 - для доставки с известным `dellin_mode` исправляет `properties`, пустой или чужой `class`, пустой `logo`;
 - если доставки с режимом нет, но есть доставка с тем же названием и классом `DellinDelivery`, проставляет ей `dellin_mode`;
-- создаёт недостающие `msDelivery` с классом `ms3dellin\Delivery\DellinDelivery`, `active = 1`, `price = 0`, `free_delivery_amount = 0`, `properties` из значений по умолчанию и `dellin_mode`, `validation_rules` по режиму;
+- создаёт недостающие `msDelivery` с классом `ms3dellin\Delivery\DellinDelivery`, `active = 0` (выключенными), `price = 0`, `free_delivery_amount = 0`, `properties` из значений по умолчанию и `dellin_mode`, `validation_rules` по режиму;
 - не перезаписывает пользовательские поля, названия и `validation_rules` существующих доставок.
 
 Таблица четырёх режимов и названий: [Способы доставки при установке](index#sposoby-dostavki-pri-ustanovke).

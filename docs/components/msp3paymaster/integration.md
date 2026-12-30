@@ -29,13 +29,15 @@ description: Webhook PayMaster, поток оплаты, вкладка зака
 - **`msp3PaymasterOnPrepareReceiptItem`** — изменить объект позиции чека (`$params['item']`) перед отправкой в PayMaster.
 - **`msp3PaymasterOnProviderEvent`** — вызывается при webhook неизвестного типа после успешной проверки. В `payload` передаётся массив данных события.
 
+Оба события резолвер регистрирует в MODX при установке и обновлении и удаляет при удалении пакета.
+
 В кабинете PayMaster один URL уведомлений:
 
 ```text
 https://ваш-домен.ru/assets/components/msp3paymaster/webhook.php
 ```
 
-Требования: HTTPS, без Basic Auth и редиректов. Кабинет шлёт JSON. Ядро MiniShop3 ждёт JSON по `/api/v1/payment/webhook/{id}`; этот маршрут подходит для PayMaster, если кабинет умеет несколько URL.
+Требования: HTTPS, без Basic Auth и редиректов. Кабинет обычно шлёт JSON, но `webhook.php` принимает и `application/x-www-form-urlencoded`. Ядро MiniShop3 ждёт JSON по `/api/v1/payment/webhook/{id}`. Этот маршрут подходит для PayMaster, если кабинет умеет несколько URL.
 
 ### Проверка подписи
 
@@ -78,6 +80,8 @@ flowchart LR
 
 Суммы передаются в **рублях с копейками** (`amount.value` — десятичное число, например `19.99`).
 
+Пока счёт открыт, повторный вызов `send()` для того же заказа использует тот же `Idempotency-Key` и возвращает существующую ссылку. После отказа, отмены или истечения `invoice.expires` ключ меняется, и PayMaster создаёт новый счёт. Предыдущую открытую попытку пакет закрывает как отменённую.
+
 ### Статусы PayMaster
 
 | PayMaster | MiniShop3 |
@@ -100,7 +104,7 @@ flowchart LR
 | Код | Причина |
 | --- | --- |
 | 200 | Событие применено, неизвестный тип (ignored), попытка не найдена (unmatched). |
-| 400 | Пустое тело или невалидный JSON. |
+| 400 | Пустое тело или невалидный payload (нужен JSON или form-urlencoded). |
 | 401 | Проверка подписи или сверка с API не прошла. |
 | 409 | Конфликт перехода статусов в lifecycle. |
 | 500 | Сервис `ms3_payment_lifecycle` не зарегистрирован. |
@@ -116,9 +120,11 @@ flowchart LR
 Вкладка заказа вызывает `RefundProcessor`:
 
 1. Проверяет, что попытка в статусе `paid` или `partially_refunded`.
-2. `POST /api/v2/refunds` с `paymentId`, `amount.value`, `amount.currency`.
-3. Если возврат не финальный (`Success` / `Rejected`), опрашивает `GET /api/v2/refunds/{id}`.
-4. При `Success` вызывает `lifecycle->refund()`.
+2. Сумму берёт из формы. Пустое или нулевое значение означает полный остаток попытки. Запятая читается как десятичный разделитель, нечисловой ввод отклоняется ошибкой `err_refund_amount_invalid`, а не превращается в полный возврат. Сумма больше остатка отклоняется до запроса к API.
+3. `POST /api/v2/refunds` с `paymentId`, `amount.value`, `amount.currency` и `Idempotency-Key`.
+4. Сохраняет в payload попытки `refund_request_id`, `refund_amount` и `refund_reason`. Отдельного поля причины в `POST /api/v2/refunds` нет, поэтому причина хранится только в попытке.
+5. Сразу проверяет состояние `GET /api/v2/refunds/{id}`. Если статус не `Success` и не `Rejected`, возврат остаётся в обработке и вкладка показывает `err_refund_processing`. Повторное нажатие и Sync опрашивают сохранённую заявку, но новый возврат не создают.
+6. При `Success` вызывает `lifecycle->refund()` и очищает `refund_request_id`. При `Rejected` пакет очищает заявку и сообщает об отказе.
 
 Возврат из `pending` или `authorized` блокируется до оплаты или capture — это правило MiniShop3.
 
@@ -150,6 +156,8 @@ flowchart LR
 ### Поведение Sync без полной конфигурации
 
 Если `token` пуст (`isConfigured()` ложно), кнопка **Sync** возвращает `success` со списком локальных попыток и нотой `msp3paymaster.err_not_configured`. Запросы к PayMaster не отправляются.
+
+Для попыток в статусе `refunded` или `partially_refunded` Sync не применяет статус платежа из `GET /payments/{id}`: PayMaster после возврата продолжает отдавать `Settled`, и попытка не должна откатываться в `paid` или `pending`. Вместо этого Sync проверяет сохранённую заявку возврата и проводит возврат через lifecycle, если провайдер вернул `Success`.
 
 ### Поведение Cancel
 

@@ -16,13 +16,13 @@ description: Ключи msp3Paymaster, токен API, секрет webhook, ч�
 | `token` | — |
 | `merchant_id` | `login` |
 | `secret` | `secret_key`, `webhook_secret` |
-| `test_secret` | — (только в properties) |
+| `test_secret` | `test_secret_key`, `secret_test` |
 | `test_mode` | — |
 | `currency` | — (только в properties) |
 
-Системное `msp3paymaster_currency` не существует. Валюта берётся из `currency` в properties; при пустом значении используется `RUB`.
+Системной настройки `msp3paymaster_currency` нет. Валюта берётся из `currency` в properties; при пустом значении используется `RUB`.
 
-Где взять токен и секрет: [Быстрый старт](quick-start#шаг-2-ключи-paymaster).
+Где взять токен и секрет: [Быстрый старт](quick-start#keys).
 
 | Ключ | Тип | По умолчанию | Назначение |
 | --- | --- | --- | --- |
@@ -30,14 +30,13 @@ description: Ключи msp3Paymaster, токен API, секрет webhook, ч�
 | `msp3paymaster_merchant_id` | text | пусто | `merchantId` из кабинета PayMaster. Если пусто, берётся `login`. |
 | `msp3paymaster_token` | password | пусто | Bearer-токен API-пользователя / BOT. Обязателен: `isConfigured()` возвращает true только при непустом токене. |
 | `msp3paymaster_secret_key` | password | пусто | Секрет для HMAC-SHA256 webhook. Проверяется по сырому телу. Без него уведомления сверяются с API PayMaster. |
-| `msp3paymaster_test_secret_key` | password | пусто | Секрет для тестового режима (`secret_test` в properties имеет приоритет). |
+| `msp3paymaster_test_secret_key` | password | пусто | Секрет для тестового режима. В properties используйте `test_secret_key`, `test_secret` или `secret_test`. |
 | `msp3paymaster_test_mode` | bool | да | В запрос создания счёта уходит `testMode: true`. |
 | `msp3paymaster_payment_receipt` | bool | нет | Включает отправку блока `receipt` (54-ФЗ). Нужен email покупателя. |
-| `msp3paymaster_vat_type` | list | `none` | `vatType` для позиций чека: `none`, `vat0`, `vat5`, `vat7`, `vat10`, `vat20`, `vat22`, `vat105`, `vat107`, `vat110`, `vat120`, `vat122`. |
-| `msp3paymaster_payment_method` | list | `full_payment` | `paymentMethod` для чека: `full_payment`, `full_prepayment`, `partial_payment`, `partial_prepayment`, `advance`, `credit`. |
-| `msp3paymaster_payment_object_delivery` | number | `4` | `payment_object` для строки доставки. Значение хранится в настройке, но `ReceiptBuilder` для доставки жёстко задаёт `Service`; настройка не применяется. |
-| `msp3paymaster_success_url` | text | пусто | URL возврата после успешной оплаты. Пусто — страница благодарности MiniShop3. |
-| `msp3paymaster_fail_url` | text | пусто | URL возврата после ошибки. |
+| `msp3paymaster_vat_type` | text | `none` | `vatType` для позиций чека. Допустимые значения: `none`, `vat0`, `vat5`, `vat7`, `vat10`, `vat20`, `vat22`, `vat105`, `vat107`, `vat110`, `vat120`, `vat122`. В MODX 3 тип `list` не работает, поэтому поле текстовое; при обновлении старый `list` меняется на `textfield`. |
+| `msp3paymaster_payment_method` | text | `full_payment` | `paymentMethod` для чека. Допустимые значения: `full_payment`, `full_prepayment`, `partial_payment`, `partial_prepayment`, `advance`, `credit`. В MODX 3 поле текстовое по той же причине. |
+| `msp3paymaster_payment_object_delivery` | number | `4` | Числовой код `paymentSubject` строки доставки. `ReceiptBuilder` преобразует его через карту кодов (например, `1` — `Commodity`, `4` — `Service`); по умолчанию используется `Service`. |
+| `msp3paymaster_success_url` | text | пусто | Единственный URL возврата покупателя (`returnUrl`). Пусто — страница благодарности MiniShop3. |
 | `msp3paymaster_invoice_ttl` | number | 86400 | Время жизни счёта, секунд. Уходит в `invoice.expires`. |
 | `msp3paymaster_callback_url` | text | пусто | URL webhook. Пусто — `/assets/components/msp3paymaster/webhook.php`. |
 | `msp3paymaster_debug` | bool | нет | Подробное логирование в MODX (`PackageLogger`). |
@@ -49,9 +48,12 @@ description: Ключи msp3Paymaster, токен API, секрет webhook, ч�
 - `token`: `properties.token` → `msp3paymaster_token`.
 - `merchant_id`: `properties.merchant_id` → `properties.login` → `msp3paymaster_merchant_id` → `msp3paymaster_login`.
 - `test_mode`: `properties.test_mode` → `msp3paymaster_test_mode` (по умолчанию да).
-- `secret`: в тестовом режиме сначала `properties.secret_test` → `msp3paymaster_test_secret_key`; иначе `properties.webhook_secret` → `properties.secret` → `properties.secret_key` → `msp3paymaster_secret_key`.
+- `secret` для API: в тестовом режиме `properties.test_secret_key` → `properties.test_secret` → `properties.secret_test` → `msp3paymaster_test_secret_key`; в боевом `properties.webhook_secret` → `properties.secret` → `properties.secret_key` → `msp3paymaster_secret_key`.
+- Секрет проверки webhook: properties `webhook_secret` / `secret` / `secret_key`, затем общая настройка MiniShop3 `ms3_payment_secret`, затем секрет API с учётом режима.
 - `currency`: только `properties.currency`; при пустом — `RUB`. Системной настройки нет.
-- `callback_url`, `success_url`, `fail_url`, `invoice_ttl`, `payment_receipt`, `vat_type`, `payment_method`: только системные настройки, в properties не читаются.
+- `payment_receipt`, `vat_type`, `payment_method`, `payment_object_delivery`: сначала properties способа, затем системная настройка.
+- `callback_url`, `success_url`, `invoice_ttl`: только системные настройки, properties не читаются.
+- Настройка `msp3paymaster_fail_url` удалена: при обновлении резолвер убирает её, PayMaster принимает один `returnUrl`.
 
 ### Проверка токена
 
