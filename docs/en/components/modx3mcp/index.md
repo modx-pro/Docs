@@ -41,7 +41,7 @@ Supported areas include:
 
 ## What's new in 1.2.9
 
-This release focuses on bug fixes, security and stability. No new MCP tools were added; existing operations gained additional parameters. Nine fixes address native processor responses, resource fields and scheduling, static element paths, Base64 media files, media source selection for TVs, file operations, system settings and ClientConfig documentation. Thanks to Alexander (scorpsatex) for the detailed reports and suggestions.
+This release focuses on bug fixes, security and stability. No new MCP tools were added; existing operations gained additional parameters. Nine fixes address native processor responses, resource fields and scheduling, static element paths, Base64 media files, media source selection for TVs, file operations, system settings and ClientConfig documentation. Thanks to [Alexander](https://github.com/scorpsatex) for the detailed reports and suggestions.
 
 The final automated test matrix passed all seven jobs on MODX 2.8.10 (PHP 7.4 and 8.2) and MODX 3.2.5 (PHP 8.2), including fresh installations and upgrades. Earlier candidate tests confirmed preservation of all 16 settings, including the API token, in five upgrade scenarios. [CI results](https://github.com/rumata-estor/modx3-mcp/actions/runs/52793964219).
 
@@ -80,6 +80,8 @@ Use HTTPS and keep the token secret. Start with authenticated read-only operatio
 Applications supporting the `.mcpb` format can use the [client bundle 1.2.9](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.9/modx3-mcp-1.2.9.mcpb) from the GitHub release; see also the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rumata-estor%2Fmodx3-mcp/versions/latest). It is a client, not a MODX transport package.
 
 ## Upgrading
+
+Starting with 1.2.9, GitHub publishes only transport archives with the `-pl` suffix. The package identity remains `modx3mcp`. The final test matrix verified upgrades from the published 1.2.8 packages both with and without `-pl`. The suffix change alone does not require uninstalling the component. Updates through package providers were not independently verified.
 
 A regular upgrade of an existing `modx3mcp` package preserves configuration and the API token.
 

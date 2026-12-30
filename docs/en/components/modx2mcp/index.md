@@ -40,7 +40,7 @@ Supported areas include:
 
 ## What's new in 1.2.9
 
-This release focuses on bug fixes, security and stability. No new MCP tools were added; existing operations gained additional parameters. Nine fixes address native processor responses, resource fields and scheduling, static element paths, Base64 media files, media source selection for TVs, file operations, system settings and ClientConfig documentation. Thanks to Alexander (scorpsatex) for the detailed reports and suggestions. MODX 2 additionally validates publication scheduling for the site start resource.
+This release focuses on bug fixes, security and stability. No new MCP tools were added; existing operations gained additional parameters. Nine fixes address native processor responses, resource fields and scheduling, static element paths, Base64 media files, media source selection for TVs, file operations, system settings and ClientConfig documentation. Thanks to [Alexander](https://github.com/scorpsatex) for the detailed reports and suggestions. MODX 2 additionally validates publication scheduling for the site start resource.
 
 The final automated test matrix passed all seven jobs on MODX 2.8.10 (PHP 7.4 and 8.2) and MODX 3.2.5 (PHP 8.2), including fresh installations and upgrades. Earlier candidate tests confirmed preservation of all 16 settings, including the API token, in five upgrade scenarios. [CI results](https://github.com/rumata-estor/modx3-mcp/actions/runs/52793964219).
 
@@ -80,6 +80,8 @@ Applications supporting the `.mcpb` format can use the [client bundle 1.2.9](htt
 
 ## Upgrading
 
+Starting with 1.2.9, GitHub publishes only transport archives with the `-pl` suffix. The package identity remains `modx2mcp`. The final test matrix verified upgrades from the published 1.2.8 packages both with and without `-pl`. The suffix change alone does not require uninstalling the component. Updates through package providers were not independently verified.
+
 If a MODX 2 website still has an older package with the identity `modxmcp`, switching to `modx2mcp` is **not a normal in-place upgrade**. Back up the configuration and API token and follow the [migration guide](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/INSTALL.md). Fully uninstall the legacy package before installing the new one; a clean uninstall removes the old settings and API token. Update the client credentials as needed. Do not install both package identities side by side. A regular upgrade of an existing `modx2mcp` package preserves configuration and the API token.
 
 [Complete installation guide](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/INSTALL.md) · [Security](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/SECURITY.md) · [Tool catalog](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/CAPABILITIES.md) · [Changelog](https://github.com/rumata-estor/modx3-mcp/blob/main/CHANGELOG.md).
@@ -95,7 +97,7 @@ The API token is an administrative secret: authorized operations run under a MOD
 ## Compatibility
 
 - MODX Revolution 2.8.x (tested on 2.8.10 with PHP 7.4 and 8.2);
-- PHP 8.1 or later;
+- PHP: tested on 7.4 and 8.2; a maintained PHP version is recommended for new installations;
 - Node.js 18+ for the local MCP client.
 
 ## Source code and license
