@@ -14,7 +14,6 @@ description: Установка msp3Robokassa, пароли, webhook и боев
 | MODX Revolution | 3.x |
 | MiniShop3 | 1.14.0-beta1 и новее |
 | PHP | 8.2+ |
-| pdoTools (установщик пакета) | 3.0.0 и новее |
 | Сайт | HTTPS на webhook без 301 |
 
 Сниппетов в поставке нет.
@@ -42,7 +41,7 @@ description: Установка msp3Robokassa, пароли, webhook и боев
 
 Положите пароли, логин и `test_mode` в `msPayment.properties` или в системные настройки. Непустые properties перекрывают системные ключи для `send()`, вкладки и `webhook.php`.
 
-## Шаг 2: Ключи Robokassa
+## Шаг 2: Ключи Robokassa {#keys}
 
 <!-- MEDIA: screenshot-admin | must | Панель системных настроек MODX с фильтром `msp3robokassa`: видны поля `msp3robokassa_login`, `msp3robokassa_pass1`, `msp3robokassa_pass2`, `msp3robokassa_test_mode` | Тестовый стенд: Настройки → Системные настройки, фильтрация по пространству имён msp3robokassa -->
 
@@ -50,41 +49,45 @@ description: Установка msp3Robokassa, пароли, webhook и боев
 
 **`msp3robokassa_login`** (или `login` в properties) — логин магазина из личного кабинета Robokassa. Уходит в `MerchantLogin`.
 
-Без логина и `pass1` `send()` возвращает ошибку `Payment is not configured`.
+Без логина, `pass1` и `pass2` соответствующего контура `send()` возвращает ошибку `Payment is not configured`.
 
 ### Пароли
 
 Robokassa использует три пароля:
 
-- **`msp3robokassa_pass1`** (или `pass1` в properties) — пароль счёта (Password#1). Подписывает JWT создания счёта (`MerchantLogin:Password#1`, MD5) и контрольные суммы SuccessURL/FailURL.
-- **`msp3robokassa_pass2`** (или `pass2` в properties) — пароль операции (Password#2). Проверяет ResultURL (`MD5(OutSum:InvId:Pass2)`), `OpStateExt` и Success/Fail с `Shp_*`.
-- **`msp3robokassa_pass3`** (или `pass3` в properties) — пароль возврата (Password#3). Подписывает Refund API (HS256).
+- **Password#1** (`pass1`) — создание счёта: JWT `MerchantLogin:Password#1` (MD5) и подпись SuccessURL/FailURL.
+- **Password#2** (`pass2`) — проверка ResultURL (`MD5(OutSum:InvId:Pass2[:Shp_*])`) и запрос `OpStateExt`.
+- **Password#3** (`pass3`) — Refund API, JWT подписан `sha256` (HS256).
 
-Тестовые пароли `pass1_test`, `pass2_test`, `pass3_test`:
+Для каждого пароля есть тестовый аналог с суффиксом `_test`: `pass1_test`, `pass2_test`, `pass3_test`. Какой набор читает пакет, зависит от `test_mode`:
 
-- В properties способа: если `test_mode` включён и в properties есть `pass1_test`, он используется вместо `pass1`. То же для `pass2_test`, `pass3_test`.
-- Системные настройки `msp3robokassa_pass1_test` и аналогичные существуют, но `Settings::secret()` их не читает. В test mode при пустом prod-пароле в properties используется системный `msp3robokassa_pass1` без суффикса `_test`. При заполненном prod-пароле в properties test-пароли игнорируются.
+- тестовый режим (включён по умолчанию): сначала properties `pass1_test` / `pass2_test` / `pass3_test`, затем системные `msp3robokassa_pass1_test` / `pass2_test` / `pass3_test`;
+- боевой режим: сначала properties `pass1` / `pass2` / `pass3`, затем системные `msp3robokassa_pass1` / `pass2` / `pass3`.
+
+В тестовом режиме боевые пароли не подставляются. Для создания счёта и проверки ResultURL нужны `pass1` и `pass2` соответствующего контура, `pass3` нужен только для возврата. Пустой Password#2 в боевом режиме считается ошибкой настройки: счёт без него не создаётся.
 
 ### Тестовый режим
 
-**`msp3robokassa_test_mode`** (или `test_mode` в properties). По умолчанию включён; в запрос создания счёта уходит `AdditionalParameters.IsTest=1`, валюта по умолчанию `TST`.
+**`msp3robokassa_test_mode`** (или `test_mode` в properties). По умолчанию включён; в запрос создания счёта уходит `AdditionalParameters.IsTest=1`. Какие пароли и валюта используются в тестовом режиме, см. разделы «Пароли» и «Валюта».
 
 Синхронизация (`OpStateExt`) и возврат (`RefundService`) работают только в боевом режиме.
 
 ### Валюта
 
-**`msp3robokassa_currency`** (или `currency` в properties). По умолчанию `RUB` (в test mode — `TST`). Уходит в `OutSum` (рубли).
+**`msp3robokassa_currency`** (или `currency` в properties) — валюта попытки и возврата. Properties `currency` перекрывает системную настройку; если обе пусты, в тестовом режиме используется `TST`, в боевом `RUB`. Сумма счёта передаётся в `OutSum` числом, отдельного поля валюты в Invoice API нет, а `IncCurrLabel` задаётся отдельно.
 
 ### Прочие настройки
+
+Эти ключи читаются из properties способа, если заданы там, иначе из системных настроек.
 
 - `inc_curr_label` (`IncCurrLabel`) — валюта, в которой оплачивается заказ.
 - `culture` — язык интерфейса (`ru` или `en`).
 - `invoice_ttl` — срок жизни счёта, секунд (по умолчанию 86400).
 - `success_url`, `fail_url` — URL возврата покупателя. Пусто — `webhook.php?action=success` / `fail`.
-- `check_ip` — проверка IP ResultURL. Настройка существует, но код её не использует.
+- `check_ip` — включает проверку IP отправителя ResultURL по белому списку Robokassa. Запрос с другого IP получает 403.
 - `debug` — подробный лог MODX.
 
-`payment_receipt`, `vat_type`, `payment_method`, `payment_object_delivery` — чеки 54-ФЗ (см. [Интеграция](integration#чеки-54-фз)).
+`payment_receipt`, `vat_type`, `payment_method`, `payment_object_delivery` — чеки 54-ФЗ (см. [Интеграция](integration#receipt)).
 
 ## Шаг 3: URL webhook в кабинете Robokassa
 
@@ -109,6 +112,6 @@ Robokassa использует три пароля:
 ## Шаг 5: Боевой режим
 
 1. Боевой логин и пароли `pass1`, `pass2`, `pass3`.
-2. Выключите `msp3robokassa_test_mode` (валюта станет `RUB`).
+2. Выключите `msp3robokassa_test_mode`.
 3. Контрольный платёж. Проверьте ответ `OK{InvId}` на ResultURL и статус заказа.
 4. Выключите `msp3robokassa_debug`.

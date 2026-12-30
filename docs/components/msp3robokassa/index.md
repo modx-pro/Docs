@@ -21,7 +21,7 @@ items: [
 
 **msp3Robokassa** подключает [Robokassa](https://robokassa.ru/) к [MiniShop3](/components/minishop3/) в MODX Revolution 3. Покупатель переходит на страницу оплаты Robokassa. MiniShop3 переводит заказ в статус «оплачен» по ResultURL. Пакет не меняет статус заказа.
 
-Версия пакета: **1.0.0-pl**.
+Версия пакета: **1.0.3-pl**.
 
 Пакет использует **Invoice API** Robokassa: создание счёта `POST https://services.robokassa.ru/InvoiceServiceWebApi/api/CreateInvoice` и редирект на страницу оплаты. Уведомления приходят form POST на `assets/components/msp3robokassa/webhook.php`.
 
@@ -46,10 +46,9 @@ items: [
 | MODX Revolution | 3.x |
 | MiniShop3 | 1.14.0-beta1 и новее |
 | PHP | 8.2+ |
-| pdoTools (установщик пакета) | 3.0.0 и новее |
 | Сайт | HTTPS на webhook без 301 |
 
-Сниппетов в пакете нет; pdoTools указан в зависимостях транспорта, но в коде не вызывается.
+Сниппетов в пакете нет.
 
 При включённой `msp3robokassa_payment_receipt` нужен email покупателя; без него счёт создаётся, но блок `InvoiceItems` в запрос не отправляется.
 

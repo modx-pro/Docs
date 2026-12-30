@@ -27,6 +27,8 @@ description: Webhook Robokassa, поток оплаты, вкладка зака
 - **`msp3RobokassaOnPrepareReceiptItem`** — позволяет изменить объект позиции чека (`$params['item']`) перед отправкой в Robokassa.
 - **`msp3RobokassaOnProviderEvent`** — вызывается, когда получен webhook неизвестного типа. В `payload` передаётся массив данных события.
 
+Оба события резолвер регистрирует при установке и обновлении и удаляет при удалении пакета.
+
 В кабинете Robokassa три URL:
 
 - ResultURL: `https://ваш-домен.ru/assets/components/msp3robokassa/webhook.php?action=result`
@@ -42,6 +44,8 @@ Robokassa шлёт form POST с `OutSum`, `InvId`, `SignatureValue` (+ опци�
 Попытку ищут по `external_id = InvId`. Для неизвестного `InvId` возвращается 200, чтобы провайдер не повторял запрос.
 
 `Shp_*` параметры сортируются по ключу и добавляются к контрольной сумме в виде `Shp_key=value`.
+
+Если включена `msp3robokassa_check_ip`, обработчик сверяет IP отправителя с белым списком Robokassa (`185.59.216.65`, `185.59.217.65`) до проверки подписи. Запрос с другого IP получает 403.
 
 ```text
 OK1234567890
@@ -105,10 +109,11 @@ flowchart LR
 Вкладка заказа вызывает `RefundProcessor`:
 
 1. Проверяет, что попытка в статусе `paid` или `partially_refunded`.
-2. Получает `OpKey` из `OpStateExt` (если не сохранён в payload попытки).
-3. `POST /RefundService/Refund/Create` (JWT HS256, secret `Password#3`) с `OpKey` и `RefundSum`.
-4. Опрашивает `GET /RefundService/Refund/GetState` до статуса `finished`.
-5. При успехе вызывает `lifecycle->refund()`.
+2. Сумма из формы по умолчанию равна остатку попытки. Сумма больше остатка отклоняется до запроса к API.
+3. Получает `OpKey` из `OpStateExt` (если не сохранён в payload попытки).
+4. `POST /RefundService/Refund/Create` (JWT HS256, secret `Password#3`) с `OpKey` и `RefundSum`.
+5. Сохраняет в payload попытки `refund_request_id` и `refund_amount`. Повторное нажатие не создаёт новую заявку, а опрашивает `GetState` по сохранённым id и сумме.
+6. Статус `processing` считается нормальным: вкладка показывает, что возврат выполняется. При `finished` пакет проводит возврат через `lifecycle->refund()` и очищает `refund_request_id`. При `canceled` пакет очищает id и сообщает об отмене. После очистки можно создать следующий частичный возврат.
 
 Возврат из `pending` или `authorized` блокируется до оплаты. Возврат и Sync работают только в боевом режиме.
 
@@ -147,13 +152,13 @@ flowchart LR
 
 Отмена вызывает `DeactivateInvoice`. Если счёт уже оплачен, провайдер возвращает ошибку и пакет не меняет статус. Иначе пакет вызывает `lifecycle->markCancelled()`.
 
-## Чеки 54-ФЗ
+## Чеки 54-ФЗ {#receipt}
 
 При включённой `msp3robokassa_payment_receipt` и непустом email покупателя в запрос создания счёта уходит блок `InvoiceItems`:
 
 - `Name`, `Quantity`, `Cost` (цена за единицу, рубли), `Tax`, `PaymentMethod`, `PaymentObject`.
-- Позиции строятся из `msOrderProduct` + доставка. Суммы выравниваются по `cost` заказа (последняя позиция получает разницу).
-- `PaymentObject` товара — `commodity`, доставки — `service`.
+- Позиции строятся из `msOrderProduct` + доставка. Суммы строк приводятся к `cost` заказа: разница распределяется по всем позициям, а не только по последней строке. Для позиции с количеством больше единицы последняя единица получает остаток, чтобы `Quantity × Cost` совпадало с суммой строки.
+- `PaymentObject` товара — `commodity`; для доставки берётся числовой код из `msp3robokassa_payment_object_delivery` (по умолчанию `4` → `service`).
 - Событие `msp3RobokassaOnPrepareReceiptItem` правит позицию товара до отправки. Для строки доставки событие не вызывается.
 - `AdditionalParameters.Email` передаётся, если найден email покупателя.
 
