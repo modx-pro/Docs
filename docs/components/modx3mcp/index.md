@@ -21,7 +21,7 @@ PHP-компонент предоставляет HTTP API сайта, а отд
 Пользователь → ИИ-агент / MCP-клиент → MODX3MCP → MODX
 ```
 
-## Возможности версии 1.2.8
+## Возможности версии 1.2.9
 
 Доступны **198 публичных MCP-инструментов** и **199 серверных действий** (включая внутреннее действие `get_capabilities`).
 
@@ -39,18 +39,20 @@ PHP-компонент предоставляет HTTP API сайта, а отд
 
 **Девять языков интерфейса:** русский (`ru`), английский (`en`), испанский (`es`), немецкий (`de`), французский (`fr`), украинский (`uk`), казахский на кириллице (`kk`), нидерландский (`nl`) и польский (`pl`). Переведены панель менеджера и граф зависимостей. [Документация на девяти языках](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/LANGUAGES.md).
 
-## Что нового в 1.2.8
+## Что нового в 1.2.9
 
-Релиз посвящён исправлению ошибок, повышению безопасности и стабильности. Новых функциональных возможностей не добавлено. Девять исправлений затрагивают кеширование, проверку данных, защиту конфиденциальных настроек, источники файлов, miniShop2 и Property Sets.
+Релиз посвящён исправлению ошибок, повышению безопасности и стабильности. Новых инструментов MCP не добавлено; расширены параметры существующих операций. Девять исправлений затрагивают ответы штатных процессоров, поля ресурсов и планирование публикации, пути статических элементов, файлы в Base64, выбор источников файлов для TV-параметров, файловые операции, системные настройки и документацию ClientConfig. Благодарю Александра (scorpsatex) за подробные сообщения об ошибках и предложения.
 
-[Полный список изменений](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/RELEASE-1.2.8.ru.md).
+Итоговая матрица автоматических испытаний прошла все семь заданий на MODX 2.8.10 (PHP 7.4 и 8.2) и MODX 3.2.5 (PHP 8.2), включая новые установки и обновления. Предварительные испытания подтвердили сохранение всех 16 настроек, включая API-токен, в пяти сценариях обновления. [Результаты CI](https://github.com/rumata-estor/modx3-mcp/actions/runs/52793964219).
+
+[Полный список изменений](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/RELEASE-1.2.9.ru.md).
 
 ## Установка
 
-Установите пакет **modx3mcp-1.2.8.transport.zip**, соответствующий вашей версии MODX:
+Установите пакет **modx3mcp-1.2.9-pl.transport.zip**, соответствующий вашей версии MODX:
 
 - [modstore.pro — MODX3MCP](https://modstore.pro/packages/ai/modx3mcp) — установка через менеджер пакетов MODX из репозитория ModStore;
-- [релиз 1.2.8 на GitHub](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.8) — [**modx3mcp-1.2.8.transport.zip**](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.8/modx3mcp-1.2.8.transport.zip) для ручной установки.
+- [релиз 1.2.9 на GitHub](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.9) — [**modx3mcp-1.2.9-pl.transport.zip**](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.9/modx3mcp-1.2.9-pl.transport.zip) для ручной установки.
 
 После **новой установки** компонент выключен по умолчанию. Откройте **Компоненты → MODX MCP**, проверьте настройки безопасности и включите `modxmcp.enabled`. API-токен (`modxmcp.api_token`) генерируется при установке; его просмотр доступен только авторизованному администратору с необходимыми правами.
 
@@ -63,7 +65,7 @@ PHP-компонент предоставляет HTTP API сайта, а отд
   "mcpServers": {
     "modx": {
       "command": "npx",
-      "args": ["-y", "github:rumata-estor/modx3-mcp#v1.2.8"],
+      "args": ["-y", "github:rumata-estor/modx3-mcp#v1.2.9"],
       "env": {
         "MODX_MCP_SITE_URL": "https://example.com/assets/components/modxmcp/api.php",
         "MODX_MCP_TOKEN": "СЕКРЕТНЫЙ_ТОКЕН_САЙТА"
@@ -75,7 +77,7 @@ PHP-компонент предоставляет HTTP API сайта, а отд
 
 Используйте HTTPS. Токен не следует публиковать или сохранять в репозитории. После подключения начните с авторизованных операций чтения. Ответ на `GET` с номером версии не подтверждает авторизацию.
 
-Для приложений с поддержкой формата `.mcpb` доступен [архив клиента 1.2.8](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.8/modx3-mcp-1.2.8.mcpb) из [официального реестра MCP](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rumata-estor%2Fmodx3-mcp/versions/latest). Это клиент, а не транспортный пакет для MODX.
+Для приложений с поддержкой формата `.mcpb` доступен [архив клиента 1.2.9](https://github.com/rumata-estor/modx3-mcp/releases/download/v1.2.9/modx3-mcp-1.2.9.mcpb) из релиза GitHub; см. также [официальный реестр MCP](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.rumata-estor%2Fmodx3-mcp/versions/latest). Это клиент, а не транспортный пакет для MODX.
 
 ## Обновление
 
@@ -83,7 +85,7 @@ PHP-компонент предоставляет HTTP API сайта, а отд
 
 [Подробная установка и обновление](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/INSTALL.ru.md) · [Безопасность](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/SECURITY.ru.md) · [Все инструменты](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/CAPABILITIES.ru.md) · [Журнал изменений](https://github.com/rumata-estor/modx3-mcp/blob/main/CHANGELOG.ru.md).
 
-Перед обновлением сделайте резервную копию сайта и проверьте компонент на тестовой установке. Возможны отдельные проблемы совместимости. Предыдущая стабильная версия [1.2.7](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.7) остаётся доступной; штатный откат отдельно не проверялся.
+Перед обновлением сделайте резервную копию сайта и проверьте компонент на тестовой установке. Возможны отдельные проблемы совместимости. Предыдущая стабильная версия [1.2.8](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.8) остаётся доступной; штатный откат отдельно не проверялся.
 
 ## Безопасность и обратная связь
 
@@ -93,7 +95,7 @@ API-токен является административным секрето�
 
 ## Совместимость
 
-- MODX Revolution 3.x (проверено на 3.2.4-pl);
+- MODX Revolution 3.x (проверено на 3.2.5 с PHP 8.2);
 - PHP 8.1 и новее;
 - Node.js 18+ для локального MCP-клиента.
 
@@ -101,6 +103,6 @@ API-токен является административным секрето�
 
 Проект бесплатный, лицензия **MIT**. Автор — Александр Палочкин.
 
-[GitHub: rumata-estor/modx3-mcp](https://github.com/rumata-estor/modx3-mcp) · [Релизы](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.8) · [Документация](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/LANGUAGES.md)
+[GitHub: rumata-estor/modx3-mcp](https://github.com/rumata-estor/modx3-mcp) · [Релизы](https://github.com/rumata-estor/modx3-mcp/releases/tag/v1.2.9) · [Документация](https://github.com/rumata-estor/modx3-mcp/blob/main/docs/LANGUAGES.md)
 
 [История разработки и архитектура MODX MCP](https://alex-palochkin.ru/proektnaya-deyatelnost/modx-ai-agents/)
