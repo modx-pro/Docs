@@ -9,7 +9,7 @@ description: События электронной коммерции GA4 от m
 
 Транспорт `gtag` отправляет те же параметры верхним уровнем, без обёртки `ecommerce`: `gtag('event', 'view_item', {...})`. Пример для `gtag` — в разделе [view_item](#view_item).
 
-`item_id` позиции: на карточке товара — артикул, если задан, иначе ID ресурса. В списке товаров — `data-product-id` карточки ([Интеграция и разметка](integration#markup)).
+Правило едино для списка, клика, карточки, корзины и покупки: у позиции один `item_id` — артикул, если он задан, иначе ID ресурса. Для штатных карточек сервер подставляет артикулы по ID ресурса в `window.ms3ecArticles`. В своей вёрстке задавайте артикул атрибутом `data-ms3ye-article` ([Интеграция и разметка](integration#markup)).
 
 ## Соответствие событий
 
@@ -30,8 +30,8 @@ description: События электронной коммерции GA4 от m
 
 ```json
 {"event": "view_item_list", "ecommerce": {"currency": "RUB", "value": 262059.3, "items": [
-  {"item_id": "53", "item_name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "item_brand": "Lenovo", "discount": 4706, "index": 1},
-  {"item_id": "73", "item_name": "Смартфон Siemens Mini 256GB", "price": 48606.3, "quantity": 1, "item_brand": "Siemens", "discount": 5400.7, "index": 2}
+  {"item_id": "ART-000053", "item_name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "item_brand": "Lenovo", "discount": 4706, "index": 1},
+  {"item_id": "ART-000073", "item_name": "Смартфон Siemens Mini 256GB", "price": 48606.3, "quantity": 1, "item_brand": "Siemens", "discount": 5400.7, "index": 2}
 ]}}
 ```
 
@@ -43,7 +43,7 @@ description: События электронной коммерции GA4 от m
 
 ```json
 {"event": "select_item", "ecommerce": {"currency": "RUB", "value": 42354, "items": [
-  {"item_id": "53", "item_name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "item_brand": "Lenovo", "discount": 4706, "index": 1}
+  {"item_id": "ART-000053", "item_name": "Пылесос Lenovo Neo", "price": 42354, "quantity": 1, "item_brand": "Lenovo", "discount": 4706, "index": 1}
 ]}}
 ```
 
