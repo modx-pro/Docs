@@ -29,7 +29,7 @@ switch ($modx->event->name) {
 }
 ```
 
-После обработчиков реестр и коллекция маршрутов замораживаются (`ExtensionApi::freeze()`). Поздний `registerObject` или `registerRelation` бросает `RegistryFrozenException`, поздний `registerEndpoint` бросает `RuntimeException` с текстом `Route collection is frozen`.
+После обработчиков реестр и коллекция маршрутов замораживаются (`ExtensionApi::freeze()`). Поздний `registerObject` или `registerRelation` для уже зарегистрированного объекта бросает `RegistryFrozenException`; для неизвестного объекта `registerRelation` бросает `InvalidArgumentException` («Unknown object: …») независимо от freeze. Поздний `registerEndpoint` бросает `RuntimeException` с текстом `Route collection is frozen`.
 
 ## Методы ExtensionApi
 
@@ -65,9 +65,9 @@ ObjectDefinition::create('locations')
 | Событие | Когда |
 | --- | --- |
 | `OnMxHeadlessRegister` | Регистрация objects, relations, endpoints |
-| `OnMxHeadlessRegisterMiddleware` | До freeze стека. `registrar`: `prepend` / `append` |
-| `OnMxHeadlessBeforeRequest` | После auth, до handler. Можно подменить `request` через `$modx->event->returned` |
-| `OnMxHeadlessAfterRequest` | После handler. Можно подменить `response` |
+| `OnMxHeadlessRegisterMiddleware` | До сборки pipeline; `registrar`: `prepend` / `append` |
+| `OnMxHeadlessBeforeRequest` | После auth, до handler. Подмена запроса: `$modx->Event->returned = ['request' => $request]` |
+| `OnMxHeadlessAfterRequest` | После handler. Подмена ответа: `$modx->Event->returned = ['response' => $response]` |
 
 ## Дальше
 

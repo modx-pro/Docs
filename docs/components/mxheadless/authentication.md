@@ -42,7 +42,7 @@ curl -s https://example.com/api/v1/resources \
 
 ## OAuth tokens (`mxt_*`)
 
-По умолчанию выключено (`mxheadless_oauth_enabled`). Выпуск: `POST /api/v1/auth/token`.
+Выпуск токенов выключен по умолчанию (`mxheadless_oauth_enabled=false`): `POST /api/v1/auth/token` отвечает ошибкой. Проверка уже выданных `mxt_*` токенов при запросах к API продолжает работать — этот флаг её не отключает.
 
 Формат: `mxt_{tokenId}_{secret}`. TTL задаёт `mxheadless_oauth_token_ttl` (3600 с).
 

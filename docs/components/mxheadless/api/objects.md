@@ -30,13 +30,13 @@ curl -s 'https://example.com/api/v1/objects/products?limit=10' \
 
 ## MiniShop3
 
-Типичные имена: `products`, `ms_categories`, `orders`. Имя `categories` в core — элементы `modCategory`. Заказы обычно `protected`. Подробнее: [MiniShop3](/components/mxheadless/extensions/minishop3).
+Типичные имена: `products`, `ms_categories`, `orders`. Имя `categories` в core занято элементами `modCategory`. Заказы обычно регистрируются только для чтения и закрывают часть полей через `protectedFields` плюс scope/ACL. Подробнее: [MiniShop3](/components/mxheadless/extensions/minishop3).
 
 ## Query и мутации
 
 Те же правила [querying](querying) и [mutations](mutations), что у resources. Поля и фильтры из определения объекта.
 
-Два отличия от `resources`:
+Отличия каскада и валидации:
 
-- каскадного удаления нет: `DELETE` трогает одну запись, даже если в объекте есть поле `parent`
-- правила валидации записей применяются одинаково, но проверки `alias`, `parent`, `class_key`, `template`, `content_type` имеют смысл только для ресурсов. Для extras-объектов реальны проверки типов, `immutable`, `hidden` и `required`.
+- для обычных extras-объектов `DELETE` трогает одну запись; но если объект — подкласс `modResource` (например, `msProduct`), мягкое удаление каскадно удаляет дерево `Children`, как у `resources`. При `?force=1` каскад определяется composite-связями xPDO схемы объекта.
+- правила валидации применяются по полям определения: проверки `alias`, `parent`, `class_key`, `template`, `content_type` срабатывают для любого объекта с соответствующими полями (включая extras с `alias`/`parent`); для остальных реальны проверки типов, `immutable`, `hidden` и `required`.

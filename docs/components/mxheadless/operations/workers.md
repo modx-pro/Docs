@@ -22,26 +22,63 @@ php /path/to/modx/core/components/mxheadless/bin/webhook-worker.php --limit=50
 ### Cron (каждую минуту)
 
 ```cron
-* * * * * www-data php /var/www/modx/core/components/mxheadless/bin/webhook-worker.php --limit=50 >> /var/log/mxheadless-webhook.log 2>&1
+* * * * * www-data flock -n /tmp/mxheadless-webhook.lock php /var/www/modx/core/components/mxheadless/bin/webhook-worker.php --limit=50 >> /var/log/mxheadless-webhook.log 2>&1
 ```
 
-Подставьте пользователя и пути своего сервера.
+Подставьте пользователя и пути своего сервера. `flock -n` не даёт новому запуску наложиться на долгий предыдущий: в пакете нет атомарного захвата доставок (`SELECT ... FOR UPDATE` или `claim`), поэтому два параллельных запуска worker могут отправить одни и те же доставки повторно. Если `flock` недоступен, используйте systemd timer (ниже) или внешний планировщик с гарантией отсутствия пересечений.
+
+### systemd timer
+
+`/etc/systemd/system/mxheadless-webhook.service`:
+
+```ini
+[Unit]
+Description=mxHeadless webhook outbox worker
+After=network.target
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/var/www/modx
+ExecStart=/usr/bin/php core/components/mxheadless/bin/webhook-worker.php --limit=50
+```
+
+`/etc/systemd/system/mxheadless-webhook.timer`:
+
+```ini
+[Unit]
+Description=Run mxHeadless webhook worker every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+sudo systemctl enable --now mxheadless-webhook.timer
+```
+
+Юнит `Type=oneshot` запускает один проход worker; timer не стартует следующий проход, пока предыдущий не завершился.
 
 ## Audit prune
 
 При `mxheadless_audit_enabled=true` запускайте ежедневно:
 
 ```bash
-php /path/to/modx/core/components/mxheadless/bin/audit-prune.php
+php /path/to/modx/core/components/mxheadless/bin/audit-prune.php --days=30
 ```
 
-Без `--days` берётся `mxheadless_audit_retention_days`. См. [Audit log](audit-log).
+Формат только `--days=N` (со знаком `=`); отдельный аргумент `--days 30` не читается. Без `--days` берётся `mxheadless_audit_retention_days` (по умолчанию 90). Отдельного флага `--batch` нет: удаление выполняется одним запросом. См. [Audit log](audit-log).
 
 ## Требования
 
 - Пакет mxHeadless установлен, MODX инициализируется из bin
 - PSR-18 client в `$modx->services`
-- URL подписчика доступен с хоста MODX (HTTPS, не private IP)
+- URL подписчика доступен с хоста MODX; по умолчанию разрешены только публичные http(s)-адреса, для localhost/private IP нужен `mxheadless_webhook_allow_private_urls=true` (только для dev)
 
 ## Мониторинг
 

@@ -19,7 +19,6 @@ items: [
       { text: 'Требования', link: 'requirements' },
       { text: 'Установка', link: 'installation' },
       { text: 'Веб-сервер', link: 'web-server' },
-      { text: 'Системные настройки', link: 'settings' },
     ],
   },
   {
@@ -52,8 +51,9 @@ items: [
   },
   {
     text: 'Конфигурация',
-    link: 'configuration/cors',
+    link: 'settings',
     items: [
+      { text: 'Системные настройки', link: 'settings' },
       { text: 'CORS', link: 'configuration/cors' },
       { text: 'Лимиты', link: 'configuration/limits' },
       { text: 'Trusted proxies', link: 'configuration/trusted-proxies' },
@@ -127,7 +127,7 @@ REST API gateway для [MODX Revolution 3](https://modx.com/). Отдаёт р�
 
 ## Установка
 
-Через [modstore.pro](https://modstore.pro/extras/) в **Управление пакетами** или сборка transport из исходников:
+Установите пакет через [modstore.pro](https://modstore.pro/extras/) в **Управление пакетами** или соберите transport из исходников:
 
 ```bash
 cd _build
@@ -149,7 +149,7 @@ curl -s https://your-site.example/api/v1/health | jq
 
 Интерактивная спецификация: `/api/v1/docs`. Подробнее: [Swagger и OpenAPI](api/swagger).
 
-Без rewrite: `assets/components/mxheadless/api.php?route=/v1/health`. Второй fallback-параметр, если `route` занят: `?path=`.
+Без rewrite: `assets/components/mxheadless/api.php?route=/v1/health`. Запасной параметр, если `route` занят: `?path=`.
 
 ## Формат ответа
 

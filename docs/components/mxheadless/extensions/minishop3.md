@@ -9,6 +9,8 @@ description: Каталог и заказы MiniShop3 через mxHeadless Exte
 
 ## Типичные объекты
 
+Имена `products`, `ms_categories`, `orders` и остальные — пример регистрации через Extension API. В core mxHeadless нет готового моста MiniShop3 и этих объектов: их регистрирует отдельная интеграция (полный пример — в [репозитории](https://github.com/Ibochkarev/mxHeadless/blob/main/docs/ru/extensions/minishop3.md)).
+
 | Имя | Описание |
 | --- | --- |
 | `products` | Товары (price, SKU, options) |
@@ -41,7 +43,7 @@ $api->registerObject(
 );
 
 $api->registerRelation('products', RelationDefinition::create('category')
-    ->to('categories')
+    ->to('ms_categories') // имя объекта категории; core `categories` — это modCategory
     ->toOne()
     ->foreignKeyField('parent')
     ->fields(['id', 'pagetitle', 'alias'])
@@ -53,11 +55,13 @@ $api->registerRelation('products', RelationDefinition::create('category')
 ## Витрина
 
 ```bash
-# Сетка категории
-curl -s 'https://example.com/api/v1/objects/products?filter[parent]=15&filter[published]=1&sort=price&limit=24'
+# Сетка категории (нужен ключ/токен со scope products.read)
+curl -s 'https://example.com/api/v1/objects/products?filter[parent]=15&filter[published]=1&sort=price&limit=24' \
+  -H 'Authorization: Bearer mxh_...'
 
 # Карточка с категорией
-curl -s 'https://example.com/api/v1/objects/products/101?include=category'
+curl -s 'https://example.com/api/v1/objects/products/101?include=category' \
+  -H 'Authorization: Bearer mxh_...'
 ```
 
 ## Два API

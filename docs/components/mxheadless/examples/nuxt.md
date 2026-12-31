@@ -5,7 +5,7 @@ description: Подключение Nuxt 3/4 к mxHeadless как headless CMS
 
 # Nuxt
 
-Nuxt 3/4 к mxHeadless: runtime config, composable, страница по URI и server proxy.
+Подключение Nuxt 3/4 к mxHeadless: runtime config, composable, страница по URI и server proxy.
 
 ## Runtime config
 
@@ -29,7 +29,7 @@ NUXT_PUBLIC_MXHEADLESS_BASE_URL=https://example.com/api/v1
 NUXT_MXHEADLESS_API_KEY=mxh_...
 ```
 
-API key только на сервере (SSR, `server/`). Публичное чтение часто работает без ключа.
+API key нужен только на сервере (SSR, `server/`). Публичное чтение часто работает без ключа.
 
 ## Composable
 
@@ -139,10 +139,11 @@ const { data: products } = await useAsyncData('products', () =>
 )
 ```
 
-Нужны scope `products.read` на ключе и [CORS](/components/mxheadless/configuration/cors), если origin другой.
+Объект `products` в core mxHeadless не зарегистрирован: его добавляет интеграция MiniShop3 через Extension API (см. [MiniShop3](/components/mxheadless/extensions/minishop3)). Нужны scope `products.read` на ключе и [CORS](/components/mxheadless/configuration/cors), если origin другой.
 
 ## См. также
 
 - [JavaScript](javascript) · [Next.js](nextjs) · [SvelteKit](sveltekit)
 - [Webhooks](/components/mxheadless/operations/webhooks) для revalidation
+- [MiniShop3 и mxHeadless](/components/mxheadless/extensions/minishop3) — корзина и заказы через API
 - Полный гайд в [репозитории](https://github.com/Ibochkarev/mxHeadless/blob/main/docs/ru/examples/nuxt.md)

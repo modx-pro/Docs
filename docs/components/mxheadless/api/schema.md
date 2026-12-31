@@ -45,13 +45,14 @@ curl -s https://example.com/api/v1/schema
 }
 ```
 
-В примере сокращён только список `fields`: реальное определение `resources` содержит 39 полей, включая `type`, `link_attributes`, `pub_date`, `unpub_date`, `introtext`, `content`, `richtext`, `menuindex`, `searchable`, `cacheable`, `deleted`, `deletedon`, `deletedby`, `publishedon`, `publishedby`, `menutitle`, `content_dispo`, `class_key`, `context_key`, `content_type`, `uri`, `uri_override`, `hide_children_in_tree`, `show_in_tree`, `properties`. Остальные списки приведены полностью.
+В примере карта `objects` показана только для `resources` (при `meta.count: 8`), а список `fields` у него сокращён: реальное определение `resources` содержит 39 полей, включая `type`, `link_attributes`, `pub_date`, `unpub_date`, `introtext`, `content`, `richtext`, `menuindex`, `searchable`, `cacheable`, `deleted`, `deletedon`, `deletedby`, `publishedon`, `publishedby`, `menutitle`, `content_dispo`, `class_key`, `context_key`, `content_type`, `uri`, `uri_override`, `hide_children_in_tree`, `show_in_tree`, `properties`. Остальные списки приведены полностью.
 
 `meta.count` — число всех зарегистрированных объектов. Восемь core-объектов (`resources`, `contexts`, `chunks`, `templates`, `snippets`, `tvs`, `categories`, `content_types`) регистрируются до входа в pipeline запроса, поэтому по HTTP `count` не меньше 8 и равен нулю не бывает. Extras добавляют свои объекты через `OnMxHeadlessRegister`.
 
 | Ключ | Смысл |
 | --- | --- |
-| `fields` | Поля, которые могут попасть в ответ при наличии прав |
+| `class` | FQCN класса MODX/xPDO объекта |
+| `fields` | Поля схемы; hidden-поля в ответ не отдаются даже при расширенных правах, остальные могут потребовать field-level право |
 | `filterable` | Поля для `filter[field][op]` |
 | `sortable` | Поля для `sort` |
 | `searchable` | Поля для параметра `q` |
@@ -59,7 +60,7 @@ curl -s https://example.com/api/v1/schema
 | `protected` | Нужно field-level право на чтение и запись |
 | `immutable` | Явная запись даёт `422` |
 | `readable` / `creatable` / `updatable` / `deletable` | Флаги из `ObjectDefinition` |
-| `relations` | Include для `include=` (`name`, `target`, `type`) |
+| `relations` | Связи (`name`, `target`, `type`); для `include=` доступны только readable-связи, плюс спец-сегмент `tv`/`tvs` ресурсов, которого нет в `relations` |
 
 ## Schema и OpenAPI
 

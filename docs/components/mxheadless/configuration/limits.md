@@ -15,9 +15,9 @@ description: Rate limit, размер тела, pagination и include limits mxH
 
 При `false` middleware пропускает запрос без счётчика и без заголовков.
 
-Ключ учёта: `sha1(identity + ':' + ip)`, где ip взят после [trusted proxies](trusted-proxies). Лимит и окно можно переопределить на уровне ключа: колонки `rate_limit_max` и `rate_limit_window` в `mxheadless_api_keys` и `mxheadless_oauth_clients`.
+Ключ учёта: `sha1(identity + ':' + ip)`, где `ip` берётся после обработки [trusted proxies](trusted-proxies). Лимит и окно можно переопределить на уровне ключа: колонки `rate_limit_max` и `rate_limit_window` в `mxheadless_api_keys` и `mxheadless_oauth_clients`.
 
-Лимит считается в кэше MODX (namespace `mxheadless/rate_limit`) по фиксированному окну: счётчик сбрасывается по истечении `mxheadless_rate_limit_window_seconds`, запись в кэш имеет TTL до конца окна. Счётчик обновляется read-modify-write без блокировки, поэтому при параллельных запросах фактическое число запросов может ненадолго превысить лимит. При `limit <= 0` запросы не ограничиваются.
+Лимит считается в кэше MODX (namespace `mxheadless/rate_limit`) по фиксированному окну: счётчик сбрасывается по истечении `mxheadless_rate_limit_window_seconds`, запись в кэш имеет TTL до конца окна. Счётчик обновляется по схеме read-modify-write без блокировки, поэтому при параллельных запросах фактическое число запросов может ненадолго превысить лимит. При `limit <= 0` запросы не ограничиваются.
 
 Заголовки успешного ответа: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (unix-время сброса).
 
@@ -45,8 +45,8 @@ Retry-After: 42
 
 | Ключ | По умолчанию | Нарушение |
 | --- | --- | --- |
-| `mxheadless_max_limit` | `100` | `limit` тихо урезается до 100 |
-| `mxheadless_max_offset` | `100000` | `offset` тихо урезается до 100000 |
+| `mxheadless_max_limit` | `100` | `limit` урезается до 100 без ошибки |
+| `mxheadless_max_offset` | `100000` | `offset` урезается до 100000 без ошибки |
 | `mxheadless_max_fields` | `50` | `422` `validation_failed`, поле `fields` |
 | `mxheadless_max_include_relations` | `10` | `422` `validation_failed`, поле `include` |
 | `mxheadless_max_include_depth` | `2` | `422` `validation_failed`, поле `include` |

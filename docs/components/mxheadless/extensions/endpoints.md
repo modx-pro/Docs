@@ -28,12 +28,18 @@ $api->registerEndpoint(
 );
 ```
 
-Аргументы: имя маршрута, методы, path (от `/v1`), handler, scope, флаг public read. Handler получает `ServerRequestInterface` и массив path-параметров и возвращает `array`.
+Аргументы: имя маршрута, методы, path (от `/v1`), handler, `permission` (scope, который проверяется для ключа или OAuth-токена), флаг `public`, затем `defaults`, описание, теги и параметры. Handler получает `ServerRequestInterface` и массив path-параметров и возвращает `array`.
 
 Два особых случая в `RouteDispatcher`:
 
 - Handler может вернуть `ResponseInterface`, тогда ответ уходит как есть, без envelope.
 - `POST` на маршрут с именем, оканчивающимся на `.create`, получает статус `201`. Остальные ответы `200`.
+
+Флаг `public` задаёт доступ без ключа (логика `Authorizer`):
+
+- `public=true` и `permission` не задан — маршрут полностью открыт анониму для всех HTTP-методов.
+- `public=true` и `permission` задан — аноним допускается только к безопасным методам `GET`/`HEAD`; для `POST`/`PUT`/`PATCH`/`DELETE` нужны identity и scope.
+- `public=false` — любой метод требует учётные данные и `permission`.
 
 После `freeze()` поздний `registerEndpoint` бросает `RuntimeException` с текстом `Route collection is frozen`.
 

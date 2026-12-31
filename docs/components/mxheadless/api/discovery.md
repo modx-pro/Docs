@@ -13,7 +13,7 @@ description: GET /api/v1 и снимок capabilities mxHeadless
 curl -s https://your-site.example/api/v1 | jq
 ```
 
-Префикс задаёт `mxheadless_api_prefix` (по умолчанию `/api`). Сегмент `v1` зашит в роутер.
+Префикс задаёт `mxheadless_api_prefix` (по умолчанию `/api`). Сегмент `v1` добавляет `ApiPrefix::versioned()`; в `Router` и `RoutesRegistrar` его нет.
 
 ## Ответ
 
@@ -55,7 +55,7 @@ curl -s https://your-site.example/api/v1 | jq
 | --- | --- |
 | `version` | Версия пакета на сайте |
 | `cors` | Включение CORS и снимок origin |
-| `links` | Публичные URL meta и content API |
+| `links` | URL meta и content API, опубликованные в discovery; доступ content-маршрутов — по их scope (без ключа открыты только resources/pages, health, schema, docs и meta) |
 
 Discovery не перечисляет все маршруты. Полный список: `GET /meta/endpoints`. Формы параметров: [Swagger и OpenAPI](swagger) или `/schema`.
 

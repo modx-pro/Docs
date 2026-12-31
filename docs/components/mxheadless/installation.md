@@ -34,11 +34,13 @@ description: Сборка transport-пакета mxHeadless, gateway и пров
 
 3. Завершите установку и очистите кэш.
 
-## Обновление с 1.0.42
+## Миграция ключей (обновление до 1.0.42)
 
 При обновлении ключи настроек перешли с точек (`mxheadless.cors.enabled`) на подчёркивания (`mxheadless_cors_enabled`). Resolver копирует значения и удаляет старые строки. После обновления очистите кэш MODX.
 
 Добавлена настройка `mxheadless_context` (по умолчанию `web`): контекст запуска для шлюза и `api.php`. Значение `mgr` игнорируется.
+
+При установке и обновлении пакет отправляет телеметрию (версии MODX/PHP/БД, ОС, веб-сервер, счётчики контекстов и пакетов) на `https://metrics.modx.pro/` без отдельного согласия. Если это критично, проверьте трафик установщика перед установкой.
 
 ## Вручную (разработка)
 
@@ -51,6 +53,8 @@ composer install --no-dev --optimize-autoloader
 
 Проверьте namespace `mxheadless` в **Система → Пространства имён**.
 
+Копирование только `core/components/mxheadless/` не создаёт namespace, плагин, события, системные настройки, меню и таблицы, а `assets/components/mxheadless/api.php` тоже нужно перенести — без него нет fallback-входа. Используйте ручную установку поверх уже установленного transport-пакета либо создайте namespace и перенесите assets вручную.
+
 ## HTTP-шлюз
 
 ### Основной путь: плагин `OnHandleRequest`
@@ -62,7 +66,7 @@ composer install --no-dev --optimize-autoloader
 | `mxheadless_api_prefix` | `/api` | Префикс URL до `/v1` |
 | `mxheadless_context` | `web` | Bootstrap-контекст MODX для API. `mgr` игнорируется |
 | `mxheadless_enabled` | `true` | Kill switch |
-| `mxheadless_debug` | `false` | Подробные ошибки (только dev) |
+| `mxheadless_debug` | `false` | Подробные ошибки (только dev; в production отдаёт детали исключений в `500`) |
 
 ### Запасной путь: `api.php`
 
@@ -100,7 +104,7 @@ flowchart LR
 
 | Что | Подробности |
 | --- | --- |
-| Таблицы | `mxheadless_api_keys`, `mxheadless_oauth_clients`, `mxheadless_oauth_tokens`, `mxheadless_webhook_subscriptions`, `mxheadless_webhook_deliveries`, `mxheadless_api_log` |
+| Таблицы | `mxheadless_api_keys`, `mxheadless_oauth_clients`, `mxheadless_oauth_tokens`, `mxheadless_webhook_subscriptions`, `mxheadless_webhook_deliveries`, `mxheadless_api_log` (физически `{table_prefix}mxheadless_*`, по умолчанию `modx_mxheadless_*`) |
 | Право | `mxheadless_apikeys` (по умолчанию у Administrator) |
 | Меню | **Компоненты → mxHeadless** |
 | Плагин | `OnHandleRequest` (priority -100) |

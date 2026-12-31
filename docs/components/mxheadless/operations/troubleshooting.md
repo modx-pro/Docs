@@ -8,18 +8,18 @@ description: Типовые сбои mxHeadless и что проверить
 ## 404 на `/api/v1`
 
 - Friendly URLs и rewrite в `index.php`
-- Префикс `mxheadless_api_prefix` совпадает с URL
+- `mxheadless_api_prefix` — база до `/v1` (по умолчанию `/api`); сегмент `v1` добавляется автоматически, поэтому значение `/api/v1` породит путь `/api/v1/v1`
 - Плагин mxHeadless активен
-- Fallback: `api.php?route=/v1/health`
+- Fallback без rewrite: `/assets/components/mxheadless/api.php?route=/v1/health` (или `?path=/v1/health`)
 
 ## 503 `service_disabled`
 
-`mxheadless_enabled=false`. Включите или оставьте только health для maintenance.
+`mxheadless_enabled=false`. В этом режиме доступны только `GET /health` и discovery (`GET /api/v1`); остальные маршруты отвечают `503 service_disabled`.
 
 ## 401 / 403
 
 - Нужны credentials на защищённом маршруте
-- Scope ключа не покрывает действие → `scope_denied`
+- `scope_denied` приходит при любом отказе авторизации: нехватка scope, прав объекта или контекста, доступа к preview, а также провал CSRF
 - Неверный / отозванный ключ → `invalid_token`
 
 ## 429
@@ -28,11 +28,18 @@ Rate limit. Смотрите `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-Ra
 
 ## 409 `idempotency_conflict`
 
-Ответ при повторном `Idempotency-Key` с другим телом или при параллельной обработке того же ключа. Ключ принимается только для `POST`, 1–128 символов из `[A-Za-z0-9._:-]`. Смените ключ или отправьте то же тело.
+Ответ при повторном `Idempotency-Key` с другим телом или при параллельной обработке того же ключа. Ключ принимается только для `POST`, 1–128 символов из `[A-Za-z0-9._:-]`. Смените ключ или отправьте то же тело. Невалидный формат ключа (длина или символы) отклоняется раньше и даёт `422 validation_failed`, а не `409`.
 
 ## 422
 
 Неизвестное field/filter/sort, битый JSON, `page`+`offset` вместе, превышение max_fields.
+
+## 413 / 414
+
+- `413` — тело запроса больше `mxheadless_max_body_bytes` (по умолчанию 1 МБ).
+- `414` — path длиннее `mxheadless_max_uri_bytes` (2048 байт).
+
+Обе ошибки возвращаются без поля `code`; это не `422`.
 
 ## CORS не работает
 

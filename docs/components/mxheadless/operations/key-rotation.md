@@ -11,8 +11,8 @@ description: API keys, OAuth clients и webhook secrets mxHeadless
 
 | Секрет | Хранилище |
 | --- | --- |
-| API key | `mxheadless_api_keys.secret_hash`, `password_hash`, исходный secret не восстановить |
-| OAuth client | `mxheadless_oauth_clients.client_secret_hash`, `password_hash` |
+| API key | `mxheadless_api_keys.secret_hash` (хеш через `password_hash()`), исходный secret не восстановить |
+| OAuth client | `mxheadless_oauth_clients.client_secret_hash` (хеш через `password_hash()`) |
 | OAuth access token | `mxheadless_oauth_tokens.token_hash` |
 | Webhook subscription | `mxheadless_webhook_subscriptions.secret` открытым текстом |
 
@@ -29,7 +29,7 @@ Webhook secret в базе читается: он копируется в каж
 
 Не отзывайте ключ, пока все caller не перешли.
 
-После revoke Bearer со старым secret вернёт `401`. Кэшированные anonymous GET могут жить до `mxheadless_cache_ttl`. На время ротации снизьте TTL или выключите cache.
+После revoke Bearer со старым secret деградирует в anonymous: на защищённых маршрутах и мутациях ответ будет `401 invalid_token`, но публичные GET (`resources`, `pages`, discovery, health) продолжат отдаваться как анонимные (`200`), в том числе из кэша. Кэшированные ответы могут жить до `mxheadless_cache_ttl`; на время ротации снизьте TTL или выключите cache.
 
 ## OAuth clients
 

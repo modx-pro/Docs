@@ -28,7 +28,7 @@ php build.php
 curl -s 'https://your-site.example/assets/components/mxheadless/api.php?route=/v1/health'
 ```
 
-Второй fallback-параметр, если `route` занят: `?path=/v1/health`.
+Запасной параметр, если `route` занят: `?path=/v1/health`.
 
 ## 3. Проверить gateway
 
@@ -45,11 +45,11 @@ Discovery возвращает версию пакета и снимок capabil
 curl -s 'https://your-site.example/api/v1/resources?limit=5&filter[published]=1' | jq
 ```
 
-Публичное чтение `resources` и `pages` работает без ключа. Элементы, контексты и большинство objects требуют аутентификации.
+Публичное чтение `resources` и `pages` работает без ключа. Элементы, контексты и большинство маршрутов `/objects` требуют аутентификации.
 
 ## 5. Swagger и OpenAPI
 
-Откройте в браузере `/api/v1/docs` или скачайте spec с `/api/v1/meta/openapi.json`. Подробнее: [Swagger и OpenAPI](api/swagger).
+Откройте в браузере `/api/v1/docs` или скачайте спецификацию с `/api/v1/meta/openapi.json`. Подробнее: [Swagger и OpenAPI](api/swagger).
 
 ## 6. Ключ для защищённых маршрутов
 
@@ -59,7 +59,7 @@ curl -s 'https://your-site.example/api/v1/resources?limit=5&filter[published]=1'
 php core/components/mxheadless/bin/api-key-create.php --name=ci --scopes=resources.read,chunks.read
 ```
 
-Secret показывают один раз. Дальше:
+Секрет показывают один раз. Дальше:
 
 ```bash
 curl -s https://your-site.example/api/v1/chunks \
