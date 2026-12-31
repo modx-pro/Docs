@@ -70,6 +70,8 @@ The package ships no snippets or chunks: processing works through the plugin on 
 ## Notes on settings
 
 - Native Lazy Load is applied only to images with `width` and `height` set; without dimensions `loading="lazy"` is not added.
+- Image order on the page does not determine the "first viewport": `fetchpriority="high"` is never added automatically.
+- Existing valid `width` and `height` are never overwritten; if only one dimension is present, the other is never guessed.
 - `htmloptimizer_dry_run` analyzes the HTML and collects metrics but does not change the final HTML — convenient for checking before enabling.
 - `htmloptimizer_diagnostics_enabled` enables collection of metrics into the MODX log (off by default).
 - `htmloptimizer_placeholder_enabled` replaces `src` with an inline SVG and disables native lazy load for processed images, so the modes do not conflict.

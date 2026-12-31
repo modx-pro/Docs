@@ -39,7 +39,7 @@ items: [
 - **Automatic `width` and `height`** — for local JPEG, PNG, GIF, WebP, BMP and AVIF (if supported by PHP) via `getimagesize()`. Reserves the exact aspect ratio and removes CLS.
 - **Native Lazy Load** — `loading="lazy"` by CSS selectors. Applied only to images with `width` and `height` set; existing `loading` attributes are not overwritten.
 - **Protect important images** — `.no-lazy`, `.hero img`, `img[data-no-optimize]`, `img[fetchpriority="high"]` and the user `lazyload_exclude` are excluded.
-- **SVG placeholders** — inline SVG ~100 bytes with the same aspect ratio, the original `src` moves to `data-src`, loading via `IntersectionObserver`. Mutually exclusive with lazy load: an image gets either `loading="lazy"` or a placeholder.
+- **SVG placeholders** — inline SVG ~100 bytes with the same aspect ratio, the original `src` moves to `data-src`, loading via `IntersectionObserver`. Mutually exclusive with lazy load: an image gets either `loading="lazy"` or a placeholder. The `placeholder.js` file is injected only if at least one image was processed; on load failure of the original the placeholder stays and the element gets the `data-ho-placeholder-error` attribute.
 - **Metadata cache** — native MODX cache; the key includes path, size and file `mtime`, so stale dimensions are never served.
 - **Safe path resolution** — `base_url`, relative and absolute same-site URLs, query strings and URL-encoded names. `realpath()` check against the site root, protection against traversal and symlink escape.
 - **CSS-selector control** — built-in handlers (images, iframe, media, resource hints, content visibility, speculation rules, dynamic content) are enabled and tuned with selectors.
@@ -129,6 +129,9 @@ Production Composer dependencies are shipped: `core/components/htmloptimizer/ven
 - Tested on MODX 3.2 and PHP 8.2+. Designed for Fenom templates, MiniShop3 and pThumb output; verify on your own theme before production rollout.
 - The full HTML document is preserved (whitespace, comments, scripts, styles), but broken or fragmented markup is normalized by the parser into a valid DOM.
 - External images, CDN, SVG sources and `data:` URIs are not downloaded or measured.
+- Existing valid `width` and `height` are never overwritten; if only one dimension is present, the other is never guessed.
+- For `srcset` and `<picture>` all candidates are checked for the same aspect ratio; on mismatch dimensions are not assigned.
+- Image order on the page does not determine the "first viewport": `fetchpriority="high"` is never added automatically.
 - Non-HTML responses are skipped: if the first bytes of the output start with `{`, `[`, `<?xml`, `<rss`, `<feed` or `<svg`, processing is not applied.
 - In placeholder mode the package intentionally skips `<picture>`, `srcset`/`sizes`, images with unknown dimensions, an existing `loading` and custom `data-src` lazy-load attributes.
 - Safe path resolution: `base_url`, relative and absolute same-site URLs, query strings and URL-encoded names. Relative paths are resolved by the resource `uri` or `REQUEST_URI`; `realpath()` check against the site root, protection against traversal and symlink escape. MIME is checked via Fileinfo and cross-checked with `getimagesize()`.
