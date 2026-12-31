@@ -5,7 +5,7 @@ description: Настройка cross-origin запросов для mxHeadless
 
 # CORS
 
-CORS нужен, когда **браузер** с другого origin ходит в API напрямую: Nuxt SPA, client components в Next. Серверные вызовы (`$fetch` в server routes, RSC, Route Handlers) CORS не требуют.
+CORS нужен, когда **браузер** с другого origin обращается к API напрямую: Nuxt SPA, клиентские компоненты Next. Серверным вызовам (`$fetch` в server routes, RSC, Route Handlers) CORS не нужен.
 
 ## Настройки
 
@@ -24,7 +24,7 @@ CORS нужен, когда **браузер** с другого origin ходи
 
 Это не «разрешить всем». При выключенном CORS запрос из браузера с другого origin падает на клиенте. Страницы того же origin и серверные вызовы работают как раньше.
 
-Если включить `mxheadless_cors_enabled=true`, срабатывает список разрешённых origin. Заголовки появляются только когда `Origin` совпал с `mxheadless_cors_allowed_origins`, либо в списке ровно `*`. Даже при `*` в ответ подставляется origin запроса, а не безусловный `*` с credentials.
+При `mxheadless_cors_enabled=true` действует список разрешённых origin. Заголовки появляются только когда `Origin` совпал с `mxheadless_cors_allowed_origins`, либо в списке ровно `*`. Даже при `*` в ответ подставляется origin запроса, а не безусловный `*` с credentials.
 
 ## Когда заголовков не будет
 
@@ -36,9 +36,9 @@ Middleware Cors стоит в цепочке после Error и до маршр
 | `Origin` не совпал со списком | Заголовков нет, запрос при этом обрабатывается |
 | `mxheadless_cors_allowed_origins` пуст | Разрешённых origin нет, включая `*` |
 | `mxheadless_cors_enabled=false` | Заголовков нет ни при каком `Origin` |
-| Ответ `401`, `403`, `409`, `429`, `500`, `503` | Заголовков нет: ошибку собирает Error, который стоит выше Cors |
+| Ответ `401`, `403`, `409`, `429`, `500`, `503` | Заголовков нет: ответ об ошибке формирует Error, который стоит выше Cors |
 
-Последний пункт стоит учесть в SPA: при отказе по rate limit или CSRF браузер покажет generic CORS-ошибку, а не problem+json. Смотрите [журнал запросов](../operations/audit-log) или заголовок `X-Request-ID`.
+Последний пункт стоит учесть в SPA: при отказе по rate limit или CSRF браузер покажет общую CORS-ошибку, а не problem+json. Смотрите [журнал запросов](../operations/audit-log) или заголовок `X-Request-ID`.
 
 ## Локальный Nuxt или Next SPA
 
@@ -50,7 +50,7 @@ mxheadless_cors_allowed_origins = http://localhost:3000
 mxheadless_cors_allow_credentials = false
 ```
 
-Если в браузере нужны session-cookie MODX, ставьте `mxheadless_cors_allow_credentials = true` и указывайте точный origin (не `*`).
+Если браузеру нужны cookie сессии MODX, задайте `mxheadless_cors_allow_credentials = true` и укажите точный origin (не `*`).
 
 В инструментах браузера preflight `OPTIONS` должен вернуть `204` и `Access-Control-Allow-Origin: http://localhost:3000`.
 
@@ -71,7 +71,7 @@ Discovery (`GET /api/v1`) отдаёт `data.cors.enabled` и `data.cors.allowed
 
 ## Обойтись без CORS
 
-Если Nuxt или Next ходит в MODX только из server routes, оставьте `mxheadless_cors_enabled=false`. Браузер до MODX не доходит, CORS не нужен.
+Если Nuxt или Next обращается к MODX только из server routes, оставьте `mxheadless_cors_enabled=false`. Браузер до MODX не доходит, CORS не нужен.
 
 ```mermaid
 flowchart TD
@@ -83,14 +83,14 @@ flowchart TD
 
 Запрос `OPTIONS` Cors обрабатывает сам и отвечает `204` до маршрутизации: существование пути и аутентификация не проверяются. Preflight возвращает `204` даже при выключенном CORS, но без `Access-Control-*`.
 
-При совпавшем origin в ответ уходят заголовки из настроек плюс два жёстко заданных, настроек для них нет:
+При совпавшем origin в ответ добавляются заголовки из настроек и два жёстко заданных заголовка. Настроек для них нет:
 
 | Заголовок | Значение |
 | --- | --- |
 | `Access-Control-Max-Age` | `86400` |
 | `Vary` | `Origin` |
 
-`Vary: Origin` нужен кэшам и CDN: без него ответ с CORS-заголовками может отдаться чужому origin. Настройкой это не меняется.
+`Vary: Origin` нужен кэшам и CDN: без него кэш может отдать ответ с CORS-заголовками чужому origin. Настройкой это не меняется.
 
 `Access-Control-Allow-Credentials: true` добавляется только при `mxheadless_cors_allow_credentials=true`.
 
@@ -108,4 +108,10 @@ CORS включён и origin в списке: `204` и `Access-Control-Allow-Or
 
 ## MiniShop3
 
-`ms3_cors_allowed_origins` не имеет отношения к mxHeadless: пакета с таким ключом нет, ни один `mxheadless_*`-ключ его не заменяет. Настройка принадлежит MiniShop3, и если на сайте крутится его Web API, продублируйте origin SPA там. См. [MiniShop3](/components/mxheadless/extensions/minishop3).
+`ms3_cors_allowed_origins` не имеет отношения к mxHeadless: такого ключа у mxHeadless нет, и ни один `mxheadless_*`-ключ его не заменяет. Настройка принадлежит MiniShop3, и если на сайте работает его Web API, продублируйте origin SPA там. См. [MiniShop3](/components/mxheadless/extensions/minishop3).
+
+## См. также
+
+- [Лимиты запросов](limits) — rate limit, размер тела и параметры query.
+- [Доверенные прокси](trusted-proxies) — корректный `X-Forwarded-For`.
+- [Системные настройки](../settings) — все ключи `mxheadless_cors_*`.

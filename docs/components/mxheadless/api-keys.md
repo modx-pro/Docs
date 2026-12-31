@@ -15,13 +15,13 @@ mxh_{lookupId}_{secret}
 
 - `lookupId`: публичный id в таблице `{prefix}mxheadless_api_keys`
 - `secret` показывают один раз при создании
-- пустые scopes в CLI и Manager означают `*` (все scopes)
+- без `--scopes` в CLI ключ получает `*`; в Manager пустой список scopes заменяется на `resources.read` (для всех scope явно введите `*`)
 
 Лимиты на ключ: колонки `rate_limit_max`, `rate_limit_window`.
 
 ## Manager
 
-Нужно право **`mxheadless_apikeys`** (по умолчанию у Administrator). Меню **Компоненты → mxHeadless**: создать ключ, задать `name` и scopes, отозвать.
+Нужно право **`mxheadless_apikeys`** (по умолчанию у Administrator). Меню **Компоненты → mxHeadless**: создать ключ, задать `name`, scopes и при необходимости `rate_limit_max` / `rate_limit_window`, отозвать.
 
 ## CLI
 
@@ -53,8 +53,8 @@ CSRF для API key не нужен.
 
 Список через запятую при создании. Примеры: `resources.read`, `resources.create`, `orders.read`, `*`.
 
-Без `--scopes=` ключ получает `*`. Явно пустой список в Manager тоже даёт все scopes. Полный перечень: [Авторизация](authorization).
+Без `--scopes=` CLI-ключ получает `*`. В Manager пустой список scopes процессор заменяет на `resources.read`; чтобы выдать все scope, укажите `*` явно. Полный перечень: [Авторизация](authorization).
 
 ## Ротация
 
-Создайте новый ключ → переключите клиенты → отзовите старый в Manager. Не коммитьте ключи в git.
+Создайте новый ключ → переключите клиенты → отзовите старый в Manager. Не коммитьте ключи в git. Полная процедура для всех типов секретов — [Ротация ключей](operations/key-rotation).

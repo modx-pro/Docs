@@ -15,13 +15,13 @@ mxh_{lookupId}_{secret}
 
 - `lookupId`: public id in `{prefix}mxheadless_api_keys`
 - `secret` is shown once at creation
-- empty scopes in CLI and Manager mean `*` (all scopes)
+- without `--scopes` in the CLI, the key gets `*`; in the Manager, an empty scopes list is replaced with `resources.read` (to grant all scopes, type `*` explicitly)
 
 Per-key limits: columns `rate_limit_max`, `rate_limit_window`.
 
 ## Manager
 
-Requires permission **`mxheadless_apikeys`** (default for Administrator). Menu **Components → mxHeadless**: create a key, set name and scopes, revoke.
+Requires permission **`mxheadless_apikeys`** (default for Administrator). Menu **Components → mxHeadless**: create a key, set the name and scopes and, if needed, `rate_limit_max` / `rate_limit_window`, or revoke a key.
 
 ## CLI
 
@@ -53,8 +53,8 @@ API keys do not need CSRF.
 
 Comma-separated list at creation. Examples: `resources.read`, `resources.create`, `orders.read`, `*`.
 
-Omitting `--scopes=` gives `*`. An empty list in Manager also grants all scopes. Full list: [Authorization](authorization).
+Without `--scopes=`, a CLI key gets `*`. In the Manager, the processor replaces an empty scopes list with `resources.read`; to grant all scopes, enter `*` explicitly. Full list: [Authorization](authorization).
 
 ## Rotation
 
-Create a new key → switch clients → revoke the old key in Manager. Do not commit keys to git.
+Create a new key → switch clients → revoke the old key in Manager. Do not commit keys to git. The full procedure for every secret type: [Key rotation](operations/key-rotation).

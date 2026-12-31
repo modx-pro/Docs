@@ -69,13 +69,15 @@ sort=publishedon:desc
 
 `QueryParser` строит `LIKE %term%` по полям `searchable` из определения. У `resources` в ядре: `pagetitle`, `longtitle`, `description`, `introtext`, `alias`, `uri`. Поля объединяются через OR.
 
-Короткий термин может вернуть много строк. Сужайте выборку через `filter`. Если `searchable` пуст, ответ `422 Search not supported`. Список полей: [Schema](schema).
+Короткий термин может вернуть много строк. Сужайте выборку через `filter`. Если `searchable` пуст, ответ `422 Search not supported for this object`. Список полей: [Schema](schema).
 
 ::: warning `q` конфликтует с friendly URL
 
-Значение `q`, совпадающее с путём запроса, вырезается из query до разбора (`Psr7RequestFactory::stripRoutingQueryParams`). Например, `GET /api/v1/resources?q=resources` обработает `q` как путь и поиск не выполнит. Это сделано, чтобы friendly URL MODX вида `/?q=installation` не конфликтовал с поиском.
+`Psr7RequestFactory::stripRoutingQueryParams` вырезает `q` из query только если его значение равно полному пути запроса — с ведущим слэшем (`/api/v1/resources`) или без него (`api/v1/resources`). Это нужно для rewrite-правил, которые передают путь в `?q=...`.
 
-Подставляйте термин так, чтобы он не был равен пути: используйте URL-кодирование, другой регистр не поможет. На части хостингов параметр может быть съеден и до входа в PHP, тогда поиск не отработает без ошибки. Проверяйте выдачу.
+Обычный поисковый термин, даже совпадающий с последним сегментом пути, под это условие не попадает: на `GET /api/v1/resources?q=resources` значение `resources` не равно полному пути `api/v1/resources`, поэтому поиск выполнится.
+
+На части хостингов `q` может быть съеден rewrite до входа в PHP, тогда поиск не отработает без ошибки. Проверяйте выдачу.
 
 :::
 

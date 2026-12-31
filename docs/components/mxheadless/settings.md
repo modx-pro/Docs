@@ -7,7 +7,7 @@ description: Справочник ключей mxheadless в System Settings MOD
 
 Namespace: `mxheadless`. Ключи через подчёркивание (`mxheadless_cors_enabled`), без точек.
 
-С **1.0.42** при обновлении пакет переносит значения со старых ключей с точками (`mxheadless.cors.enabled`) на новые.
+С версии **1.0.42** при обновлении пакет переносит значения со старых ключей с точками (`mxheadless.cors.enabled`) на новые.
 
 ## API
 
@@ -65,13 +65,13 @@ Namespace: `mxheadless`. Ключи через подчёркивание (`mxhe
 | `mxheadless_trusted_proxies` | textarea | пусто | IP прокси для `X-Forwarded-For` |
 | `mxheadless_csrf_enabled` | combo-boolean | `true` | CSRF для мутаций по сессии |
 | `mxheadless_idempotency_enabled` | combo-boolean | `true` | `Idempotency-Key` на POST |
-| `mxheadless_idempotency_ttl` | numberfield | `86400` | TTL кэша idempotency (секунды) |
+| `mxheadless_idempotency_ttl` | numberfield | `86400` | TTL кэша идемпотентности (секунды) |
 
 `mxheadless_max_uri_bytes` проверяет только path: длинный `filter[...]` в query под него не попадает.
 
 ### Права на protected-поля
 
-Поле из списка `protected` в definition отдаётся не всем авторизованным, а только по отдельной проверке:
+Поле из списка `protected` в определении объекта отдаётся не всем авторизованным, а только после отдельной проверки:
 
 | Тип identity | Что проверяется |
 | --- | --- |
@@ -94,7 +94,7 @@ Namespace: `mxheadless`. Ключи через подчёркивание (`mxhe
 | --- | --- | --- | --- |
 | `mxheadless_webhook_max_attempts` | numberfield | `5` | Попыток доставки до `failed` |
 | `mxheadless_webhook_worker_limit` | numberfield | `50` | `--limit` worker по умолчанию |
-| `mxheadless_webhook_allow_private_urls` | combo-boolean | `false` | Dev: localhost/private IP (также ослабляет TLS verify) |
+| `mxheadless_webhook_allow_private_urls` | combo-boolean | `false` | Dev: localhost/private IP (также отключает проверку TLS-сертификата) |
 
 ## Audit
 
@@ -106,7 +106,7 @@ Namespace: `mxheadless`. Ключи через подчёркивание (`mxhe
 
 ## Лимиты query (значения по умолчанию в коде)
 
-`QueryParser` читает через `getOption`. Транспорт эти ключи не создаёт: в `_build/elements/settings.php` их нет, поэтому в админке они не появятся. Задавайте их в `core/config/config.inc.php` (или любым другим способом через `getOption`) и добавляйте в системные настройки вручную, если нужно видеть их в Manager:
+`QueryParser` читает их через `getOption`. Транспорт эти ключи не создаёт: в `_build/elements/settings.php` их нет, поэтому в админке они не появятся. Задавайте их в `core/config/config.inc.php` или любым другим способом через `getOption`. Чтобы видеть ключи в Manager, добавьте их в системные настройки вручную:
 
 | Ключ | По умолчанию |
 | --- | --- |
@@ -118,3 +118,9 @@ Namespace: `mxheadless`. Ключи через подчёркивание (`mxhe
 | `mxheadless_allowed_contexts` | `web,mgr` |
 
 См. [Лимиты](configuration/limits).
+
+## Дальше
+
+- [Быстрый старт](quick-start) — проверка настроек первым запросом.
+- [Аутентификация](authentication) — API-ключи, OAuth и сессия менеджера.
+- [CORS](configuration/cors) и [лимиты](configuration/limits) — поведение ключей.

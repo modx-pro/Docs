@@ -12,7 +12,7 @@ Bearer-токены `mxt_*` с коротким TTL. По умолчанию в�
 | Ключ | По умолчанию | Назначение |
 | --- | --- | --- |
 | `mxheadless_oauth_enabled` | `false` | `POST /api/v1/auth/token` |
-| `mxheadless_oauth_token_ttl` | `3600` | TTL access token (секунды) |
+| `mxheadless_oauth_token_ttl` | `3600` | TTL access token (секунды; значение зажимается минимумом 60 с) |
 | `mxheadless_oauth_password_grant_enabled` | `false` | Grant `password` |
 
 ## Клиент
@@ -25,7 +25,7 @@ php core/components/mxheadless/bin/oauth-client-create.php \
   --grants=client_credentials
 ```
 
-Secret показывают один раз. Таблицы: `mxheadless_oauth_clients`, `mxheadless_oauth_tokens` (hash).
+Секрет показывают один раз. Таблицы физически называются `{prefix}mxheadless_oauth_clients` и `{prefix}mxheadless_oauth_tokens` (по умолчанию префикс `modx_`), секрет клиента и токен хранятся как хеш. Флаги `--rate-limit-max=N` и `--rate-limit-window=S` задают лимит запросов для клиента, `--grants` перечисляет разрешённые grant через запятую (по умолчанию `client_credentials`).
 
 ## Выпуск токена
 
@@ -75,16 +75,16 @@ curl -s https://example.com/api/v1/resources \
 }
 ```
 
-Пустой `scope` или его отсутствие даёт все scopes клиента. Запрос scope, которого нет в scopes клиента, даёт `400` `invalid_grant`. Если у клиента scopes не заданы вовсе, токен получает `*`.
+Пустой `scope` или его отсутствие даёт все scopes клиента. Запрос scope вне списка клиента даёт `400` `invalid_grant`. Если у клиента scopes не заданы вовсе, токен получает `*`.
 
 ## Grants
 
 | Grant | Когда |
 | --- | --- |
 | `client_credentials` | Сервер к серверу (по умолчанию) |
-| `password` | Только если `mxheadless_oauth_password_grant_enabled=true` |
+| `password` | Данные пользователя MODX; требует глобальный `mxheadless_oauth_password_grant_enabled=true` **и** разрешение `password` у клиента (`--grants=client_credentials,password`) |
 
-Ошибка OAuth: `400` `invalid_grant`.
+Для `password` в теле обязательны `username` и `password`, иначе ответ `422 validation_failed`. `400 invalid_grant` возвращается для неподдерживаемого или выключенного grant, клиента без этого grant, неверных данных клиента или пользователя и scope вне списка клиента. Отсутствие `grant_type`, `client_id` или `client_secret` также даёт `422 validation_failed`.
 
 ## Key или token
 
@@ -94,3 +94,9 @@ curl -s https://example.com/api/v1/resources \
 | `mxt_*` | TTL, ротация без повторной выкладки секрета в каждом сервисе |
 
 Оба типа проходят одну проверку scopes. CSRF не нужен.
+
+## См. также
+
+- [API keys](api-keys) — статические ключи и их ротация.
+- [Ротация секретов](operations/key-rotation) — срок жизни `mxt_*`.
+- [Scopes и ACL](authorization).

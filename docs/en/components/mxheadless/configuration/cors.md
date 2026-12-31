@@ -26,6 +26,20 @@ That is not "allow everyone". With CORS disabled, browser cross-origin requests 
 
 When you set `mxheadless_cors_enabled=true`, the allowlist still applies. Headers go out only if `Origin` matches `mxheadless_cors_allowed_origins`, or the list is exactly `*`. Even with `*`, the response echoes the request origin, not an unconditional `*` with credentials.
 
+## When headers are missing
+
+The Cors middleware sits in the chain after Error and before routing, authentication, and authorization. So `Access-Control-*` headers are absent in these cases:
+
+| Situation | Result |
+| --- | --- |
+| Request without an `Origin` header (curl, server-side calls) | No headers |
+| `Origin` does not match the list | No headers; the request is still processed |
+| `mxheadless_cors_allowed_origins` is empty | No allowed origins, including `*` |
+| `mxheadless_cors_enabled=false` | No headers for any `Origin` |
+| A `401`, `403`, `409`, `429`, `500`, or `503` response | No headers: the error response is built by Error, which sits above Cors |
+
+Keep the last row in mind for SPAs: when a request is rejected by rate limiting or CSRF, the browser shows a generic CORS error instead of problem+json. Check the [audit log](../operations/audit-log) or the `X-Request-ID` header.
+
 ## Local Nuxt or Next SPA
 
 Frontend on `localhost:3000`, MODX/API on another host or port:
@@ -67,7 +81,18 @@ flowchart TD
 
 ## Preflight and curl check
 
-A matching Origin on `OPTIONS` returns `204` with CORS headers. Even when CORS is disabled, preflight still returns `204` without `Access-Control-*`.
+Cors handles an `OPTIONS` request itself and returns `204` before routing: path existence and authentication are not checked. Preflight returns `204` even when CORS is disabled, but without `Access-Control-*` headers.
+
+When the origin matches, the response adds the configured headers and two hardcoded headers. There are no settings for them:
+
+| Header | Value |
+| --- | --- |
+| `Access-Control-Max-Age` | `86400` |
+| `Vary` | `Origin` |
+
+`Vary: Origin` matters for caches and CDNs: without it, a cache may serve a response with CORS headers to a different origin. No setting changes this.
+
+`Access-Control-Allow-Credentials: true` is added only when `mxheadless_cors_allow_credentials=true`.
 
 Simulate preflight:
 
@@ -83,4 +108,10 @@ With CORS on and the origin allowlisted, expect `204` and `Access-Control-Allow-
 
 ## MiniShop3
 
-If MiniShop3 Web API runs on the same site, mirror the SPA origin in `ms3_cors_allowed_origins`. See [MiniShop3](/components/mxheadless/extensions/minishop3).
+`ms3_cors_allowed_origins` has nothing to do with mxHeadless: mxHeadless has no such key, and no `mxheadless_*` key replaces it. The setting belongs to MiniShop3, and if its Web API runs on the site, duplicate the SPA origin there. See [MiniShop3](/components/mxheadless/extensions/minishop3).
+
+## See also
+
+- [Request limits](limits) — rate limit, body size, and query parameters.
+- [Trusted proxies](trusted-proxies) — the correct `X-Forwarded-For`.
+- [System settings](../settings) — all `mxheadless_cors_*` keys.

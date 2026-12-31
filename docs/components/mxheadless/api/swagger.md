@@ -17,7 +17,7 @@ mxHeadless строит спецификацию из `RouteCollection` и `Obje
 GET /api/v1/docs
 ```
 
-UI грузит Swagger UI с CDN (версия из пакета) и подставляет spec с `/api/v1/meta/openapi.json`. Включён `tryItOutEnabled` и `persistAuthorization`: Bearer или API key, введённые в UI, сохраняются между перезагрузками страницы.
+UI грузит Swagger UI с CDN (версия из пакета) и подставляет spec с `/api/v1/meta/openapi.json`. Включён `tryItOutEnabled` и `persistAuthorization`: введённый токен сохраняется между перезагрузками. В UI одно Bearer-поле — в него вставляют и `mxt_*` токен, и `mxh_*` API key; отдельного поля для заголовка `X-API-Key` в спецификации нет.
 
 Выключатель: `mxheadless_swagger_enabled` (по умолчанию `true`). При `false` `/docs` отдаёт `404`. Сырой OpenAPI JSON остаётся доступен.
 
@@ -61,8 +61,8 @@ curl -s https://example.com/api/v1/meta/endpoints | jq
 | `permission` | Строка scope или `null` |
 | `object` | Имя объекта из registry или `null` |
 | `description` | Текст описания или `null` |
-| `tags` | Список тегов |
-| `parameters` | Описания path- и query-параметров маршрута |
+| `tags` | Явные теги маршрута; у core CRUD-роутов часто `[]` (в OpenAPI теги выводятся из имени маршрута — это два разных источника) |
+| `parameters` | Явные `RouteParameter` из регистрации; у core-роутов `[]` — path/query-параметры core синтезирует OpenAPI-генератор, а не каталог |
 
 Discovery (`GET /api/v1`) ссылается на meta-URL в `links`. Полный список core-маршрутов: [Обзор API](overview).
 

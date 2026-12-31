@@ -39,6 +39,7 @@ Keep the API key on the server only (SSR, `server/`). Public reads often work wi
 type ModxRestEnvelope<T> = {
   data: T
   meta?: Record<string, unknown>
+  // links is present only in list responses
   links?: Record<string, string>
 }
 
@@ -138,10 +139,11 @@ const { data: products } = await useAsyncData('products', () =>
 )
 ```
 
-The key needs `products.read`. Configure [CORS](/components/mxheadless/configuration/cors) for a different origin.
+The `products` object is not registered in mxHeadless core: the MiniShop3 integration adds it through the Extension API (see [MiniShop3](/components/mxheadless/extensions/minishop3)). The key needs the `products.read` scope, and [CORS](/components/mxheadless/configuration/cors) must be configured when the origin is different.
 
 ## See also
 
 - [JavaScript](javascript) · [Next.js](nextjs) · [SvelteKit](sveltekit)
 - [Webhooks](/components/mxheadless/operations/webhooks) for revalidation
+- [MiniShop3 and mxHeadless](/components/mxheadless/extensions/minishop3) — cart and orders through the API
 - Full guide in the [repository](https://github.com/Ibochkarev/mxHeadless/blob/main/docs/examples/nuxt.md)

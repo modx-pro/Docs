@@ -18,7 +18,7 @@ description: Чтение chunks, templates, snippets, TVs, categories и кон
 | `/categories` | `categories.read` |
 | `/content_types` | `content_types.read` |
 
-Список и `GET /{prefix}/{id}` на каждом типе. Чанки, шаблоны, сниппеты, TV: `include=category`. Категории: `include=parent`.
+Для каждого типа доступны список и `GET /{prefix}/{id}`. Чанки, шаблоны, сниппеты, TV: `include=category`. Категории: `include=parent`.
 
 ```bash
 curl -s https://example.com/api/v1/chunks \
@@ -29,7 +29,7 @@ curl -s https://example.com/api/v1/chunks \
 
 ## Contexts
 
-Контексты MODX разделяют сайты, языки, web и mgr. mxHeadless берёт активный контекст из запроса и проверяет список разрешённых.
+Контексты MODX разделяют сайты, языки, `web` и `mgr`. mxHeadless берёт активный контекст из запроса и проверяет список разрешённых.
 
 | Method | Path | Scope |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ curl -s https://example.com/api/v1/chunks \
 
 Поля каталога: `key`, `name`, `description`, `rank`.
 
-Settings отдаются по списку, не весь `modContextSetting`. В ответе: `site_url`, `base_url`, `http_host`, `site_start`, `error_page`, `unauthorized_page`, `cultureKey`, `locale`.
+Настройки контекста отдаются по списку, а не весь `modContextSetting`. В ответе: `site_url`, `base_url`, `http_host`, `site_start`, `error_page`, `unauthorized_page`, `cultureKey`, `locale`.
 
 Передать контекст в запросе:
 
@@ -60,3 +60,9 @@ X-Context: web
 curl -s https://example.com/api/v1/contexts/web \
   -H 'Authorization: Bearer mxh_...'
 ```
+
+## См. также
+
+- [Обзор API](overview) — полная карта маршрутов.
+- [Objects](objects) — универсальный доступ к зарегистрированным объектам.
+- [Авторизация](../authorization) — scopes `chunks.read`, `templates.read` и другие.

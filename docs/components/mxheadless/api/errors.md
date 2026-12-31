@@ -37,7 +37,7 @@ description: RFC 9457 problem+json и коды ошибок mxHeadless
 | `service_disabled` | 503 | `mxheadless_enabled=false` |
 | `token_required` | 401 | Нет credentials |
 | `invalid_token` | 401 | Неверный / истёкший / отозванный |
-| `scope_denied` | 403 | Нет нужного scope |
+| `scope_denied` | 403 | Отказ авторизации: не хватает scope, прав объекта или контекста, preview, либо не пройден CSRF |
 | `rate_limited` | 429 | Rate limit |
 | `idempotency_conflict` | 409 | Конфликт Idempotency-Key |
 | `invalid_grant` | 400 | OAuth отклонён |
@@ -47,7 +47,7 @@ description: RFC 9457 problem+json и коды ошибок mxHeadless
 
 Перечень совпадает с enum `code` в OpenAPI-схеме пакета: клиент, сгенерированный по спецификации, знает все коды.
 
-Не у каждой ошибки есть `code`: у `400`, `406`, `413`, `414`, `415` поле отсутствует. Для общей обработки используйте `status` + `type`.
+Поле `code` есть не у всех ошибок: у `406`, `413`, `414`, `415` оно отсутствует; у `400 invalid_grant` (`POST /auth/token`) код `invalid_grant` задан. Для общей обработки используйте `status` + `type`.
 
 ## HTTP
 
@@ -56,17 +56,17 @@ description: RFC 9457 problem+json и коды ошибок mxHeadless
 | 400 | `invalid_grant`: клиент или grant отклонён на `POST /auth/token` |
 | 401 / 403 | Auth: нет credentials, неверный токен, нет scope |
 | 404 | Маршрут, объект или `{name}` вне registry |
-| 406 | `Accept` без `application/json` и без `*/*` |
+| 406 | `Accept` без `application/json`, `application/openapi+json` и `*/*`; пустой `Accept` проверку проходит |
 | 409 | `Idempotency-Key` занят или пришёл с другим телом |
 | 413 | `Content-Length` больше `mxheadless_max_body_bytes` (1 MB) |
 | 414 | Path длиннее `mxheadless_max_uri_bytes` (2048 байт) |
-| 415 | `Content-Type` не `application/json` и не `application/x-www-form-urlencoded` |
+| 415 | Для `POST`/`PUT`/`PATCH` с непустым `Content-Type`, отличным от `application/json` и `application/x-www-form-urlencoded`; для остальных методов и пустого заголовка проверка не применяется |
 | 422 | Валидация, неизвестный filter/field/sort |
 | 429 | Rate limit |
 | 500 | Сервер |
 | 503 | Kill switch |
 
-Кода `405` пакет не отдаёт. Неизвестный путь и неизвестный метод на существующем пути дают `404 not_found`, заголовка `Allow` в ответе нет. Если клиент шлёт `Accept: text/html`, ответ придёт только на `/api/v1/docs`; на остальных путях такой `Accept` даёт `406`.
+Кода `405` пакет не отдаёт: неизвестный путь и неизвестный метод на существующем пути дают `404 not_found`, заголовка `Allow` нет. Любой `OPTIONS` перехватывается CORS-middleware до маршрутизации и возвращает `204`. Исключение для `Accept: text/html` срабатывает на путях, оканчивающихся на `/docs` (Swagger UI); на остальных путях такой `Accept` даёт `406`. Смешанный `Accept`, содержащий `application/json` или `*/*`, проходит.
 
 ## Не ошибки
 
@@ -75,6 +75,12 @@ description: RFC 9457 problem+json и коды ошибок mxHeadless
 | Код | Когда |
 | --- | --- |
 | 201 | `POST` на маршрутах `*.create` |
-| 304 | `GET` с совпавшим `If-None-Match` |
+| 304 | `GET`/`HEAD` с совпавшим `If-None-Match` |
 
 При `mxheadless_debug=false` в ответе нет SQL, stack trace и путей к файлам.
+
+## См. также
+
+- [Обзор API](overview) — envelope и заголовки.
+- [Запросы](querying) — фильтры, пагинация и поля.
+- [Мутации](mutations) — `422`, `409` и идемпотентность.

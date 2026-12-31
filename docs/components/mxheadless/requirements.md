@@ -16,10 +16,15 @@ description: PHP, MODX, xPDO и опциональные зависимости 
 
 Требование транспорта: `modx >= 3.0.0`. README пакета указывает более строгое значение: **MODX Revolution 3.2.3+**. В коде пакета ограничений на xPDO нет, поэтому версии xPDO сверяйте со своей сборкой MODX.
 
-Friendly URLs желательны для префикса `/api/v1`. Без них используйте [fallback `api.php`](installation#zapasnoy-put-apiphp).
+Friendly URLs желательны для префикса `/api/v1`. Без них используйте [запасной путь `api.php`](installation#zapasnoy-put-apiphp).
 
 ## Опционально
 
 - Cron или systemd для [webhook worker](operations/webhooks)
 - HTTPS в production
 - Composer в `core/components/mxheadless/` при ручной установке из исходников
+
+## Дальше
+
+- [Установка](installation)
+- [Быстрый старт](quick-start)

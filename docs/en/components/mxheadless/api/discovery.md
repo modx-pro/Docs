@@ -13,7 +13,7 @@ No authentication required. Works with the kill switch enabled (along with `/hea
 curl -s https://your-site.example/api/v1 | jq
 ```
 
-The path prefix comes from `mxheadless_api_prefix` (default `/api`). The `v1` segment is fixed in the router.
+The prefix is set by `mxheadless_api_prefix` (default `/api`). The `v1` segment is added by `ApiPrefix::versioned()`; it does not exist in `Router` or `RoutesRegistrar`.
 
 ## Response
 
@@ -21,7 +21,7 @@ The path prefix comes from `mxheadless_api_prefix` (default `/api`). The `v1` se
 {
   "data": {
     "name": "mxHeadless",
-    "version": "1.0.43",
+    "version": "1.0.44",
     "api": "/api/v1",
     "cors": {
       "enabled": false,
@@ -55,7 +55,7 @@ The path prefix comes from `mxheadless_api_prefix` (default `/api`). The `v1` se
 | --- | --- |
 | `version` | Installed package version |
 | `cors` | CORS toggle and origins snapshot |
-| `links` | Public meta and content API URLs |
+| `links` | URLs of the meta and content API published in discovery; content routes still enforce their own scope (without a key only resources/pages, health, schema, docs, and meta are open) |
 
 Discovery does not list every route. Full list: `GET /meta/endpoints`. Parameter shapes: [Swagger and OpenAPI](swagger) or `/schema`.
 

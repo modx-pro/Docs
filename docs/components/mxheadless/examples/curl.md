@@ -83,3 +83,12 @@ curl -s 'https://example.com/assets/components/mxheadless/api.php?route=/v1/heal
 ```
 
 Фреймворки: [Nuxt / Next / SvelteKit в репозитории](https://github.com/Ibochkarev/mxHeadless/tree/main/docs/examples).
+
+## Другие примеры
+
+- [JavaScript](javascript)
+- [TypeScript](typescript)
+- [Nuxt](nuxt)
+- [Next.js](nextjs)
+- [SvelteKit](sveltekit)
+- [Аутентификация](../authentication) · [API keys](../api-keys) · [OAuth](../oauth)
