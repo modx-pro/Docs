@@ -42,7 +42,7 @@ Creation: [API keys](api-keys).
 
 ## OAuth tokens (`mxt_*`)
 
-Disabled by default (`mxheadless_oauth_enabled`). Issue via `POST /api/v1/auth/token`.
+Token issuance is disabled by default (`mxheadless_oauth_enabled=false`): `POST /api/v1/auth/token` returns an error. Verification of already issued `mxt_*` tokens on API requests keeps working — this flag does not disable it.
 
 Format: `mxt_{tokenId}_{secret}`. TTL: `mxheadless_oauth_token_ttl` (3600 s).
 
@@ -58,13 +58,13 @@ Setting: `mxheadless_csrf_enabled` (default `true`). Bearer keys do not need CSR
 
 ## Scopes
 
-Pattern `{object}.{action}`: `resources.read`, `chunks.read`, `products.read`, `preview`, `*`.
+Pattern `{object}.{action}`: `resources.read`, `chunks.read`, `products.read`, `preview`, `fields.{field}`, `*`.
 
 Missing scope → `403` `scope_denied`. Missing credentials on a protected route → `401` `token_required`.
 
 ## Preview
 
-`?preview=true` returns unpublished content with `view_unpublished` (session) or scope `preview` (key/token). Anonymous preview is blocked.
+`?preview=true` returns unpublished content when the caller has the `preview` scope (key/token) or the `view_unpublished` permission (session). Either one is sufficient; the ACL of the user who created the key is not part of the check. Anonymous preview is blocked.
 
 ## Pipeline
 

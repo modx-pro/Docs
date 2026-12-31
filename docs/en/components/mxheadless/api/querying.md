@@ -35,6 +35,8 @@ filter[alias][like]=%news%
 
 `filter[field]=value` is the same as `filter[field][eq]=value`. Parameter alias: `filters`. Unknown field or operator returns `422`.
 
+For boolean fields (`published`, `deleted`, `hidemenu`, `isfolder`, `richtext`, `searchable`, `cacheable`, `uri_override`, `hide_children_in_tree`, `show_in_tree`) the value is normalized: `1`, `0`, `true`, `false`, `yes`, `no`, `on`, `off`, and an empty string are accepted. Anything else returns `422`.
+
 | Operator | Alias |
 | --- | --- |
 | `eq` | |
@@ -57,6 +59,8 @@ sort=publishedon:desc
 
 A leading `-` or `:desc` sorts DESC. `:asc` and `+` sort ASC. `sort=parent` is not allowed on `resources`.
 
+Without `sort`, the selection is ordered by the object's primary key ascending. For `resources` this is `id`; for `contexts`, `key`. This guarantees stable order during offset pagination: rows do not jump between pages. A field meant for tree-order sorting must be listed in `sortable`.
+
 ## Search
 
 ```text
@@ -65,7 +69,17 @@ A leading `-` or `:desc` sorts DESC. `:asc` and `+` sort ASC. `sort=parent` is n
 
 `QueryParser` builds `LIKE %term%` over `searchable` fields from the definition. For core `resources`: `pagetitle`, `longtitle`, `description`, `introtext`, `alias`, `uri`. Fields are ORed.
 
-A short term may return many rows. Narrow with `filter`. Empty `searchable` list returns `422 Search not supported`. Field list: [Schema](schema).
+A short term may return many rows. Narrow the selection with `filter`. If `searchable` is empty, the response is `422 Search not supported for this object`. Field list: [Schema](schema).
+
+::: warning `q` conflicts with friendly URLs
+
+`Psr7RequestFactory::stripRoutingQueryParams` strips `q` from the query only when its value equals the full request path, with a leading slash (`/api/v1/resources`) or without one (`api/v1/resources`). This supports rewrite rules that pass the path in `?q=...`.
+
+An ordinary search term, even one equal to the last path segment, does not meet this condition: on `GET /api/v1/resources?q=resources`, the value `resources` is not equal to the full path `api/v1/resources`, so the search runs.
+
+On some hosting setups, `q` may be consumed by a rewrite before reaching PHP, in which case search fails without an error. Check the actual output.
+
+:::
 
 ## Includes
 
@@ -74,7 +88,7 @@ include=parent,children
 include=tvs
 ```
 
-`resources` relations: `parent`, `children`. `template` is a field (template id), not an include. TVs: `include=tvs` / `include=tv` or `?tv_fields=name1,name2`. Chunks, templates, snippets, TVs: `include=category`. Categories: `include=parent`.
+`resources` relations: `parent`, `children`. The `template` field is a template id, not an include. TVs: `include=tvs` / `include=tv`, `?tv_fields=name1,name2`, or `?include_tv=1`. Chunks, templates, snippets, TVs: `include=category`. Categories: `include=parent`.
 
 Limits: `mxheadless_max_include_relations` (10), `mxheadless_max_include_depth` (2). Relation names come from schema.
 

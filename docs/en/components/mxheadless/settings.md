@@ -58,12 +58,25 @@ Details: [CORS](configuration/cors).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mxheadless_max_body_bytes` | numberfield | `1048576` | Max body size (1 MB) |
-| `mxheadless_max_uri_bytes` | numberfield | `2048` | Max URI length |
+| `mxheadless_max_body_bytes` | numberfield | `1048576` | Max body size (1 MB). Exceeded → `413` |
+| `mxheadless_max_uri_bytes` | numberfield | `2048` | Max path length in bytes. Exceeded → `414` |
 | `mxheadless_trusted_proxies` | textarea | empty | Proxy IPs for `X-Forwarded-For` |
 | `mxheadless_csrf_enabled` | combo-boolean | `true` | CSRF for session mutations |
 | `mxheadless_idempotency_enabled` | combo-boolean | `true` | `Idempotency-Key` on POST |
 | `mxheadless_idempotency_ttl` | numberfield | `86400` | Idempotency cache TTL (seconds) |
+
+`mxheadless_max_uri_bytes` checks only the path: a long `filter[...]` in the query string is not counted.
+
+### Permissions for protected fields
+
+A field listed in the object definition's `protected` list is not returned to every authorized caller; it requires a separate check:
+
+| Identity type | What is checked |
+| --- | --- |
+| API key, OAuth token | scope `fields.<field>` |
+| Manager session | permissions `mxheadless_fields_<field>` and `mxheadless_fields_all` |
+
+Permissions are read via `hasPermission`, but the transport does not create them: `_build/resolvers/permissions.php` only registers `mxheadless_apikeys`. Create `mxheadless_fields_<field>` and `mxheadless_fields_all` manually in the ACL permission tree (**System → Users → Permissions**) and assign them to the required group; otherwise a manager session will not see protected fields.
 
 ## OAuth
 
@@ -79,7 +92,7 @@ Details: [CORS](configuration/cors).
 | --- | --- | --- | --- |
 | `mxheadless_webhook_max_attempts` | numberfield | `5` | Delivery attempts before `failed` |
 | `mxheadless_webhook_worker_limit` | numberfield | `50` | Default `--limit` for worker |
-| `mxheadless_webhook_allow_private_urls` | combo-boolean | `false` | Dev: localhost/private IP (also relaxes TLS verify) |
+| `mxheadless_webhook_allow_private_urls` | combo-boolean | `false` | Dev only: allow localhost/private IPs; also disables TLS certificate verification |
 
 ## Audit
 
@@ -91,7 +104,7 @@ Details: [CORS](configuration/cors).
 
 ## Query limits (defaults in code)
 
-`QueryParser` reads these via `getOption`. You can add them as system settings:
+`QueryParser` reads them via `getOption`. The transport does not create these keys: they are absent from `_build/elements/settings.php`, so they do not appear in the Manager. Set them in `core/config/config.inc.php` or any other way that goes through `getOption`. To see the keys in the Manager, create the system settings manually:
 
 | Key | Default |
 | --- | --- |
@@ -103,3 +116,9 @@ Details: [CORS](configuration/cors).
 | `mxheadless_allowed_contexts` | `web,mgr` |
 
 See [Limits](configuration/limits).
+
+## What's next
+
+- [Quick start](quick-start) — verify settings with your first request.
+- [Authentication](authentication) — API keys, OAuth, and manager sessions.
+- [CORS](configuration/cors) and [limits](configuration/limits) — how the keys behave.

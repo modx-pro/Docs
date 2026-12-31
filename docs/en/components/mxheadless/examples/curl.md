@@ -35,14 +35,21 @@ curl -s 'https://example.com/api/v1/resources?q=News&fields=id,pagetitle,uri' | 
 
 ## API key
 
+The key is accepted both as `Authorization: Bearer` and in the separate `X-API-Key` header. The value is the same: `mxh_...`.
+
 ```bash
 export MXHEADLESS_API_KEY='mxh_...'
 
 curl -s https://example.com/api/v1/chunks \
   -H "Authorization: Bearer $MXHEADLESS_API_KEY" | jq
+
+curl -s https://example.com/api/v1/chunks \
+  -H "X-API-Key: $MXHEADLESS_API_KEY" | jq
 ```
 
 ## Create resource
+
+`Idempotency-Key` works only on `POST`. Repeating the request with the same key and the same body returns the stored response with `Idempotency-Replayed: true`; repeating it with a different body returns `409`.
 
 ```bash
 curl -s -X POST https://example.com/api/v1/resources \
@@ -76,3 +83,12 @@ curl -s 'https://example.com/assets/components/mxheadless/api.php?route=/v1/heal
 ```
 
 Framework guides: [Nuxt / Next / SvelteKit in the repository](https://github.com/Ibochkarev/mxHeadless/tree/main/docs/examples).
+
+## Other examples
+
+- [JavaScript](javascript)
+- [TypeScript](typescript)
+- [Nuxt](nuxt)
+- [Next.js](nextjs)
+- [SvelteKit](sveltekit)
+- [Authentication](../authentication) · [API keys](../api-keys) · [OAuth](../oauth)

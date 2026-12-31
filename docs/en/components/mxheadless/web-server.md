@@ -27,9 +27,18 @@ Without rewrite, use `assets/components/mxheadless/api.php`.
 
 - With PATH_INFO: `.../api.php/v1/health`
 - Without PATH_INFO (typical nginx/Herd): `.../api.php?route=/v1/health`
+- Fallback parameter if `route` is occupied: `.../api.php?path=/v1/health`
 
-Bare `api.php` serves discovery. See [Installation](installation).
+Parsing priority: `PATH_INFO`, `ORIG_PATH_INFO`, the path after `api.php` in the URL, `?route=`, `?path=`. Bare `api.php` serves discovery. `route` and `path` are stripped from the query and do not reach the handler.
+
+See [Installation](installation).
 
 ## Proxy and HTTPS
 
-Behind a load balancer, set `mxheadless_trusted_proxies` or rate limit and audit will see the proxy IP. The package does not rewrite URL scheme from `X-Forwarded-Proto`. Configure HTTPS on the web server or reverse proxy.
+If the site sits behind a load balancer, fill in `mxheadless_trusted_proxies`; otherwise rate limiting counts every client as the proxy address. The IP is used for rate limiting only: it is not written to the `mxheadless_api_log` table. The package does not rewrite the URL scheme from `X-Forwarded-Proto`. Configure HTTPS on the web server or reverse proxy.
+
+## Next steps
+
+- [Quick start](quick-start) — first request to `/api/v1`.
+- [Installation](installation) — the `api.php` fallback entry and building the package.
+- [CORS](configuration/cors) · [limits](configuration/limits) · [trusted proxies](configuration/trusted-proxies).

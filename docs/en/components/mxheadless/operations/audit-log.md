@@ -13,7 +13,7 @@ description: mxheadless_api_log access log and prune
 
 Table `{prefix}mxheadless_api_log`: `request_id`, `identity_key`, `api_key_id`, `method`, `path`, `context_key`, `status_code`, `duration_ms`, `created_on`.
 
-Not logged: bodies, `Authorization`, cookies, query string.
+The table does not store request or response bodies, `Authorization`, cookies, the query string, or the client IP address. The IP is used only for rate limiting.
 
 GET requests are logged only when `mxheadless_audit_log_get=true`.
 
@@ -23,4 +23,14 @@ GET requests are logged only when `mxheadless_audit_log_get=true`.
 php core/components/mxheadless/bin/audit-prune.php --days=90
 ```
 
-Without `--days`, uses `mxheadless_audit_retention_days`. Schedule in cron.
+Without `--days`, it uses `mxheadless_audit_retention_days`. Schedule it in cron. For the list of flags, run `--help`.
+
+```text
+Removed 128 audit row(s) older than 90 day(s)
+```
+
+## See also
+
+- [Workers](workers) — cron for `audit-prune.php`.
+- [System settings](../settings) — the `mxheadless_audit_*` keys.
+- [Webhooks](webhooks).

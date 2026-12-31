@@ -19,7 +19,6 @@ items: [
       { text: 'Requirements', link: 'requirements' },
       { text: 'Installation', link: 'installation' },
       { text: 'Web server', link: 'web-server' },
-      { text: 'System settings', link: 'settings' },
     ],
   },
   {
@@ -52,8 +51,9 @@ items: [
   },
   {
     text: 'Configuration',
-    link: 'configuration/cors',
+    link: 'settings',
     items: [
+      { text: 'System settings', link: 'settings' },
       { text: 'CORS', link: 'configuration/cors' },
       { text: 'Limits', link: 'configuration/limits' },
       { text: 'Trusted proxies', link: 'configuration/trusted-proxies' },
@@ -101,7 +101,7 @@ items: [
 
 REST API gateway for [MODX Revolution 3](https://modx.com/). Exposes resources, pages, elements, contexts, and registered xPDO objects as JSON for Nuxt, Next.js, SvelteKit, mobile apps, and custom clients.
 
-Release **1.0.43**. License GPL-2.0-or-later, no feature tiers.
+Release **1.0.44**. License GPL-2.0-or-later, with no paid tiers inside the package.
 
 Source: [Ibochkarev/mxHeadless](https://github.com/Ibochkarev/mxHeadless).
 
@@ -109,7 +109,8 @@ Source: [Ibochkarev/mxHeadless](https://github.com/Ibochkarev/mxHeadless).
 
 - `/api/v1` prefix via the `OnHandleRequest` plugin (configurable)
 - Only registered objects and fields appear in the API
-- PSR-7/15 middleware: CORS, rate limit, CSRF, idempotency, HTTP cache, audit, webhooks
+- 16 PSR-15 middleware in a fixed order: audit log, error, trusted proxy, request ID, body limit, content negotiation, CORS, routing, service gate, authentication, rate limit, CSRF, authorization, request lifecycle, idempotency, HTTP cache
+- Webhooks outside the HTTP chain: events are written to an outbox, and delivery runs through a separate CLI worker
 - Live OpenAPI and Swagger UI at `/api/v1/docs`
 - API keys (`mxh_*`), OAuth (`mxt_*`), Manager session
 - Extension API (`OnMxHeadlessRegister`) for MiniShop3 and custom extras
@@ -148,7 +149,7 @@ curl -s https://your-site.example/api/v1/health | jq
 
 Interactive spec: `/api/v1/docs`. Details: [Swagger and OpenAPI](api/swagger).
 
-Fallback without rewrite: `assets/components/mxheadless/api.php?route=/v1/health`.
+Fallback without rewrite: `assets/components/mxheadless/api.php?route=/v1/health`. Fallback parameter if `route` is occupied: `?path=`.
 
 ## Response format
 

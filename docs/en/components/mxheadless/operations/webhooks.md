@@ -29,7 +29,7 @@ php core/components/mxheadless/bin/webhook-subscribe.php \
   --secret=YOUR_HMAC_SECRET
 ```
 
-Without `--events=` the subscription gets the three `resources.*` events. Empty `--events=` becomes `*`.
+Without `--events=` the script subscribes to the three resource events: `resources.created`, `resources.updated`, `resources.deleted`. An explicit empty `--events=` gives `*` (all events). Matching is strict: an exact event name or the literal `*`; prefix patterns such as `resources.*` are not supported and a subscription using them receives nothing.
 
 Tables: `mxheadless_webhook_subscriptions`, `mxheadless_webhook_deliveries`.
 

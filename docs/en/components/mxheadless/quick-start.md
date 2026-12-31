@@ -28,6 +28,8 @@ Without rewrite:
 curl -s 'https://your-site.example/assets/components/mxheadless/api.php?route=/v1/health'
 ```
 
+Fallback parameter if `route` is occupied: `?path=/v1/health`.
+
 ## 3. Verify the gateway
 
 ```bash
@@ -35,7 +37,7 @@ curl -s https://your-site.example/api/v1 | jq
 curl -s https://your-site.example/api/v1/health | jq
 ```
 
-Discovery returns the package version and a capability snapshot. Health checks the database.
+Discovery returns the package version and a capability snapshot. Health checks the database connection.
 
 ## 4. List resources
 
@@ -43,7 +45,7 @@ Discovery returns the package version and a capability snapshot. Health checks t
 curl -s 'https://your-site.example/api/v1/resources?limit=5&filter[published]=1' | jq
 ```
 
-Public reads on `resources` and `pages` work without a key. Elements, contexts, and most objects require authentication.
+Public reads on `resources` and `pages` work without a key. Elements, contexts, and most `/objects` routes require authentication.
 
 ## 5. Swagger and OpenAPI
 
